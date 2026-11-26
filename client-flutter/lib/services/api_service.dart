@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/booking_model.dart';
@@ -26,7 +26,7 @@ class ApiService {
   //   flutter run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:3000
   static const String baseUrl = String.fromEnvironment(
     'API_URL',
-    defaultValue: 'https://ecotour-nhomnoname.onrender.com',
+    defaultValue: 'https://ecotour-nhomnoname-api.onrender.com',
   );
   static const String logTag = 'NhomNoName_Log';
 
