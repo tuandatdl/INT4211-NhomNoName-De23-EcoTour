@@ -270,14 +270,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 icon: const Icon(Icons.refresh),
                                 label: const Text('Thử lại'),
                               ),
-                              OutlinedButton.icon(
-                                onPressed: () {
-                                  ApiService.cheDoKiemThuCucBo = true;
-                                  _taiDanhSachDon();
-                                },
-                                icon: const Icon(Icons.science_outlined),
-                                label: const Text('Bật dữ liệu mẫu Đề 23'),
-                              ),
                             ],
                           ),
                         ],

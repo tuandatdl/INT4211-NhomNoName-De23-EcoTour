@@ -155,14 +155,6 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
                                   foregroundColor: Colors.white,
                                 ),
                               ),
-                              OutlinedButton.icon(
-                                onPressed: () {
-                                  ApiService.cheDoKiemThuCucBo = true;
-                                  _taiDanhSachSuat();
-                                },
-                                icon: const Icon(Icons.science_outlined),
-                                label: const Text('Bật dữ liệu mẫu Đề 23'),
-                              ),
                             ],
                           ),
                         ],
