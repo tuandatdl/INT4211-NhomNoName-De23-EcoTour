@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
 import '../booking/dang_nhap_tam_dialog.dart';
@@ -15,9 +16,12 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<DatChoItemModel>> _tuongLaiDon;
-  final NumberFormat _dinhDangTien = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+  final NumberFormat _dinhDangTien = NumberFormat.currency(
+    locale: 'vi_VN',
+    symbol: 'đ',
+  );
 
-  // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'DA_XAC_NHAN', 'DA_HUY', 'HOAN_TAT'
+  // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'DA_HUY'
   String _boLocTrangThai = 'TAT_CA';
 
   @override
@@ -39,7 +43,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.redAccent, size: 28),
+            Icon(
+              Icons.warning_amber_rounded,
+              color: Colors.redAccent,
+              size: 28,
+            ),
             SizedBox(width: 8),
             Text('Xác nhận hủy tour?'),
           ],
@@ -66,7 +74,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Xác nhận hủy'),
           ),
         ],
@@ -98,7 +109,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Yêu cầu hoàn tác đã được ghi nhận. Vui lòng liên hệ hotline hỗ trợ!'),
+                  content: Text(
+                    'Yêu cầu hoàn tác đã được ghi nhận. Vui lòng liên hệ hotline hỗ trợ!',
+                  ),
                 ),
               );
             },
@@ -113,18 +126,22 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không thể hủy đơn: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+          content: Text('Không thể hủy đơn: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
 
   Color _mauTrangThai(String trangThai) {
     switch (trangThai) {
+      case 'DA_DAT':
       case 'DA_XAC_NHAN':
         return Colors.green;
       case 'DA_HUY':
         return Colors.red;
-      case 'HOAN_TAT':
+      case 'DA_CHECKIN':
         return Colors.blue;
       default:
         return Colors.grey;
@@ -133,12 +150,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   String _nhanTrangThai(String trangThai) {
     switch (trangThai) {
+      case 'DA_DAT':
       case 'DA_XAC_NHAN':
-        return 'ĐÃ XÁC NHẬN';
+        return 'ĐÃ ĐẶT';
       case 'DA_HUY':
         return 'ĐÃ HỦY';
-      case 'HOAN_TAT':
-        return 'HOÀN TẤT';
+      case 'DA_CHECKIN':
+        return 'ĐÃ LÊN XE';
       default:
         return trangThai;
     }
@@ -202,9 +220,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               child: Row(
                 children: [
                   _nutLocTrangThai('TAT_CA', 'Tất cả'),
-                  _nutLocTrangThai('DA_XAC_NHAN', 'Đã xác nhận'),
+                  _nutLocTrangThai('HIEU_LUC', 'Đã đặt'),
+                  _nutLocTrangThai('DA_CHECKIN', 'Đã lên xe'),
                   _nutLocTrangThai('DA_HUY', 'Đã hủy'),
-                  _nutLocTrangThai('HOAN_TAT', 'Hoàn tất'),
                 ],
               ),
             ),
@@ -236,17 +254,29 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(laHetHan ? Icons.lock_outline : Icons.error_outline, size: 56, color: Colors.orange),
+                          Icon(
+                            laHetHan ? Icons.lock_outline : Icons.error_outline,
+                            size: 56,
+                            color: Colors.orange,
+                          ),
                           const SizedBox(height: 12),
                           Text(
-                            laHetHan ? 'Vui lòng đăng nhập để xem đơn đặt chỗ' : 'Không thể tải lịch sử đặt chỗ',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            laHetHan
+                                ? 'Vui lòng đăng nhập để xem đơn đặt chỗ'
+                                : 'Không thể tải lịch sử đặt chỗ',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             '${snapshot.error}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 13, color: Colors.black54),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Wrap(
@@ -257,13 +287,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               if (laHetHan)
                                 ElevatedButton.icon(
                                   onPressed: () async {
-                                    final ok = await hienHopThoaiDangNhapTam(context);
+                                    final ok = await hienHopThoaiDangNhapTam(
+                                      context,
+                                    );
                                     if (!mounted) return;
                                     if (ok) _taiDanhSachDon();
                                   },
                                   icon: const Icon(Icons.login),
                                   label: const Text('Đăng nhập ngay'),
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.teal,
+                                    foregroundColor: Colors.white,
+                                  ),
                                 ),
                               OutlinedButton.icon(
                                 onPressed: _taiDanhSachDon,
@@ -281,20 +316,33 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 final tatCaDon = snapshot.data ?? [];
                 final dsDon = _boLocTrangThai == 'TAT_CA'
                     ? tatCaDon
-                    : tatCaDon.where((d) => d.trangThai == _boLocTrangThai).toList();
+                    : tatCaDon
+                          .where(
+                            (d) => _boLocTrangThai == 'HIEU_LUC'
+                                ? d.dangHieuLuc
+                                : d.trangThai == _boLocTrangThai,
+                          )
+                          .toList();
 
                 if (dsDon.isEmpty) {
                   return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.airplane_ticket_outlined, size: 64, color: Colors.teal.shade200),
+                        Icon(
+                          Icons.airplane_ticket_outlined,
+                          size: 64,
+                          color: Colors.teal.shade200,
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           _boLocTrangThai == 'TAT_CA'
                               ? 'Bạn chưa có đơn đặt tour nào'
                               : 'Không có đơn nào ở trạng thái "${_nhanTrangThai(_boLocTrangThai)}"',
-                          style: const TextStyle(fontSize: 15, color: Colors.black54),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            color: Colors.black54,
+                          ),
                         ),
                       ],
                     ),
@@ -302,7 +350,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   itemCount: dsDon.length,
                   itemBuilder: (context, i) {
                     final d = dsDon[i];
@@ -327,15 +378,24 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 Expanded(
                                   child: Text(
                                     d.tenTour,
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
                                   ),
                                 ),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
                                   decoration: BoxDecoration(
-                                    color: _mauTrangThai(d.trangThai).withValues(alpha: 0.12),
+                                    color: _mauTrangThai(d.trangThai)
+                                        .withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(color: _mauTrangThai(d.trangThai)),
+                                    border: Border.all(
+                                      color: _mauTrangThai(d.trangThai),
+                                    ),
                                   ),
                                   child: Text(
                                     _nhanTrangThai(d.trangThai),
@@ -351,22 +411,37 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             const SizedBox(height: 6),
                             Text(
                               'Mã vé: ${d.maVe}',
-                              style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.teal, fontSize: 13),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Colors.teal,
+                                fontSize: 13,
+                              ),
                             ),
                             const Divider(height: 16),
 
                             // Thông tin chi tiết
                             Row(
                               children: [
-                                const Icon(Icons.calendar_today, size: 15, color: Colors.black54),
+                                const Icon(
+                                  Icons.calendar_today,
+                                  size: 15,
+                                  color: Colors.black54,
+                                ),
                                 const SizedBox(width: 6),
-                                Text('Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})', style: const TextStyle(fontSize: 13)),
+                                Text(
+                                  'Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})',
+                                  style: const TextStyle(fontSize: 13),
+                                ),
                               ],
                             ),
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                const Icon(Icons.group_outlined, size: 15, color: Colors.black54),
+                                const Icon(
+                                  Icons.group_outlined,
+                                  size: 15,
+                                  color: Colors.black54,
+                                ),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Khách: ${d.soNguoiLon} người lớn${d.soTreEm > 0 ? ", ${d.soTreEm} trẻ em" : ""}',
@@ -377,17 +452,28 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             const SizedBox(height: 4),
                             Row(
                               children: [
-                                const Icon(Icons.payment, size: 15, color: Colors.black54),
+                                const Icon(
+                                  Icons.payment,
+                                  size: 15,
+                                  color: Colors.black54,
+                                ),
                                 const SizedBox(width: 6),
                                 Text(
                                   'Tổng tiền: ${_dinhDangTien.format(d.tongTien)}',
-                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black87,
+                                  ),
                                 ),
                                 if (d.tienHoan > 0) ...[
                                   const SizedBox(width: 8),
                                   Text(
                                     '(Đã hoàn ${_dinhDangTien.format(d.tienHoan)})',
-                                    style: const TextStyle(fontSize: 12, color: Colors.red),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.red,
+                                    ),
                                   ),
                                 ],
                               ],
@@ -402,8 +488,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                 if (coTheHuy) ...[
                                   TextButton.icon(
                                     onPressed: () => _xacNhanHuyDon(d),
-                                    icon: const Icon(Icons.cancel_outlined, size: 16, color: Colors.redAccent),
-                                    label: const Text('Hủy tour', style: TextStyle(color: Colors.redAccent)),
+                                    icon: const Icon(
+                                      Icons.cancel_outlined,
+                                      size: 16,
+                                      color: Colors.redAccent,
+                                    ),
+                                    label: const Text(
+                                      'Hủy tour',
+                                      style: TextStyle(color: Colors.redAccent),
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
                                 ],
@@ -423,7 +516,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.teal,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
                                   ),
                                   icon: const Icon(Icons.qr_code, size: 16),
                                   label: const Text('Xem Vé QR'),

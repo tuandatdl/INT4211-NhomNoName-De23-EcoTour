@@ -6,7 +6,9 @@ int soNguyen(dynamic v, [int macDinh = 0]) {
   if (v == null) return macDinh;
   if (v is int) return v;
   if (v is num) return v.toInt();
-  return int.tryParse(v.toString()) ?? double.tryParse(v.toString())?.toInt() ?? macDinh;
+  return int.tryParse(v.toString()) ??
+      double.tryParse(v.toString())?.toInt() ??
+      macDinh;
 }
 
 /// Cột DATE của PostgreSQL về JSON dạng "2026-11-20T00:00:00.000Z" -> hiển thị "20/11/2026".
@@ -45,7 +47,8 @@ class SuatModel {
   });
 
   /// Suất chỉ nhận khách khi đang mở bán và còn chỗ (máy chủ vẫn kiểm tra lại khi đặt).
-  bool get conNhanKhach => soChoConLai > 0 && (trangThai == 'NHAN_KHACH' || trangThai == 'MO_BAN');
+  bool get conNhanKhach =>
+      soChoConLai > 0 && (trangThai == 'NHAN_KHACH' || trangThai == 'MO_BAN');
 
   factory SuatModel.fromJson(Map<String, dynamic> json) {
     final soCho = soNguyen(json['so_cho']);
@@ -113,7 +116,10 @@ class DichVuKemModel {
     );
   }
 
-  Map<String, dynamic> toDatDichVuJson() => {'dichVuId': id, 'soLuong': soLuong};
+  Map<String, dynamic> toDatDichVuJson() => {
+    'dichVuId': id,
+    'soLuong': soLuong,
+  };
 }
 
 class DatChoItemModel {
@@ -131,7 +137,7 @@ class DatChoItemModel {
   final int tongTien;
   final int tienHoan;
   final String maVe;
-  final String trangThai; // 'DA_XAC_NHAN', 'DA_HUY', 'HOAN_TAT'
+  final String trangThai; // 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'DA_HUY'
   final String? datLuc;
 
   DatChoItemModel({
@@ -153,7 +159,10 @@ class DatChoItemModel {
     this.datLuc,
   });
 
-  bool get coTheHuy => trangThai == 'DA_XAC_NHAN';
+  // Backend dùng 'DA_DAT' (dữ liệu seed) và 'DA_XAC_NHAN' (đơn tạo qua POST /dat-cho)
+  bool get dangHieuLuc => trangThai == 'DA_DAT' || trangThai == 'DA_XAC_NHAN';
+
+  bool get coTheHuy => dangHieuLuc;
 
   factory DatChoItemModel.fromJson(Map<String, dynamic> json) {
     return DatChoItemModel(
@@ -262,10 +271,14 @@ class VeChiTietModel {
 
   factory VeChiTietModel.fromJson(Map<String, dynamic> json) {
     final dsHk = (json['hanh_khach'] as List? ?? [])
-        .map((e) => HanhKhachVeModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => HanhKhachVeModel.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
     final dsDv = (json['dich_vu_kem'] as List? ?? [])
-        .map((e) => DichVuKemModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => DichVuKemModel.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
 
     return VeChiTietModel(
