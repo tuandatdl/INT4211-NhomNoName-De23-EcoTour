@@ -44,5 +44,11 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Widget Preview related
-.widget_preview/
+# Local IDE and Android build settings
+.vscode/
+.idea/
+android/.gradle/
+android/local.properties
+
+# Ignore misplaced lockfile
+lib/pubspec.lock
