@@ -65,6 +65,100 @@ flowchart LR
     QUAN_TRI --> UC11
 ```
 
+### Đặc tả chi tiết 6 Use Case cốt lõi (Luồng chính & Luồng phụ / Ngoại lệ)
+
+#### 1. UC01 – Đăng nhập & Phân quyền theo vai trò
+- **Tác nhân:** Quản trị viên (`QUAN_TRI`), Điều hành/HDV (`DIEU_HANH`), Khách du lịch (`KHACH`).
+- **Tiền điều kiện:** Người dùng đã có tài khoản trong bảng `nguoi_dung` và thiết bị có kết nối Internet.
+- **Luồng chính (Main Flow):**
+  1. Người dùng nhập email và mật khẩu trên màn hình đăng nhập rồi bấm nút Đăng nhập.
+  2. Ứng dụng kiểm tra hợp lệ dữ liệu đầu vào và gửi yêu cầu `POST /auth/dang-nhap` lên Backend.
+  3. Backend tìm tài khoản theo email, đối chiếu mật khẩu với `mat_khau_hash` bằng `bcrypt.compare`.
+  4. Backend phát hành JWT Token chứa `{ id, vaiTro }` (hạn 7 ngày) và trả về cùng thông tin người dùng (`200 OK`).
+  5. Ứng dụng lưu token cục bộ (`SharedPreferences` / `shared_preferences`) và điều hướng vào màn hình chính hiển thị đúng chức năng theo vai trò.
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *A1 (Nhập thiếu/sai định dạng):* Ứng dụng chặn gửi request và báo lỗi ngay tại ô nhập liệu.
+  - *E1 (Sai email hoặc mật khẩu):* Backend trả về `401 Unauthorized` với thông báo chung *"Email hoặc mật khẩu không đúng"* (không làm lộ email tồn tại).
+  - *E2 (Sai vai trò trên App Admin):* Tài khoản `KHACH` đăng nhập App Admin sẽ bị từ chối truy cập; mọi API quản trị đều bị middleware `choPhep` phía Backend chặn với mã `403 Forbidden`.
+  - *E3 (Token hết hạn):* Khi gọi API nhận mã `401`, ứng dụng tự xóa phiên đăng nhập và quay về màn hình Đăng nhập.
+- **Hậu điều kiện:** Phiên làm việc được xác thực hợp lệ, mọi yêu cầu tiếp theo tự động đính kèm header `Authorization: Bearer <token>`.
+
+#### 2. UC02 – Quản lý Tour, Lịch trình & Suất khởi hành (App Admin)
+- **Tác nhân:** Quản trị viên (`QUAN_TRI`).
+- **Tiền điều kiện:** Đã đăng nhập App Admin với vai trò `QUAN_TRI`.
+- **Luồng chính (Main Flow):**
+  1. Quản trị viên chọn mục Quản lý Tour, Suất khởi hành hoặc Hướng dẫn viên trên `MainActivity`.
+  2. Ứng dụng gọi API (`GET /tour`, `GET /tour/:id/suat`, `GET /huong-dan-vien`) và hiển thị danh sách qua `RecyclerView`.
+  3. Quản trị viên bấm thêm mới hoặc chọn mục cần sửa, điền thông tin (tên tour, giá người lớn/trẻ em, ngày đi, giờ tập trung, số chỗ, HDV) và bấm Lưu.
+  4. Backend kiểm tra quyền `QUAN_TRI`, xác thực dữ liệu, lưu vào PostgreSQL (Supabase) bằng truy vấn tham số hóa `$1, $2` và trả về kết quả thành công.
+  5. Ứng dụng hiển thị thông báo `Toast`/`Snackbar` và tải lại danh sách mới nhất.
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *A1 (Thao tác Xóa):* Quản trị viên bấm Xóa $\rightarrow$ Ứng dụng bắt buộc hiện hộp thoại xác nhận `AlertDialog`. Nếu chọn Hủy thì đóng hộp thoại; nếu Xác nhận thì gọi API `DELETE`.
+  - *A2 (Xoay ngang màn hình khi nhập form):* Dữ liệu đang nhập dở được bảo toàn qua `onSaveInstanceState`, không bị xóa trắng.
+  - *E1 (Dữ liệu không hợp lệ):* Giá âm, số chỗ $\le 0$ hoặc bỏ trống trường bắt buộc $\rightarrow$ Chặn gửi ở client và trả `400 Bad Request` ở server.
+  - *E2 (Mất mạng / Render đang khởi động):* Hiện `ProgressBar` trong tối đa 90 giây; nếu thất bại thì báo lỗi mạng và hiện nút Thử lại, không văng ứng dụng.
+- **Hậu điều kiện:** Dữ liệu Tour/Suất được đồng bộ tức thì trên Supabase và hiển thị ngay trên App Client Flutter.
+
+#### 3. UC03 – Duyệt, Lọc Tour & Xem lịch trình chi tiết (App Client)
+- **Tác nhân:** Khách du lịch (`KHACH`).
+- **Tiền điều kiện:** Ứng dụng Flutter kết nối được API Backend.
+- **Luồng chính (Main Flow):**
+  1. Khách mở màn hình Khám phá Tour; ứng dụng gọi `GET /tour` một lần trong `initState()` và hiển thị bằng `ListView.builder`.
+  2. Khách lọc tour theo điểm đến (Cần Giờ / Vũng Tàu), mức giá hoặc số ngày.
+  3. Khách chọn một tour cụ thể để xem mô tả, ảnh (`Image.network` có `loadingBuilder` và `errorBuilder`), lịch trình theo ngày/giờ (`GET /tour/:id/lich-trinh`) và các suất khởi hành kèm `so_cho_con_lai` (`GET /tour/:id/suat`).
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *A1 (Không có kết quả lọc):* Hiển thị thông báo trạng thái trống thân thiện kèm nút xóa bộ lọc.
+  - *E1 (Lỗi tải ảnh từ URL):* `errorBuilder` tự động hiển thị icon/ảnh dự phòng, không vỡ bố cục.
+  - *E2 (Lỗi kết nối mạng):* Hiển thị thông báo lỗi kèm nút Thử lại.
+- **Hậu điều kiện:** Khách nắm rõ lịch trình, giá vé và số chỗ còn trống trước khi đặt tour.
+
+#### 4. UC04 – Đặt chỗ chống vượt số chỗ (Điểm nhấn kỹ thuật Đề 23)
+- **Tác nhân:** Khách du lịch (`KHACH`).
+- **Tiền điều kiện:** Khách đã đăng nhập (`KHACH`) và chọn một suất khởi hành đang ở trạng thái `NHAN_KHACH`.
+- **Luồng chính (Main Flow):**
+  1. Khách nhập danh sách hành khách (họ tên, năm sinh, CCCD, loại vé `NGUOI_LON`/`TRE_EM`) và chọn dịch vụ kèm theo (ăn trưa, thuê xe đạp, vé cano...).
+  2. Form Flutter kiểm tra hợp lệ bằng `validator`, sau đó gửi `POST /dat-cho` lên Backend.
+  3. Backend mở giao dịch ACID (`BEGIN`) và khóa dòng suất khởi hành bằng `SELECT ... FROM suat_khoi_hanh ... WHERE id = $1 FOR UPDATE OF s`.
+  4. Backend tính tổng số chỗ đã đặt (`trang_thai != 'DA_HUY'`), xác nhận `tongKhachDoan <= soChoConLai`.
+  5. Backend tự tính `tong_tien` từ giá gốc trong CSDL (bỏ qua mọi giá tiền do client gửi lên), sinh mã vé duy nhất `VE-CGVT-XXXXXXXX`, lưu vào `dat_cho`, `hanh_khach`, `dat_dich_vu`, rồi `COMMIT` và trả về `201 Created`.
+  6. App Client hiển thị Vé điện tử dạng mã QR cho cả đoàn.
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *E1 (Nhiều người đặt cùng lúc / Vượt số chỗ còn lại):* Nhờ khóa dòng `FOR UPDATE`, giao dịch đến sau phải chờ giao dịch trước hoàn tất. Khi kiểm tra thấy `tongKhachDoan > soChoConLai`, Backend thực hiện `ROLLBACK` và trả về `409 Conflict` kèm số chỗ còn lại thực tế.
+  - *E2 (Suất đã khóa hoặc đã hủy):* Backend `ROLLBACK` và trả về `409 Conflict`.
+  - *E3 (Dữ liệu hành khách/dịch vụ sai):* Form chặn tại client; nếu gửi thẳng qua Postman thì Backend trả `400 Bad Request`.
+- **Hậu điều kiện:** Đơn đặt chỗ và mã vé QR được lưu nhất quán, tuyệt đối không xảy ra tình trạng đặt quá số chỗ (Overbooking).
+
+#### 5. UC05 – Hủy đặt tour & Tính tiền hoàn tự động
+- **Tác nhân:** Khách du lịch (`KHACH`), Quản trị viên (`QUAN_TRI`).
+- **Tiền điều kiện:** Đơn đặt chỗ tồn tại và đang ở trạng thái `DA_XAC_NHAN`.
+- **Luồng chính (Main Flow):**
+  1. Người dùng mở danh sách đơn đặt chỗ và bấm nút Hủy đặt chỗ.
+  2. Ứng dụng hiển thị hộp thoại xác nhận; sau khi đồng ý, gửi `PATCH /dat-cho/:id/huy`.
+  3. Backend mở giao dịch có khóa dòng `FOR UPDATE OF dc`, tính số giờ từ thời điểm hủy đến giờ khởi hành của suất.
+  4. Backend đối chiếu bảng `chinh_sach_huy` ($\ge 72$ giờ hoàn 100%, $24\text{–}72$ giờ hoàn 50%, $< 24$ giờ hoàn 0%) để tính `tien_hoan`.
+  5. Backend cập nhật `trang_thai = 'DA_HUY'`, `tien_hoan`, `COMMIT` và trả về `200 OK` (số chỗ tự động được giải phóng).
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *A1 (Người dùng hủy thao tác):* Bấm Đóng trên hộp thoại xác nhận (hoặc chọn Hoàn tác trên `SnackBar` đối với thao tác xóa dịch vụ kèm phía Flutter).
+  - *E1 (Đơn đã hủy hoặc đã hoàn tất):* Backend từ chối và trả về `409 Conflict`.
+  - *E2 (Khách cố hủy đơn của người khác):* Backend kiểm tra `khach_id != req.nguoiDung.id` và trả về `403 Forbidden`.
+- **Hậu điều kiện:** Trạng thái đơn chuyển thành `DA_HUY`, số tiền hoàn được ghi nhận chính xác và chỗ trống của suất tăng lại tương ứng.
+
+#### 6. UC06 – Quét QR vé điểm danh tại điểm tập trung (App Admin)
+- **Tác nhân:** Quản trị viên (`QUAN_TRI`), Điều hành/HDV (`DIEU_HANH`).
+- **Tiền điều kiện:** Nhân viên đã đăng nhập App Admin và có quyền truy cập camera (hoặc nhập mã vé thủ công).
+- **Luồng chính (Main Flow):**
+  1. Nhân viên mở màn hình Quét QR điểm danh (`QuetQrDiemDanhActivity`) và đưa mã QR trên App Client của khách vào khung camera (ZXing).
+  2. Ứng dụng đọc chuỗi `ma_ve` và gửi `POST /diem-danh-tour` (hoặc `POST /dat-cho/diem-danh`) lên Backend.
+  3. Backend kiểm tra vé hợp lệ, chưa bị hủy và chưa điểm danh.
+  4. Backend ghi nhận thời điểm và `nguoi_quet_id` vào bảng `diem_danh_tour` và trả về `201 Created` kèm danh sách hành khách trong đoàn.
+  5. App Admin hiển thị kết quả điểm danh thành công.
+- **Luồng phụ & Ngoại lệ (Alternative / Exception Flow):**
+  - *A1 (Nhập mã vé thủ công):* Khi ánh sáng yếu hoặc camera không đọc được QR, nhân viên nhập trực tiếp mã vé (ví dụ `VE-CGVT-0001`) vào ô nhập liệu và bấm Xác nhận.
+  - *E1 (Mã vé không tồn tại):* Backend trả về `404 Not Found`.
+  - *E2 (Vé đã bị hủy):* Backend trả về `409 Conflict` cảnh báo không cho khách lên xe/tàu.
+  - *E3 (Vé đã được điểm danh trước đó):* Hệ thống thông báo đoàn đã check-in, chống quét trùng lặp.
+- **Hậu điều kiện:** Lịch sử điểm danh hành khách được lưu vết đầy đủ trên CSDL.
+
 ---
 
 ## 3. Sơ đồ Thực thể - Quan hệ (ERD 13 Bảng)
