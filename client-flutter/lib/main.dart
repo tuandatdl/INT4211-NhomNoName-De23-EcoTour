@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'screens/booking/suat_picker_screen.dart';
+import 'screens/auth/login_screen.dart';
 import 'screens/ticket/my_bookings_screen.dart';
+import 'screens/tour/tour_list_screen.dart';
 
 void main() {
   runApp(const EcoTourClientApp());
@@ -25,28 +26,31 @@ class EcoTourClientApp extends StatelessWidget {
           centerTitle: true,
         ),
       ),
-      home: const EcoTourHomeScreen(),
+      home: const LoginScreen(),
     );
   }
 }
 
 class EcoTourHomeScreen extends StatefulWidget {
-  const EcoTourHomeScreen({super.key});
+  final int initialIndex;
+
+  const EcoTourHomeScreen({super.key, this.initialIndex = 0});
 
   @override
   State<EcoTourHomeScreen> createState() => _EcoTourHomeScreenState();
 }
 
 class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
-  int _currentIndex = 0;
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+  }
 
   final List<Widget> _screens = const [
-    SuatPickerScreen(
-      tourId: 1,
-      tenTour: 'Tour 1: Khám phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
-      giaNguoiLon: 650000,
-      giaTreEm: 450000,
-    ),
+    TourListScreen(),
     MyBookingsScreen(),
   ];
 
@@ -66,7 +70,7 @@ class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.travel_explore_outlined),
             selectedIcon: Icon(Icons.travel_explore, color: Colors.teal),
-            label: 'Đặt Tour',
+            label: 'Khám Phá Tour',
           ),
           NavigationDestination(
             icon: Icon(Icons.airplane_ticket_outlined),
