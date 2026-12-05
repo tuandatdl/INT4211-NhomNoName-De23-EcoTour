@@ -126,7 +126,39 @@ class _AccountScreenState extends State<AccountScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
+                  if (_daDangNhap && _vaiTro != 'KHACH') ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.amber.shade400),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.admin_panel_settings_outlined,
+                            color: Colors.amber.shade900,
+                            size: 24,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Bạn đang đăng nhập bằng tài khoản Quản trị/Điều hành trên App Khách hàng. Để quản lý Tour, duyệt tất cả đơn đặt chỗ, quét QR điểm danh và xem biểu đồ doanh thu, vui lòng mở ứng dụng EcoTour Admin (admin-android).',
+                              style: TextStyle(
+                                color: Colors.amber.shade900,
+                                fontSize: 13,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (_daDangNhap)
                     SizedBox(
                       height: 48,

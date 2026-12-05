@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../model/tour_model.dart';
 import '../../services/api_service.dart';
 import '../booking/suat_picker_screen.dart';
@@ -16,7 +17,10 @@ class TourDetailScreen extends StatefulWidget {
 class _TourDetailScreenState extends State<TourDetailScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<LichTrinhModel>> _tuongLaiLichTrinh;
-  final NumberFormat _dinhDangTien = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+  final NumberFormat _dinhDangTien = NumberFormat.currency(
+    locale: 'vi_VN',
+    symbol: 'đ',
+  );
 
   @override
   void initState() {
@@ -70,12 +74,22 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                         ? child
                         : Container(
                             color: Colors.teal.shade50,
-                            child: const Center(child: CircularProgressIndicator()),
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
                           ),
-                    errorBuilder: (ctx, err, stack) => Container(
-                      color: Colors.teal.shade100,
-                      child: const Center(
-                        child: Icon(Icons.forest, size: 64, color: Colors.teal),
+                    errorBuilder: (ctx, err, stack) => Image.network(
+                      anhSinhThaiDuPhong,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx2, err2, stack2) => Container(
+                        color: Colors.teal.shade100,
+                        child: const Center(
+                          child: Icon(
+                            Icons.forest,
+                            size: 64,
+                            color: Colors.teal,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -84,7 +98,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   top: 12,
                   left: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.teal.shade800.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(20),
@@ -110,7 +127,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   top: 12,
                   right: 12,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.7),
                       borderRadius: BorderRadius.circular(20),
@@ -144,7 +164,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.teal.shade50,
                           borderRadius: BorderRadius.circular(6),
@@ -194,7 +217,11 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.sell_outlined, size: 18, color: Colors.teal),
+                            Icon(
+                              Icons.sell_outlined,
+                              size: 18,
+                              color: Colors.teal,
+                            ),
                             SizedBox(width: 6),
                             Text(
                               'Bảng giá vé sinh thái trọn gói',
@@ -248,7 +275,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                       SizedBox(width: 8),
                       Text(
                         'Lịch Trình Chi Tiết Theo Giờ',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
@@ -275,7 +305,11 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                           ),
                           child: Column(
                             children: [
-                              const Icon(Icons.error_outline, color: Colors.redAccent, size: 32),
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.redAccent,
+                                size: 32,
+                              ),
                               const SizedBox(height: 8),
                               Text(
                                 'Không tải được lịch trình: ${snapshot.error}',
@@ -296,7 +330,9 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                       if (dsLichTrinh.isEmpty) {
                         return const Padding(
                           padding: EdgeInsets.symmetric(vertical: 12),
-                          child: Text('Lịch trình chi tiết đang được cập nhật.'),
+                          child: Text(
+                            'Lịch trình chi tiết đang được cập nhật.',
+                          ),
                         );
                       }
 
@@ -354,11 +390,16 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                                     ],
                                   ],
                                 ),
-                                if (lt.tenDiemDen != null && lt.tenDiemDen!.isNotEmpty) ...[
+                                if (lt.tenDiemDen != null &&
+                                    lt.tenDiemDen!.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   Row(
                                     children: [
-                                      const Icon(Icons.location_on, size: 16, color: Colors.redAccent),
+                                      const Icon(
+                                        Icons.location_on,
+                                        size: 16,
+                                        color: Colors.redAccent,
+                                      ),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
@@ -375,7 +416,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                                 const SizedBox(height: 6),
                                 Text(
                                   lt.hoatDong,
-                                  style: const TextStyle(fontSize: 13.5, height: 1.4),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ],
                             ),
@@ -435,7 +479,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.teal,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 13,
+                  ),
                 ),
               ),
             ],

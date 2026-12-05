@@ -529,13 +529,17 @@ class _TourListScreenState extends State<TourListScreen> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             ),
                           ),
-                    errorBuilder: (ctx, err, stack) => Container(
-                      color: Colors.teal.shade100,
-                      child: const Center(
-                        child: Icon(
-                          Icons.landscape,
-                          size: 48,
-                          color: Colors.teal,
+                    errorBuilder: (ctx, err, stack) => Image.network(
+                      anhSinhThaiDuPhong,
+                      fit: BoxFit.cover,
+                      errorBuilder: (ctx2, err2, stack2) => Container(
+                        color: Colors.teal.shade100,
+                        child: const Center(
+                          child: Icon(
+                            Icons.landscape,
+                            size: 48,
+                            color: Colors.teal,
+                          ),
                         ),
                       ),
                     ),

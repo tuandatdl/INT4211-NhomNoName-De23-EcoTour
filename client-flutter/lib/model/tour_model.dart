@@ -1,5 +1,9 @@
 import '../models/booking_model.dart';
 
+/// Ảnh dự phòng sinh thái biển đảo / rừng ngập mặn đã xác minh HTTP 200.
+const String anhSinhThaiDuPhong =
+    'https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80';
+
 /// Mô hình dữ liệu Tour du lịch sinh thái Cần Giờ - Vũng Tàu (Đề 23 - NhomNoName).
 /// Xử lý an toàn các cột NUMERIC/AVG của PostgreSQL trả về dưới dạng chuỗi ("550000.00", "5.0").
 class TourModel {
@@ -33,11 +37,13 @@ class TourModel {
   /// - 'Cần Giờ': các điểm rừng ngập mặn Cần Giờ (Rừng Sác, Đảo Khỉ, Cần Thạnh, Vàm Sát)
   String get khuVuc {
     final gop = '${ten.toLowerCase()} ${moTa.toLowerCase()}';
-    final coCanGio = gop.contains('cần giờ') ||
+    final coCanGio =
+        gop.contains('cần giờ') ||
         gop.contains('rừng sác') ||
         gop.contains('đảo khỉ') ||
         gop.contains('cần thạnh');
-    final coVungTau = gop.contains('vũng tàu') ||
+    final coVungTau =
+        gop.contains('vũng tàu') ||
         gop.contains('hồ mây') ||
         gop.contains('núi dinh') ||
         gop.contains('nghinh phong') ||
@@ -60,6 +66,13 @@ class TourModel {
         ? rawSao.toDouble()
         : (double.tryParse(rawSao?.toString() ?? '') ?? 5.0);
 
+    final rawAnh = json['anh_url']?.toString().trim() ?? '';
+    final anhHopLe =
+        rawAnh.isNotEmpty &&
+            !rawAnh.contains('photo-1511497584788-87676104235f')
+        ? rawAnh
+        : anhSinhThaiDuPhong;
+
     return TourModel(
       id: soNguyen(json['id']),
       ten: json['ten']?.toString() ?? '',
@@ -67,7 +80,7 @@ class TourModel {
       soNgay: soNguyen(json['so_ngay'], 1),
       giaNguoiLon: soNguyen(json['gia_nguoi_lon']),
       giaTreEm: soNguyen(json['gia_tre_em']),
-      anhUrl: json['anh_url']?.toString() ?? '',
+      anhUrl: anhHopLe,
       trangThai: json['trang_thai']?.toString() ?? 'HOAT_DONG',
       danhGiaSao: sao,
       soLuotDanhGia: soNguyen(json['so_luot_danh_gia']),
@@ -109,7 +122,9 @@ class LichTrinhModel {
       thuTu: soNguyen(json['thu_tu'], 1),
       gio: json['gio']?.toString() ?? '',
       hoatDong: json['hoat_dong']?.toString() ?? '',
-      diemDenId: json['diem_den_id'] != null ? soNguyen(json['diem_den_id']) : null,
+      diemDenId: json['diem_den_id'] != null
+          ? soNguyen(json['diem_den_id'])
+          : null,
       tenDiemDen: json['ten_diem_den']?.toString(),
       khuVucDiemDen: json['khu_vuc_diem_den']?.toString(),
       anhDiemDen: json['anh_diem_den']?.toString(),

@@ -24,6 +24,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'DA_HUY'
   String _boLocTrangThai = 'TAT_CA';
+  bool _laTaiKhoanQuanTri = false;
 
   @override
   void initState() {
@@ -32,8 +33,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   void _taiDanhSachDon() {
+    _kiemTraVaiTro();
     setState(() {
       _tuongLaiDon = ApiService.layDonDatChoCuaToi();
+    });
+  }
+
+  Future<void> _kiemTraVaiTro() async {
+    final loggedIn = await ApiService.daDangNhap();
+    final vaiTro = await ApiService.layVaiTroNguoiDung();
+    if (!mounted) return;
+    setState(() {
+      _laTaiKhoanQuanTri = loggedIn && vaiTro != 'KHACH';
     });
   }
 
@@ -235,6 +246,40 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               ),
             ),
           ),
+
+          // Nhắc vai trò Quản trị/Điều hành nếu đang dùng nhầm trên App Khách hàng
+          if (_laTaiKhoanQuanTri)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.amber.shade400),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    color: Colors.amber.shade900,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Bạn đang đăng nhập bằng tài khoản Quản trị/Điều hành trên App Khách hàng. Để quản lý Tour, duyệt tất cả đơn đặt chỗ, quét QR điểm danh và xem biểu đồ doanh thu, vui lòng mở ứng dụng EcoTour Admin (admin-android).',
+                      style: TextStyle(
+                        color: Colors.amber.shade900,
+                        fontSize: 12.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // Bắt buộc có ListView.builder thứ 2 tải từ API theo mục C.2.3
           Expanded(
