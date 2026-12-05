@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
 import '../booking/dang_nhap_tam_dialog.dart';
+import '../danhgia/danh_gia_screen.dart';
 import 'ticket_qr_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
@@ -134,115 +135,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     }
   }
 
-  Future<void> _moHopThoaiDanhGia(DatChoItemModel don) async {
-    int saoTour = 5;
-    int saoHdv = 5;
-    final noiDungCtrl = TextEditingController();
-
-    final gui = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.star_rate_rounded, color: Colors.amber, size: 28),
-              SizedBox(width: 8),
-              Expanded(child: Text('Đánh giá Tour & HDV', style: TextStyle(fontSize: 18))),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  don.tenTour,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
-                ),
-                const SizedBox(height: 12),
-                const Text('Chất lượng tuyến Tour:', style: TextStyle(fontSize: 13)),
-                Row(
-                  children: List.generate(5, (i) {
-                    return IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setDialogState(() => saoTour = i + 1),
-                      icon: Icon(
-                        i < saoTour ? Icons.star : Icons.star_border,
-                        color: Colors.amber,
-                      ),
-                    );
-                  }),
-                ),
-                const Text('Hướng dẫn viên:', style: TextStyle(fontSize: 13)),
-                Row(
-                  children: List.generate(5, (i) {
-                    return IconButton(
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => setDialogState(() => saoHdv = i + 1),
-                      icon: Icon(
-                        i < saoHdv ? Icons.star : Icons.star_border,
-                        color: Colors.amber,
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: noiDungCtrl,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Nhận xét trải nghiệm sinh thái',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Đóng'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Gửi đánh giá'),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _moManHinhDanhGia(DatChoItemModel don) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => DanhGiaScreen(don: don)),
     );
-
-    final nhanXet = noiDungCtrl.text.trim();
-    noiDungCtrl.dispose();
-    if (!mounted || gui != true) return;
-
-    try {
-      await ApiService.guiDanhGia(
-        datChoId: don.id,
-        soSaoTour: saoTour,
-        soSaoHdv: saoHdv,
-        noiDung: nhanXet,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Cảm ơn bạn đã đánh giá $saoTour sao cho chuyến đi ${don.maVe}!'),
-          backgroundColor: Colors.teal,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Không thể gửi đánh giá: $e'),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
-    }
   }
 
   Color _mauTrangThai(String trangThai) {
@@ -598,14 +495,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                               children: [
                                 if (d.trangThai != 'DA_HUY') ...[
                                   TextButton.icon(
-                                    onPressed: () => _moHopThoaiDanhGia(d),
+                                    onPressed: () => _moManHinhDanhGia(d),
                                     icon: const Icon(
                                       Icons.star_outline,
                                       size: 16,
                                       color: Colors.amber,
                                     ),
                                     label: const Text(
-                                      'Đánh giá',
+                                      'Đánh giá chuyến đi',
                                       style: TextStyle(color: Colors.teal),
                                     ),
                                   ),

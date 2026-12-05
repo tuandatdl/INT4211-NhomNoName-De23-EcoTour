@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'screens/auth/account_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/ticket/my_bookings_screen.dart';
 import 'screens/tour/tour_list_screen.dart';
@@ -21,10 +23,7 @@ class EcoTourClientApp extends StatelessWidget {
           seedColor: Colors.teal,
           primary: Colors.teal,
         ),
-        appBarTheme: const AppBarTheme(
-          elevation: 2,
-          centerTitle: true,
-        ),
+        appBarTheme: const AppBarTheme(elevation: 2, centerTitle: true),
       ),
       home: const LoginScreen(),
     );
@@ -52,13 +51,14 @@ class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
   final List<Widget> _screens = const [
     TourListScreen(),
     MyBookingsScreen(),
+    AccountScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: _screens[_currentIndex],
-      // Khung ứng dụng NavigationBar theo tiêu chí C.2.5
+      // Khung ứng dụng NavigationBar 3 tab theo tiêu chí C.2.5
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (idx) {
@@ -70,12 +70,17 @@ class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
           NavigationDestination(
             icon: Icon(Icons.travel_explore_outlined),
             selectedIcon: Icon(Icons.travel_explore, color: Colors.teal),
-            label: 'Khám Phá Tour',
+            label: 'Khám phá Tour',
           ),
           NavigationDestination(
             icon: Icon(Icons.airplane_ticket_outlined),
             selectedIcon: Icon(Icons.airplane_ticket, color: Colors.teal),
-            label: 'Đơn Của Tôi',
+            label: 'Vé của tôi',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person, color: Colors.teal),
+            label: 'Tài khoản',
           ),
         ],
       ),

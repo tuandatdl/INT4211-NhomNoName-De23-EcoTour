@@ -1,13 +1,17 @@
-﻿import 'dart:convert';
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../model/tour_model.dart';
 import '../models/booking_model.dart';
 
 /// Lỗi phiên đăng nhập hết hạn (HTTP 401) - màn hình bắt lỗi này để yêu cầu đăng nhập lại.
 class PhienHetHanException implements Exception {
   final String thongBao;
-  PhienHetHanException([this.thongBao = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại']);
+  PhienHetHanException([
+    this.thongBao = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+  ]);
   @override
   String toString() => thongBao;
 }
@@ -82,7 +86,10 @@ class ApiService {
   // ---------------------------------------------------------------------------
   // 1. XÁC THỰC NGƯỜI DÙNG (POST /auth/dang-nhap, POST /auth/dang-ky)
   // ---------------------------------------------------------------------------
-  static Future<Map<String, dynamic>> dangNhap(String email, String matKhau) async {
+  static Future<Map<String, dynamic>> dangNhap(
+    String email,
+    String matKhau,
+  ) async {
     final res = await http
         .post(
           Uri.parse('$baseUrl/auth/dang-nhap'),
@@ -98,9 +105,15 @@ class ApiService {
 
     if (data is Map && data['nguoiDung'] is Map) {
       final nd = data['nguoiDung'] as Map;
-      await prefs.setString('ho_ten', nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '');
+      await prefs.setString(
+        'ho_ten',
+        nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '',
+      );
       await prefs.setString('email', nd['email']?.toString() ?? email);
-      await prefs.setString('vai_tro', nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH');
+      await prefs.setString(
+        'vai_tro',
+        nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH',
+      );
     }
 
     return {
@@ -146,6 +159,16 @@ class ApiService {
     return prefs.getString('ho_ten') ?? '';
   }
 
+  static Future<String> layEmailNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('email') ?? '';
+  }
+
+  static Future<String> layVaiTroNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('vai_tro') ?? 'KHACH';
+  }
+
   static Future<void> dangXuat() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('token');
@@ -178,10 +201,11 @@ class ApiService {
       queryParams['tu_khoa'] = tk;
     }
 
-    final uri = Uri.parse('$baseUrl/tour').replace(
-      queryParameters: queryParams.isEmpty ? null : queryParams,
-    );
-    final res = await http.get(uri, headers: await _headers()).timeout(_timeout);
+    final uri = Uri.parse('$baseUrl/tour')
+        .replace(queryParameters: queryParams.isEmpty ? null : queryParams);
+    final res = await http
+        .get(uri, headers: await _headers())
+        .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     var ds = _layDanhSach(data)
         .map((e) => TourModel.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -234,14 +258,28 @@ class ApiService {
     return ds;
   }
 
+  // GET /tour/:id - Chi tiết một tour công khai
+  static Future<TourModel> layChiTietTour(int tourId) async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/tour/$tourId'), headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return TourModel.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   // GET /tour/:id/lich-trinh - Lịch trình chi tiết theo giờ và điểm đến của Tour
   static Future<List<LichTrinhModel>> layLichTrinhTour(int tourId) async {
     final res = await http
-        .get(Uri.parse('$baseUrl/tour/$tourId/lich-trinh'), headers: await _headers())
+        .get(
+          Uri.parse('$baseUrl/tour/$tourId/lich-trinh'),
+          headers: await _headers(),
+        )
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     return _layDanhSach(data)
-        .map((e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
   }
 
@@ -260,7 +298,10 @@ class ApiService {
   // GET /danh-muc/dich-vu-kem - Danh sách dịch vụ kèm theo (API của TV2)
   static Future<List<DichVuKemModel>> layDanhSachDichVuKem() async {
     final res = await http
-        .get(Uri.parse('$baseUrl/danh-muc/dich-vu-kem'), headers: await _headers())
+        .get(
+          Uri.parse('$baseUrl/danh-muc/dich-vu-kem'),
+          headers: await _headers(),
+        )
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     return _layDanhSach(data).map((e) => DichVuKemModel.fromJson(e)).toList();
@@ -275,11 +316,18 @@ class ApiService {
     final body = {
       'suatId': suatId,
       'dsHanhKhach': dsHanhKhach.map((hk) => hk.toJson()).toList(),
-      'dsDichVu': dsDichVu.where((dv) => dv.soLuong > 0).map((dv) => dv.toDatDichVuJson()).toList(),
+      'dsDichVu': dsDichVu
+          .where((dv) => dv.soLuong > 0)
+          .map((dv) => dv.toDatDichVuJson())
+          .toList(),
     };
 
     final res = await http
-        .post(Uri.parse('$baseUrl/dat-cho'), headers: await _headers(), body: jsonEncode(body))
+        .post(
+          Uri.parse('$baseUrl/dat-cho'),
+          headers: await _headers(),
+          body: jsonEncode(body),
+        )
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     return Map<String, dynamic>.from(data as Map);
@@ -297,7 +345,10 @@ class ApiService {
   // GET /dat-cho/:id/ve - Chi tiết vé, hành khách, dịch vụ kèm, trạng thái điểm danh
   static Future<VeChiTietModel> layChiTietVe(int datChoId) async {
     final res = await http
-        .get(Uri.parse('$baseUrl/dat-cho/$datChoId/ve'), headers: await _headers())
+        .get(
+          Uri.parse('$baseUrl/dat-cho/$datChoId/ve'),
+          headers: await _headers(),
+        )
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     return VeChiTietModel.fromJson(Map<String, dynamic>.from(data as Map));
@@ -306,7 +357,10 @@ class ApiService {
   // PATCH /dat-cho/:id/huy - Máy chủ tự tính tiền hoàn theo bảng chinh_sach_huy
   static Future<Map<String, dynamic>> huyDatCho(int datChoId) async {
     final res = await http
-        .patch(Uri.parse('$baseUrl/dat-cho/$datChoId/huy'), headers: await _headers())
+        .patch(
+          Uri.parse('$baseUrl/dat-cho/$datChoId/huy'),
+          headers: await _headers(),
+        )
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     return Map<String, dynamic>.from(data as Map);
@@ -327,7 +381,8 @@ class ApiService {
             'datChoId': datChoId,
             'soSaoTour': soSaoTour,
             'soSaoHdv': soSaoHdv,
-            if (noiDung != null && noiDung.trim().isNotEmpty) 'noiDung': noiDung.trim(),
+            if (noiDung != null && noiDung.trim().isNotEmpty)
+              'noiDung': noiDung.trim(),
           }),
         )
         .timeout(_timeout);
