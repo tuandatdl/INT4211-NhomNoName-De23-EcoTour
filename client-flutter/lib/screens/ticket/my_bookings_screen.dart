@@ -489,65 +489,84 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
                             const Divider(height: 16),
 
-                            // Hàng nút thao tác
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (d.trangThai != 'DA_HUY') ...[
-                                  TextButton.icon(
-                                    onPressed: () => _moManHinhDanhGia(d),
-                                    icon: const Icon(
-                                      Icons.star_outline,
-                                      size: 16,
-                                      color: Colors.amber,
+                            // Hàng nút thao tác (dùng Wrap tránh tràn viền trên màn hình nhỏ)
+                            SizedBox(
+                              width: double.infinity,
+                              child: Wrap(
+                                alignment: WrapAlignment.end,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  if (d.trangThai != 'DA_HUY')
+                                    TextButton.icon(
+                                      onPressed: () => _moManHinhDanhGia(d),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.star_outline,
+                                        size: 16,
+                                        color: Colors.amber,
+                                      ),
+                                      label: const Text(
+                                        'Đánh giá',
+                                        style: TextStyle(color: Colors.teal),
+                                      ),
                                     ),
-                                    label: const Text(
-                                      'Đánh giá chuyến đi',
-                                      style: TextStyle(color: Colors.teal),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                if (coTheHuy) ...[
-                                  TextButton.icon(
-                                    onPressed: () => _xacNhanHuyDon(d),
-                                    icon: const Icon(
-                                      Icons.cancel_outlined,
-                                      size: 16,
-                                      color: Colors.redAccent,
-                                    ),
-                                    label: const Text(
-                                      'Hủy tour',
-                                      style: TextStyle(color: Colors.redAccent),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
-                                ElevatedButton.icon(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => TicketQrScreen(
-                                          datChoId: d.id,
-                                          maVe: d.maVe,
-                                          tenTour: d.tenTour,
+                                  if (coTheHuy)
+                                    TextButton.icon(
+                                      onPressed: () => _xacNhanHuyDon(d),
+                                      style: TextButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.cancel_outlined,
+                                        size: 16,
+                                        color: Colors.redAccent,
+                                      ),
+                                      label: const Text(
+                                        'Hủy vé',
+                                        style: TextStyle(
+                                          color: Colors.redAccent,
                                         ),
                                       ),
-                                    );
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.teal,
-                                    foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
                                     ),
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => TicketQrScreen(
+                                            datChoId: d.id,
+                                            maVe: d.maVe,
+                                            tenTour: d.tenTour,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.teal,
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    icon: const Icon(Icons.qr_code, size: 16),
+                                    label: const Text('Xem QR'),
                                   ),
-                                  icon: const Icon(Icons.qr_code, size: 16),
-                                  label: const Text('Xem Vé QR'),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),

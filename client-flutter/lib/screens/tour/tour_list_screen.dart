@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+
 import '../../model/tour_model.dart';
 import '../../services/api_service.dart';
 import '../auth/login_screen.dart';
@@ -17,13 +18,19 @@ class _TourListScreenState extends State<TourListScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<TourModel>> _tuongLaiTour;
   final TextEditingController _timKiemController = TextEditingController();
-  final NumberFormat _dinhDangTien = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+  final NumberFormat _dinhDangTien = NumberFormat.currency(
+    locale: 'vi_VN',
+    symbol: 'đ',
+  );
 
   // Các tiêu chí lọc & sắp xếp đa chiều
-  String _khuVucChon = 'TAT_CA'; // 'TAT_CA', 'Cần Giờ', 'Vũng Tàu', 'Liên tuyến'
+  String _khuVucChon =
+      'TAT_CA'; // 'TAT_CA', 'Cần Giờ', 'Vũng Tàu', 'Liên tuyến'
   int? _soNgayChon; // null (Tất cả), 1 (1 Ngày), 2 (2N1Đ)
-  String _mucGiaChon = 'TAT_CA'; // 'TAT_CA', 'DUOI_600', 'TU_600_1000', 'TREN_1000'
-  String _sapXepChon = 'MAC_DINH'; // 'MAC_DINH', 'GIA_TANG', 'GIA_GIAM', 'SAO_CAO'
+  String _mucGiaChon =
+      'TAT_CA'; // 'TAT_CA', 'DUOI_600', 'TU_600_1000', 'TREN_1000'
+  String _sapXepChon =
+      'MAC_DINH'; // 'MAC_DINH', 'GIA_TANG', 'GIA_GIAM', 'SAO_CAO'
 
   @override
   void initState() {
@@ -172,7 +179,10 @@ class _TourListScreenState extends State<TourListScreen> {
                     ),
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
                       borderSide: BorderSide(color: Colors.teal.shade200),
@@ -191,7 +201,11 @@ class _TourListScreenState extends State<TourListScreen> {
                       _chipKhuVuc('TAT_CA', 'Tất cả khu vực', Icons.public),
                       _chipKhuVuc('Cần Giờ', 'Cần Giờ', Icons.forest),
                       _chipKhuVuc('Vũng Tàu', 'Vũng Tàu', Icons.beach_access),
-                      _chipKhuVuc('Liên tuyến', 'Liên tuyến Phà biển', Icons.directions_boat),
+                      _chipKhuVuc(
+                        'Liên tuyến',
+                        'Liên tuyến Phà biển',
+                        Icons.directions_boat,
+                      ),
                     ],
                   ),
                 ),
@@ -207,8 +221,14 @@ class _TourListScreenState extends State<TourListScreen> {
                         icon: Icons.schedule,
                         value: _soNgayChon,
                         items: const [
-                          DropdownMenuItem(value: null, child: Text('Mọi thời lượng')),
-                          DropdownMenuItem(value: 1, child: Text('Tour 1 Ngày')),
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text('Mọi thời lượng'),
+                          ),
+                          DropdownMenuItem(
+                            value: 1,
+                            child: Text('Tour 1 Ngày'),
+                          ),
                           DropdownMenuItem(value: 2, child: Text('Tour 2N1Đ')),
                         ],
                         onChanged: (v) {
@@ -223,10 +243,22 @@ class _TourListScreenState extends State<TourListScreen> {
                         icon: Icons.payments_outlined,
                         value: _mucGiaChon,
                         items: const [
-                          DropdownMenuItem(value: 'TAT_CA', child: Text('Mọi mức giá')),
-                          DropdownMenuItem(value: 'DUOI_600', child: Text('Dưới 600.000đ')),
-                          DropdownMenuItem(value: 'TU_600_1000', child: Text('600k - 1.000.000đ')),
-                          DropdownMenuItem(value: 'TREN_1000', child: Text('Trên 1.000.000đ')),
+                          DropdownMenuItem(
+                            value: 'TAT_CA',
+                            child: Text('Mọi mức giá'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'DUOI_600',
+                            child: Text('Dưới 600.000đ'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'TU_600_1000',
+                            child: Text('600k - 1.000.000đ'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'TREN_1000',
+                            child: Text('Trên 1.000.000đ'),
+                          ),
                         ],
                         onChanged: (v) {
                           if (v != null) {
@@ -242,10 +274,22 @@ class _TourListScreenState extends State<TourListScreen> {
                         icon: Icons.sort,
                         value: _sapXepChon,
                         items: const [
-                          DropdownMenuItem(value: 'MAC_DINH', child: Text('Sắp xếp: Mặc định')),
-                          DropdownMenuItem(value: 'GIA_TANG', child: Text('Giá: Thấp → Cao')),
-                          DropdownMenuItem(value: 'GIA_GIAM', child: Text('Giá: Cao → Thấp')),
-                          DropdownMenuItem(value: 'SAO_CAO', child: Text('Đánh giá cao nhất')),
+                          DropdownMenuItem(
+                            value: 'MAC_DINH',
+                            child: Text('Sắp xếp: Mặc định'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'GIA_TANG',
+                            child: Text('Giá: Thấp → Cao'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'GIA_GIAM',
+                            child: Text('Giá: Cao → Thấp'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'SAO_CAO',
+                            child: Text('Đánh giá cao nhất'),
+                          ),
                         ],
                         onChanged: (v) {
                           if (v != null) {
@@ -299,17 +343,27 @@ class _TourListScreenState extends State<TourListScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.cloud_off, size: 52, color: Colors.redAccent),
+                          const Icon(
+                            Icons.cloud_off,
+                            size: 52,
+                            color: Colors.redAccent,
+                          ),
                           const SizedBox(height: 12),
                           const Text(
                             'Không tải được dữ liệu tour từ máy chủ',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             '${snapshot.error}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.black54, fontSize: 13),
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 13,
+                            ),
                           ),
                           const SizedBox(height: 14),
                           ElevatedButton.icon(
@@ -333,7 +387,11 @@ class _TourListScreenState extends State<TourListScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.search_off, size: 56, color: Colors.teal.shade200),
+                        Icon(
+                          Icons.search_off,
+                          size: 56,
+                          color: Colors.teal.shade200,
+                        ),
                         const SizedBox(height: 10),
                         const Text(
                           'Không tìm thấy tour phù hợp với bộ lọc hiện tại',
@@ -355,7 +413,10 @@ class _TourListScreenState extends State<TourListScreen> {
                     // Thanh thống kê số lượng tour tìm thấy
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
                       color: Colors.grey.shade100,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -371,14 +432,20 @@ class _TourListScreenState extends State<TourListScreen> {
                           if (_dangCoBoLoc)
                             const Text(
                               'Đang bật bộ lọc',
-                              style: TextStyle(fontSize: 12, color: Colors.orange),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.orange,
+                              ),
                             ),
                         ],
                       ),
                     ),
                     Expanded(
                       child: ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                         itemCount: ds.length,
                         itemBuilder: (context, i) {
                           final t = ds[i];
@@ -465,7 +532,11 @@ class _TourListScreenState extends State<TourListScreen> {
                     errorBuilder: (ctx, err, stack) => Container(
                       color: Colors.teal.shade100,
                       child: const Center(
-                        child: Icon(Icons.landscape, size: 48, color: Colors.teal),
+                        child: Icon(
+                          Icons.landscape,
+                          size: 48,
+                          color: Colors.teal,
+                        ),
                       ),
                     ),
                   ),
@@ -476,7 +547,10 @@ class _TourListScreenState extends State<TourListScreen> {
                   child: Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.teal.shade800.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(16),
@@ -492,7 +566,10 @@ class _TourListScreenState extends State<TourListScreen> {
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(alpha: 0.65),
                           borderRadius: BorderRadius.circular(16),
@@ -513,7 +590,10 @@ class _TourListScreenState extends State<TourListScreen> {
                   top: 10,
                   right: 10,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.75),
                       borderRadius: BorderRadius.circular(16),
@@ -561,27 +641,35 @@ class _TourListScreenState extends State<TourListScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Người lớn: ${_dinhDangTien.format(t.giaNguoiLon)}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14.5,
-                              color: Colors.redAccent,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Người lớn: ${_dinhDangTien.format(t.giaNguoiLon)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: Colors.redAccent,
+                              ),
                             ),
-                          ),
-                          Text(
-                            'Trẻ em: ${_dinhDangTien.format(t.giaTreEm)}',
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: Colors.black54,
+                            Text(
+                              'Trẻ em: ${_dinhDangTien.format(t.giaTreEm)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.black54,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 6),
                       Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           OutlinedButton(
                             onPressed: () {
@@ -593,12 +681,16 @@ class _TourListScreenState extends State<TourListScreen> {
                               );
                             },
                             style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               visualDensity: VisualDensity.compact,
                               foregroundColor: Colors.teal,
                             ),
                             child: const Text('Lịch trình'),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           ElevatedButton.icon(
                             onPressed: () {
                               Navigator.push(
@@ -613,9 +705,13 @@ class _TourListScreenState extends State<TourListScreen> {
                                 ),
                               );
                             },
-                            icon: const Icon(Icons.event_available, size: 16),
+                            icon: const Icon(Icons.event_available, size: 15),
                             label: const Text('Đặt tour'),
                             style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               backgroundColor: Colors.teal,
                               foregroundColor: Colors.white,
                               visualDensity: VisualDensity.compact,
