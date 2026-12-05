@@ -1,0 +1,392 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../model/tour_model.dart';
+import '../models/booking_model.dart';
+
+/// Lỗi phiên đăng nhập hết hạn (HTTP 401) - màn hình bắt lỗi này để yêu cầu đăng nhập lại.
+class PhienHetHanException implements Exception {
+  final String thongBao;
+  PhienHetHanException([
+    this.thongBao = 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại',
+  ]);
+  @override
+  String toString() => thongBao;
+}
+
+/// Lỗi trả về từ máy chủ kèm mã HTTP và thông báo tiếng Việt.
+class ApiException implements Exception {
+  final int maLoi;
+  final String thongBao;
+  ApiException(this.maLoi, this.thongBao);
+  @override
+  String toString() => thongBao;
+}
+
+class ApiService {
+  // Đổi máy chủ khi chạy thử mà không cần sửa code:
+  //   flutter run -d chrome --dart-define=API_URL=http://localhost:3000
+  //   flutter run -d emulator-5554 --dart-define=API_URL=http://10.0.2.2:3000
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'https://ecotour-nhomnoname-api.onrender.com',
+  );
+  static const String logTag = 'NhomNoName_Log';
+
+  // Render gói Free ngủ sau 15 phút, lần gọi đầu mất khoảng 1 phút để thức dậy
+  static const Duration _timeout = Duration(seconds: 90);
+
+  static Future<Map<String, String>> _headers() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token') ?? '';
+    return {
+      'Content-Type': 'application/json',
+      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  /// Giải mã body bằng utf8 để không lỗi font tiếng Việt.
+  static dynamic _giaiMa(http.Response res) {
+    if (res.bodyBytes.isEmpty) return null;
+    try {
+      return jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Backend của nhóm có 2 kiểu trả lỗi: {loi: ...} (TV1) và {thongBao: ...} (TV2).
+  static String _layThongBaoLoi(dynamic data, int maLoi) {
+    if (data is Map) {
+      final tb = data['loi'] ?? data['thongBao'];
+      if (tb != null) return tb.toString();
+    }
+    return 'Lỗi máy chủ ($maLoi)';
+  }
+
+  /// Backend có route trả mảng thẳng, có route bọc trong {duLieu: [...]}.
+  static List _layDanhSach(dynamic data) {
+    if (data is List) return data;
+    if (data is Map && data['duLieu'] is List) return data['duLieu'] as List;
+    return [];
+  }
+
+  /// Kiểm tra mã trạng thái, ném lỗi rõ ràng để màn hình hiển thị trạng thái lỗi.
+  static dynamic _xuLyPhanHoi(http.Response res) {
+    final data = _giaiMa(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return data;
+    if (res.statusCode == 401) {
+      throw PhienHetHanException(_layThongBaoLoi(data, 401));
+    }
+    throw ApiException(res.statusCode, _layThongBaoLoi(data, res.statusCode));
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. XÁC THỰC NGƯỜI DÙNG (POST /auth/dang-nhap, POST /auth/dang-ky)
+  // ---------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> dangNhap(
+    String email,
+    String matKhau,
+  ) async {
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/auth/dang-nhap'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'matKhau': matKhau}),
+        )
+        .timeout(_timeout);
+
+    final data = _xuLyPhanHoi(res);
+    final prefs = await SharedPreferences.getInstance();
+    final token = (data is Map ? data['token']?.toString() : null) ?? '';
+    await prefs.setString('token', token);
+
+    if (data is Map && data['nguoiDung'] is Map) {
+      final nd = data['nguoiDung'] as Map;
+      await prefs.setString(
+        'ho_ten',
+        nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '',
+      );
+      await prefs.setString('email', nd['email']?.toString() ?? email);
+      await prefs.setString(
+        'vai_tro',
+        nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH',
+      );
+    }
+
+    return {
+      'thanhCong': true,
+      'token': token,
+      if (data is Map) ...Map<String, dynamic>.from(data),
+    };
+  }
+
+  static Future<Map<String, dynamic>> dangKy({
+    required String hoTen,
+    required String email,
+    required String matKhau,
+    String? sdt,
+  }) async {
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/auth/dang-ky'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'hoTen': hoTen,
+            'email': email,
+            'matKhau': matKhau,
+            if (sdt != null && sdt.trim().isNotEmpty) 'sdt': sdt.trim(),
+          }),
+        )
+        .timeout(_timeout);
+
+    final data = _xuLyPhanHoi(res);
+    return {
+      'thanhCong': true,
+      if (data is Map) ...Map<String, dynamic>.from(data),
+    };
+  }
+
+  static Future<bool> daDangNhap() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getString('token') ?? '').isNotEmpty;
+  }
+
+  static Future<String> layTenNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('ho_ten') ?? '';
+  }
+
+  static Future<String> layEmailNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('email') ?? '';
+  }
+
+  static Future<String> layVaiTroNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('vai_tro') ?? 'KHACH';
+  }
+
+  static Future<void> dangXuat() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('ho_ten');
+    await prefs.remove('email');
+    await prefs.remove('vai_tro');
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. KHÁM PHÁ & LỌC TOUR DU LỊCH SINH THÁI (GET /tour, GET /tour/:id/lich-trinh)
+  // ---------------------------------------------------------------------------
+  static Future<List<TourModel>> layDanhSachTour({
+    String? diemDen,
+    String? khuVuc,
+    int? soNgay,
+    int? giaMin,
+    int? giaMax,
+    String? tuKhoa,
+    String? sapXep,
+  }) async {
+    final queryParams = <String, String>{};
+    if (soNgay != null && soNgay > 0) {
+      queryParams['so_ngay'] = soNgay.toString();
+    }
+    if (giaMax != null && giaMax > 0) {
+      queryParams['gia_max'] = giaMax.toString();
+    }
+    final tk = (tuKhoa ?? diemDen ?? '').trim();
+    if (tk.isNotEmpty) {
+      queryParams['tu_khoa'] = tk;
+    }
+
+    final uri = Uri.parse('$baseUrl/tour')
+        .replace(queryParameters: queryParams.isEmpty ? null : queryParams);
+    final res = await http
+        .get(uri, headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    var ds = _layDanhSach(data)
+        .map((e) => TourModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+
+    // Lọc bổ sung phía client theo khu vực, khoảng giá và từ khóa để phản hồi chính xác
+    final kv = (khuVuc ?? '').trim();
+    if (kv.isNotEmpty && kv != 'TAT_CA') {
+      ds = ds.where((t) => t.khuVuc == kv).toList();
+    }
+    if (soNgay != null && soNgay > 0) {
+      ds = ds.where((t) => t.soNgay == soNgay).toList();
+    }
+    if (giaMin != null && giaMin > 0) {
+      ds = ds.where((t) => t.giaNguoiLon >= giaMin).toList();
+    }
+    if (giaMax != null && giaMax > 0) {
+      ds = ds.where((t) => t.giaNguoiLon <= giaMax).toList();
+    }
+    if (tk.isNotEmpty) {
+      final q = tk.toLowerCase();
+      ds = ds
+          .where(
+            (t) =>
+                t.ten.toLowerCase().contains(q) ||
+                t.moTa.toLowerCase().contains(q) ||
+                t.khuVuc.toLowerCase().contains(q),
+          )
+          .toList();
+    }
+
+    // Sắp xếp danh sách tour theo lựa chọn của người dùng
+    switch (sapXep) {
+      case 'GIA_TANG':
+        ds.sort((a, b) => a.giaNguoiLon.compareTo(b.giaNguoiLon));
+        break;
+      case 'GIA_GIAM':
+        ds.sort((a, b) => b.giaNguoiLon.compareTo(a.giaNguoiLon));
+        break;
+      case 'SAO_CAO':
+        ds.sort((a, b) => b.danhGiaSao.compareTo(a.danhGiaSao));
+        break;
+      case 'NGAY_DAI':
+        ds.sort((a, b) => b.soNgay.compareTo(a.soNgay));
+        break;
+      default:
+        ds.sort((a, b) => a.id.compareTo(b.id));
+    }
+
+    return ds;
+  }
+
+  // GET /tour/:id - Chi tiết một tour công khai
+  static Future<TourModel> layChiTietTour(int tourId) async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/tour/$tourId'), headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return TourModel.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  // GET /tour/:id/lich-trinh - Lịch trình chi tiết theo giờ và điểm đến của Tour
+  static Future<List<LichTrinhModel>> layLichTrinhTour(int tourId) async {
+    final res = await http
+        .get(
+          Uri.parse('$baseUrl/tour/$tourId/lich-trinh'),
+          headers: await _headers(),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return _layDanhSach(data)
+        .map(
+          (e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
+        .toList();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. SUẤT KHỞI HÀNH, ĐẶT CHỖ, VÉ QR & HỦY ĐƠN
+  // ---------------------------------------------------------------------------
+  // GET /tour/:id/suat - Danh sách suất kèm số chỗ còn lại (máy chủ tính)
+  static Future<List<SuatModel>> layDanhSachSuat(int tourId) async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/tour/$tourId/suat'), headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return _layDanhSach(data).map((e) => SuatModel.fromJson(e)).toList();
+  }
+
+  // GET /danh-muc/dich-vu-kem - Danh sách dịch vụ kèm theo (API của TV2)
+  static Future<List<DichVuKemModel>> layDanhSachDichVuKem() async {
+    final res = await http
+        .get(
+          Uri.parse('$baseUrl/danh-muc/dich-vu-kem'),
+          headers: await _headers(),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return _layDanhSach(data).map((e) => DichVuKemModel.fromJson(e)).toList();
+  }
+
+  // POST /dat-cho - Máy chủ kiểm tra và trừ chỗ trong 1 transaction có FOR UPDATE.
+  static Future<Map<String, dynamic>> taoDatCho({
+    required int suatId,
+    required List<HanhKhachModel> dsHanhKhach,
+    required List<DichVuKemModel> dsDichVu,
+  }) async {
+    final body = {
+      'suatId': suatId,
+      'dsHanhKhach': dsHanhKhach.map((hk) => hk.toJson()).toList(),
+      'dsDichVu': dsDichVu
+          .where((dv) => dv.soLuong > 0)
+          .map((dv) => dv.toDatDichVuJson())
+          .toList(),
+    };
+
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/dat-cho'),
+          headers: await _headers(),
+          body: jsonEncode(body),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  // GET /dat-cho/cua-toi - Danh sách đơn của khách đang đăng nhập
+  static Future<List<DatChoItemModel>> layDonDatChoCuaToi() async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/dat-cho/cua-toi'), headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return _layDanhSach(data).map((e) => DatChoItemModel.fromJson(e)).toList();
+  }
+
+  // GET /dat-cho/:id/ve - Chi tiết vé, hành khách, dịch vụ kèm, trạng thái điểm danh
+  static Future<VeChiTietModel> layChiTietVe(int datChoId) async {
+    final res = await http
+        .get(
+          Uri.parse('$baseUrl/dat-cho/$datChoId/ve'),
+          headers: await _headers(),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return VeChiTietModel.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  // PATCH /dat-cho/:id/huy - Máy chủ tự tính tiền hoàn theo bảng chinh_sach_huy
+  static Future<Map<String, dynamic>> huyDatCho(int datChoId) async {
+    final res = await http
+        .patch(
+          Uri.parse('$baseUrl/dat-cho/$datChoId/huy'),
+          headers: await _headers(),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  // POST /danh-gia - Gửi đánh giá sao cho tour và hướng dẫn viên
+  static Future<Map<String, dynamic>> guiDanhGia({
+    required int datChoId,
+    required int soSaoTour,
+    required int soSaoHdv,
+    String? noiDung,
+  }) async {
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/danh-gia'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'datChoId': datChoId,
+            'soSaoTour': soSaoTour,
+            'soSaoHdv': soSaoHdv,
+            if (noiDung != null && noiDung.trim().isNotEmpty)
+              'noiDung': noiDung.trim(),
+          }),
+        )
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    return Map<String, dynamic>.from(data as Map);
+  }
+}
