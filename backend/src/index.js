@@ -18,8 +18,31 @@ app.use(cors());
 app.use(express.json());
 
 // =============================================================================
-// 1. HEALTH CHECK ENDPOINT
+// 1. TRANG CHỦ & HEALTH CHECK ENDPOINT
 // =============================================================================
+app.get('/', (req, res) => {
+  res.status(200).json({
+    thanhCong: true,
+    duAn: 'Hệ thống Đặt Tour Du Lịch Sinh Thái Cần Giờ – Vũng Tàu',
+    deTai: 23,
+    hocPhan: 'INT4211',
+    nhom: 'NhomNoName',
+    endpointsCongKhai: [
+      '/health',
+      '/tour',
+      '/tour/1',
+      '/tour/1/lich-trinh',
+      '/tour/1/suat',
+      '/diem-den',
+      '/huong-dan-vien',
+      '/danh-muc/diem-den',
+      '/danh-muc/hdv',
+      '/danh-muc/dich-vu-kem'
+    ],
+    thoiGian: new Date().toISOString()
+  });
+});
+
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -56,6 +79,10 @@ app.use('/quan-ly/suat', (req, res, next) => {
 
 // Danh mục Hướng dẫn viên, Điểm đến, Dịch vụ kèm
 app.use('/danh-muc', danhMucRoutes);
+app.use('/huong-dan-vien', (req, res, next) => {
+  req.url = '/hdv' + (req.url === '/' ? '' : req.url);
+  danhMucRoutes(req, res, next);
+});
 app.use('/', danhMucRoutes); // Hỗ trợ gọi tắt trực tiếp: /hdv, /diem-den, /dich-vu-kem
 
 // =============================================================================
@@ -66,7 +93,7 @@ app.use('/', danhMucRoutes); // Hỗ trợ gọi tắt trực tiếp: /hdv, /die
 // GET /tour - Danh sách tour hoạt động kèm đánh giá sao trung bình và bộ lọc
 app.get('/tour', async (req, res) => {
   try {
-    const { khu_vuc, so_ngay, gia_max, tu_khoa } = req.query;
+    const { khu_vuc, diem_den, so_ngay, gia_max, tu_khoa } = req.query;
     let sql = `
       SELECT t.id, t.ten, t.mo_ta, t.so_ngay, t.gia_nguoi_lon, t.gia_tre_em, t.anh_url, t.trang_thai,
              COALESCE(ROUND(AVG(dg.so_sao_tour), 1), 5.0) AS danh_gia_sao,
@@ -79,6 +106,15 @@ app.get('/tour', async (req, res) => {
     `;
     const params = [];
 
+    const diaDiemLoc = diem_den || khu_vuc;
+    if (diaDiemLoc) {
+      params.push(`%${String(diaDiemLoc).trim()}%`);
+      sql += ` AND (t.ten ILIKE $${params.length} OR t.mo_ta ILIKE $${params.length} OR EXISTS (
+        SELECT 1 FROM lich_trinh lt
+        JOIN diem_den dd ON lt.diem_den_id = dd.id
+        WHERE lt.tour_id = t.id AND (dd.khu_vuc ILIKE $${params.length} OR dd.ten ILIKE $${params.length})
+      ))`;
+    }
     if (so_ngay) {
       params.push(parseInt(so_ngay, 10));
       sql += ` AND t.so_ngay = $${params.length}`;
@@ -88,7 +124,7 @@ app.get('/tour', async (req, res) => {
       sql += ` AND t.gia_nguoi_lon <= $${params.length}`;
     }
     if (tu_khoa) {
-      params.push(`%${tu_khoa}%`);
+      params.push(`%${String(tu_khoa).trim()}%`);
       sql += ` AND (t.ten ILIKE $${params.length} OR t.mo_ta ILIKE $${params.length})`;
     }
 
@@ -168,8 +204,12 @@ app.get('/tour/:id/suat', async (req, res) => {
 
 // POST /danh-gia - Gửi đánh giá sao cho tour và hướng dẫn viên
 app.post('/danh-gia', xacThuc, async (req, res) => {
-  const { datChoId, soSaoTour, soSaoHdv, noiDung, anhUrl } = req.body;
-  if (!datChoId || !soSaoTour || !soSaoHdv) {
+  const { datChoId, soSaoTour, soSaoHdv, diemTour, diemHdv, noiDung, nhanXet, anhUrl } = req.body;
+  const saoTour = soSaoTour ?? diemTour;
+  const saoHdv = soSaoHdv ?? diemHdv ?? saoTour;
+  const ghiChu = noiDung ?? nhanXet ?? null;
+
+  if (!datChoId || !saoTour || !saoHdv) {
     return res.status(400).json({ loi: 'Vui lòng cung cấp đầy đủ datChoId, soSaoTour và soSaoHdv' });
   }
 
@@ -183,7 +223,7 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
            noi_dung = EXCLUDED.noi_dung,
            anh_url = EXCLUDED.anh_url
        RETURNING *`,
-      [datChoId, Number(soSaoTour), Number(soSaoHdv), noiDung || null, anhUrl || null]
+      [datChoId, Number(saoTour), Number(saoHdv), ghiChu, anhUrl || null]
     );
     return res.status(201).json(r.rows[0]);
   } catch (e) {
