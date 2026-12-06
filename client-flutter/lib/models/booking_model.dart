@@ -31,6 +31,7 @@ class SuatModel {
   final int soCho;
   final int soChoConLai;
   final String? tenHdv;
+  final String? sdtHdv;
   final String trangThai;
 
   SuatModel({
@@ -43,6 +44,7 @@ class SuatModel {
     required this.soCho,
     required this.soChoConLai,
     this.tenHdv,
+    this.sdtHdv,
     required this.trangThai,
   });
 
@@ -62,6 +64,7 @@ class SuatModel {
       soCho: soCho,
       soChoConLai: soNguyen(json['so_cho_con_lai'], soCho),
       tenHdv: json['ten_hdv']?.toString(),
+      sdtHdv: json['sdt_hdv']?.toString(),
       trangThai: json['trang_thai']?.toString() ?? 'NHAN_KHACH',
     );
   }
@@ -120,6 +123,44 @@ class DichVuKemModel {
     'dichVuId': id,
     'soLuong': soLuong,
   };
+
+  /// Xác định dịch vụ có nổi bật / phù hợp cao với tuyến tour đang đặt hay không.
+  bool phuHopVoiTour({required String tenTour, int soNgay = 1}) {
+    final dv = ten.toLowerCase();
+    final tour = tenTour.toLowerCase();
+
+    if (dv.contains('bảo hiểm') || dv.contains('chụp ảnh')) return true;
+    if (dv.contains('lều') && (soNgay >= 2 || tour.contains('cắm trại'))) {
+      return true;
+    }
+    if (dv.contains('hồ mây') &&
+        (tour.contains('vũng tàu') || tour.contains('hồ mây'))) {
+      return true;
+    }
+    if ((dv.contains('tàu cao tốc') || dv.contains('vip')) &&
+        (tour.contains('tàu cao tốc') || tour.contains('liên tuyến'))) {
+      return true;
+    }
+    if (dv.contains('sup') &&
+        (tour.contains('rừng') ||
+            tour.contains('cần giờ') ||
+            tour.contains('sup'))) {
+      return true;
+    }
+    if (dv.contains('bbq') &&
+        (soNgay >= 2 ||
+            tour.contains('hải sản') ||
+            tour.contains('cần giờ'))) {
+      return true;
+    }
+    if (dv.contains('xe đạp') &&
+        (tour.contains('xe đạp') ||
+            tour.contains('làng chài') ||
+            tour.contains('vũng tàu'))) {
+      return true;
+    }
+    return false;
+  }
 }
 
 class DatChoItemModel {
@@ -163,6 +204,8 @@ class DatChoItemModel {
   bool get dangHieuLuc => trangThai == 'DA_DAT' || trangThai == 'DA_XAC_NHAN';
 
   bool get coTheHuy => dangHieuLuc;
+
+  bool get daHuy => trangThai == 'DA_HUY';
 
   factory DatChoItemModel.fromJson(Map<String, dynamic> json) {
     return DatChoItemModel(
@@ -268,6 +311,7 @@ class VeChiTietModel {
   /// Tổng tiền dịch vụ kèm, dùng để tách bảng kê (tổng tiền vẫn lấy từ máy chủ).
   int get tienDichVu => dsDichVu.fold(0, (s, dv) => s + dv.gia * dv.soLuong);
   int get tienVe => tongTien - tienDichVu;
+  bool get daHuy => trangThai == 'DA_HUY';
 
   factory VeChiTietModel.fromJson(Map<String, dynamic> json) {
     final dsHk = (json['hanh_khach'] as List? ?? [])

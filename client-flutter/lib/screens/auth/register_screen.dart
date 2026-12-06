@@ -113,10 +113,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 20),
                   TextFormField(
                     controller: _hoTenController,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Họ và tên *',
                       prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
                     ),
                     validator: (v) => (v == null || v.trim().length < 2)
                         ? 'Vui lòng nhập họ và tên đầy đủ'
@@ -126,10 +126,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Email *',
                       prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
                     ),
                     validator: (v) {
                       final text = (v ?? '').trim();
@@ -145,10 +145,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _sdtController,
                     keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Số điện thoại',
                       prefixIcon: Icon(Icons.phone_outlined),
-                      border: OutlineInputBorder(),
                     ),
                     validator: (v) {
                       final text = (v ?? '').trim();
@@ -162,10 +162,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _matKhauController,
                     obscureText: _anMatKhau,
+                    textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       labelText: 'Mật khẩu (tối thiểu 6 ký tự) *',
                       prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         icon: Icon(
                           _anMatKhau ? Icons.visibility : Icons.visibility_off,
@@ -182,10 +182,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   TextFormField(
                     controller: _xacNhanMatKhauController,
                     obscureText: _anMatKhau,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _dangTai ? null : _xuLyDangKy(),
                     decoration: const InputDecoration(
                       labelText: 'Nhập lại mật khẩu *',
                       prefixIcon: Icon(Icons.lock_reset),
-                      border: OutlineInputBorder(),
                     ),
                     validator: (v) {
                       if (v == null || v != _matKhauController.text) {

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
+import '../../widgets/eco_widgets.dart';
 import 'booking_form_screen.dart';
 
 class SuatPickerScreen extends StatefulWidget {
@@ -9,6 +10,7 @@ class SuatPickerScreen extends StatefulWidget {
   final String tenTour;
   final int giaNguoiLon;
   final int giaTreEm;
+  final int soNgay;
 
   const SuatPickerScreen({
     super.key,
@@ -16,6 +18,7 @@ class SuatPickerScreen extends StatefulWidget {
     this.tenTour = 'Tour 1: Khám phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
     this.giaNguoiLon = 650000,
     this.giaTreEm = 450000,
+    this.soNgay = 1,
   });
 
   @override
@@ -23,14 +26,14 @@ class SuatPickerScreen extends StatefulWidget {
 }
 
 class _SuatPickerScreenState extends State<SuatPickerScreen> {
-  // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7 & Phụ lục 3
+  // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<SuatModel>> _tuongLaiSuat;
-  final NumberFormat _dinhDangTien = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
+  bool _chiHienConCho = false;
 
   @override
   void initState() {
     super.initState();
-    _taiDanhSachSuat();
+    _tuongLaiSuat = ApiService.layDanhSachSuat(widget.tourId);
   }
 
   void _taiDanhSachSuat() {
@@ -39,15 +42,28 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
     });
   }
 
-  String _dinhDangNgay(String ngayStr) => ngayHienThi(ngayStr);
+  Future<void> _lamMoiKeoXuong() async {
+    final future = ApiService.layDanhSachSuat(widget.tourId);
+    setState(() {
+      _tuongLaiSuat = future;
+    });
+    try {
+      await future;
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Chọn Suất Khởi Hành - NhomNoName'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Tải lại danh sách suất',
+            onPressed: _taiDanhSachSuat,
+          ),
+        ],
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,26 +74,37 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.teal.shade50,
-              border: Border(bottom: BorderSide(color: Colors.teal.shade200)),
+              border: Border(bottom: BorderSide(color: Colors.teal.shade100)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   widget.tenTour,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.teal),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal.shade900,
+                  ),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
                   children: [
                     Text(
-                      'Người lớn: ${_dinhDangTien.format(widget.giaNguoiLon)}',
-                      style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87),
+                      'Người lớn: ${dinhDangTienViet.format(widget.giaNguoiLon)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: Colors.redAccent,
+                      ),
                     ),
-                    const SizedBox(width: 16),
                     Text(
-                      'Trẻ em: ${_dinhDangTien.format(widget.giaTreEm)}',
-                      style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.black87),
+                      'Trẻ em: ${dinhDangTienViet.format(widget.giaTreEm)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: Colors.teal.shade800,
+                      ),
                     ),
                   ],
                 ),
@@ -86,24 +113,30 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
           ),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text(
-                  'CÁC SUẤT ĐANG MỞ BÁN',
-                  style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8, color: Colors.black54),
+                  'CÁC SUẤT KHỞI HÀNH',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.6,
+                    fontSize: 12.5,
+                    color: Colors.black54,
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.refresh, color: Colors.teal),
-                  tooltip: 'Tải lại danh sách suất',
-                  onPressed: _taiDanhSachSuat,
+                FilterChip(
+                  label: const Text('Chỉ hiện còn chỗ', style: TextStyle(fontSize: 12)),
+                  selected: _chiHienConCho,
+                  selectedColor: Colors.teal.shade100,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (v) => setState(() => _chiHienConCho = v),
                 ),
               ],
             ),
           ),
 
-          // Hiển thị đầy đủ 3 trạng thái: Đang tải / Lỗi / Dữ liệu
           Expanded(
             child: FutureBuilder<List<SuatModel>>(
               future: _tuongLaiSuat,
@@ -128,34 +161,37 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.cloud_off, size: 56, color: Colors.orange),
+                          const Icon(
+                            Icons.cloud_off,
+                            size: 56,
+                            color: Colors.orange,
+                          ),
                           const SizedBox(height: 12),
                           const Text(
-                            'Không thể kết nối đến máy chủ Render',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                            'Không thể kết nối đến máy chủ',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             '${snapshot.error}',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.black54, fontSize: 13),
+                            style: const TextStyle(
+                              color: Colors.black54,
+                              fontSize: 13,
+                            ),
                           ),
                           const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              ElevatedButton.icon(
-                                onPressed: _taiDanhSachSuat,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Thử lại'),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.teal,
-                                  foregroundColor: Colors.white,
-                                ),
-                              ),
-                            ],
+                          ElevatedButton.icon(
+                            onPressed: _taiDanhSachSuat,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Thử lại'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.teal,
+                              foregroundColor: Colors.white,
+                            ),
                           ),
                         ],
                       ),
@@ -163,173 +199,252 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
                   );
                 }
 
-                final dsSuat = snapshot.data ?? [];
+                final tatCaSuat = snapshot.data ?? [];
+                final dsSuat = _chiHienConCho
+                    ? tatCaSuat.where((s) => s.conNhanKhach).toList()
+                    : tatCaSuat;
+
                 if (dsSuat.isEmpty) {
-                  return const Center(
-                    child: Text('Hiện chưa có suất khởi hành nào mở cho tour này'),
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'Không có suất khởi hành phù hợp',
+                          style: TextStyle(color: Colors.black54),
+                        ),
+                        if (_chiHienConCho) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            onPressed: () =>
+                                setState(() => _chiHienConCho = false),
+                            child: const Text('Xem tất cả suất'),
+                          ),
+                        ],
+                      ],
+                    ),
                   );
                 }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  itemCount: dsSuat.length,
-                  itemBuilder: (context, i) {
-                    final s = dsSuat[i];
-                    final hetCho = !s.conNhanKhach;
-                    final sapHet = s.soChoConLai > 0 && s.soChoConLai <= 8;
+                return RefreshIndicator(
+                  onRefresh: _lamMoiKeoXuong,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    itemCount: dsSuat.length,
+                    itemBuilder: (context, i) {
+                      final s = dsSuat[i];
+                      final hetCho = !s.conNhanKhach;
+                      final sapHet = s.soChoConLai > 0 && s.soChoConLai <= 8;
+                      final daDat = (s.soCho - s.soChoConLai).clamp(0, s.soCho);
+                      final tyLeDay = s.soCho > 0 ? daDat / s.soCho : 1.0;
 
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(
-                          color: hetCho ? Colors.grey.shade300 : (sapHet ? Colors.orange.shade300 : Colors.teal.shade200),
-                        ),
-                      ),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: hetCho
-                            ? null
-                            : () async {
-                                // Điều hướng sang Form Đặt chỗ
-                                final res = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (ctx) => BookingFormScreen(
-                                      suat: s,
-                                      tenTour: widget.tenTour,
-                                      giaNguoiLon: widget.giaNguoiLon,
-                                      giaTreEm: widget.giaTreEm,
-                                    ),
-                                  ),
-                                );
-
-                                // Bắt buộc kiểm tra mounted sau await theo mục C.2.9
-                                if (!mounted) return;
-                                if (res == true) {
-                                  _taiDanhSachSuat(); // Tải lại số chỗ sau khi đặt thành công
-                                }
-                              },
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      return Opacity(
+                        opacity: hetCho ? 0.68 : 1.0,
+                        child: Card(
+                          elevation: hetCho ? 0.5 : 2,
+                          margin: const EdgeInsets.symmetric(vertical: 6),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: hetCho
+                                  ? Colors.grey.shade300
+                                  : (sapHet
+                                        ? Colors.orange.shade300
+                                        : Colors.teal.shade200),
+                            ),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: hetCho ? null : () => _chonSuat(s),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Icon(Icons.calendar_today, size: 18, color: Colors.teal),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        _dinhDangNgay(s.ngayDi),
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.calendar_today,
+                                            size: 18,
+                                            color: Colors.teal,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            ngayHienThi(s.ngayDi),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15.5,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: hetCho
+                                              ? Colors.red.shade100
+                                              : (sapHet
+                                                    ? Colors.orange.shade100
+                                                    : Colors.green.shade100),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          hetCho
+                                              ? (s.trangThai == 'DA_HUY'
+                                                    ? 'ĐÃ HỦY'
+                                                    : 'HẾT CHỖ')
+                                              : (sapHet
+                                                    ? 'Chỉ còn ${s.soChoConLai} chỗ!'
+                                                    : 'Còn ${s.soChoConLai}/${s.soCho} chỗ'),
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            color: hetCho
+                                                ? Colors.red.shade800
+                                                : (sapHet
+                                                      ? Colors.orange.shade900
+                                                      : Colors.green.shade900),
+                                          ),
+                                        ),
                                       ),
                                     ],
                                   ),
-                                  // Badge trạng thái số chỗ còn lại
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: hetCho
-                                          ? Colors.red.shade100
-                                          : (sapHet ? Colors.orange.shade100 : Colors.green.shade100),
-                                      borderRadius: BorderRadius.circular(12),
+                                  const SizedBox(height: 8),
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: LinearProgressIndicator(
+                                      value: tyLeDay,
+                                      minHeight: 5,
+                                      backgroundColor: Colors.grey.shade200,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        hetCho
+                                            ? Colors.redAccent
+                                            : (sapHet
+                                                  ? Colors.orange
+                                                  : Colors.teal),
+                                      ),
                                     ),
-                                    child: Text(
-                                      hetCho
-                                          ? 'HẾT CHỖ'
-                                          : (sapHet ? 'Chỉ còn ${s.soChoConLai} chỗ!' : 'Còn ${s.soChoConLai} chỗ'),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: hetCho
-                                            ? Colors.red.shade800
-                                            : (sapHet ? Colors.orange.shade900 : Colors.green.shade900),
+                                  ),
+                                  const Divider(height: 18),
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.access_time,
+                                        size: 16,
+                                        color: Colors.black54,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Tập trung: ${s.gioTapTrung}',
+                                        style: const TextStyle(
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      const Icon(
+                                        Icons.directions_bus,
+                                        size: 16,
+                                        color: Colors.black54,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          s.phuongTien,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Icon(
+                                        Icons.location_on,
+                                        size: 16,
+                                        color: Colors.redAccent,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          s.diemTapTrung,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.black54,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (s.tenHdv != null &&
+                                      s.tenHdv!.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.person,
+                                          size: 16,
+                                          color: Colors.teal,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            s.sdtHdv != null &&
+                                                    s.sdtHdv!.isNotEmpty
+                                                ? 'HDV: ${s.tenHdv} (${s.sdtHdv})'
+                                                : 'HDV: ${s.tenHdv}',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  const SizedBox(height: 10),
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: ElevatedButton.icon(
+                                      onPressed: hetCho
+                                          ? null
+                                          : () => _chonSuat(s),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.teal,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      icon: const Icon(
+                                        Icons.event_available,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        hetCho ? 'Đã đóng nhận' : 'Chọn suất này',
                                       ),
                                     ),
                                   ),
                                 ],
                               ),
-                              const Divider(height: 18),
-                              Row(
-                                children: [
-                                  const Icon(Icons.access_time, size: 16, color: Colors.black54),
-                                  const SizedBox(width: 6),
-                                  Text('Tập trung: ${s.gioTapTrung}', style: const TextStyle(color: Colors.black87)),
-                                  const SizedBox(width: 16),
-                                  const Icon(Icons.directions_bus, size: 16, color: Colors.black54),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      s.phuongTien,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(color: Colors.black87),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.location_on, size: 16, color: Colors.redAccent),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      s.diemTapTrung,
-                                      style: const TextStyle(fontSize: 13, color: Colors.black54),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (s.tenHdv != null && s.tenHdv!.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.person, size: 16, color: Colors.teal),
-                                    const SizedBox(width: 6),
-                                    Text('HDV: ${s.tenHdv}', style: const TextStyle(fontSize: 13, color: Colors.black87)),
-                                  ],
-                                ),
-                              ],
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: TextButton.icon(
-                                  onPressed: hetCho
-                                      ? null
-                                      : () async {
-                                          final res = await Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (ctx) => BookingFormScreen(
-                                                suat: s,
-                                                tenTour: widget.tenTour,
-                                                giaNguoiLon: widget.giaNguoiLon,
-                                                giaTreEm: widget.giaTreEm,
-                                              ),
-                                            ),
-                                          );
-                                          if (!mounted) return;
-                                          if (res == true) _taiDanhSachSuat();
-                                        },
-                                  icon: const Icon(Icons.arrow_forward, size: 16),
-                                  label: Text(hetCho ? 'Đã khóa' : 'Chọn suất này'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: hetCho ? Colors.grey : Colors.teal,
-                                    textStyle: const TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 );
               },
             ),
@@ -337,5 +452,25 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _chonSuat(SuatModel s) async {
+    final res = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => BookingFormScreen(
+          suat: s,
+          tenTour: widget.tenTour,
+          giaNguoiLon: widget.giaNguoiLon,
+          giaTreEm: widget.giaTreEm,
+          soNgay: widget.soNgay,
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+    if (res == true) {
+      _taiDanhSachSuat();
+    }
   }
 }

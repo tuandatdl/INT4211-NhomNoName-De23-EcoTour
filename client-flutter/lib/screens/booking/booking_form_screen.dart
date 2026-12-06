@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
+import '../../widgets/eco_widgets.dart';
 import '../ticket/ticket_qr_screen.dart';
 import 'dang_nhap_tam_dialog.dart';
 
@@ -10,6 +11,7 @@ class BookingFormScreen extends StatefulWidget {
   final String tenTour;
   final int giaNguoiLon;
   final int giaTreEm;
+  final int soNgay;
 
   const BookingFormScreen({
     super.key,
@@ -17,6 +19,7 @@ class BookingFormScreen extends StatefulWidget {
     required this.tenTour,
     required this.giaNguoiLon,
     required this.giaTreEm,
+    this.soNgay = 1,
   });
 
   @override
@@ -25,11 +28,12 @@ class BookingFormScreen extends StatefulWidget {
 
 class _BookingFormScreenState extends State<BookingFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final NumberFormat _dinhDangTien = NumberFormat.currency(locale: 'vi_VN', symbol: 'đ');
 
   int _soNguoiLon = 1;
   int _soTreEm = 0;
   bool _dangGui = false;
+  String _tenTaiKhoanDangNhap = '';
+  int _phienBanTruongDoan = 0;
 
   // Danh sách hành khách nhập trong Form
   List<HanhKhachModel> _dsHanhKhach = [];
@@ -38,16 +42,47 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   bool _dangTaiDichVu = true;
   String? _loiDichVu;
 
+  int get _gioiHanKhachDoan =>
+      widget.suat.soChoConLai > 0 ? widget.suat.soChoConLai : 0;
+
   @override
   void initState() {
     super.initState();
     _dongBoDanhSachHanhKhach();
     _taiDichVuKem();
+    _taiTenTaiKhoan();
+  }
+
+  Future<void> _taiTenTaiKhoan() async {
+    final loggedIn = await ApiService.daDangNhap();
+    if (!loggedIn) return;
+    final hoTen = await ApiService.layTenNguoiDung();
+    if (!mounted || hoTen.trim().isEmpty) return;
+    setState(() {
+      _tenTaiKhoanDangNhap = hoTen.trim();
+      if (_dsHanhKhach.isNotEmpty && _dsHanhKhach.first.hoTen.isEmpty) {
+        _dsHanhKhach.first.hoTen = _tenTaiKhoanDangNhap;
+        _phienBanTruongDoan++;
+      }
+    });
   }
 
   Future<void> _taiDichVuKem() async {
     try {
       final dv = await ApiService.layDanhSachDichVuKem();
+      // Đưa các dịch vụ phù hợp với tuyến tour lên đầu danh sách
+      dv.sort((a, b) {
+        final pa = a.phuHopVoiTour(
+          tenTour: widget.tenTour,
+          soNgay: widget.soNgay,
+        );
+        final pb = b.phuHopVoiTour(
+          tenTour: widget.tenTour,
+          soNgay: widget.soNgay,
+        );
+        if (pa == pb) return a.id.compareTo(b.id);
+        return pa ? -1 : 1;
+      });
       if (!mounted) return;
       setState(() {
         _dsDichVu = dv;
@@ -63,26 +98,41 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   }
 
   /// Giữ lại thông tin đã nhập khi tăng/giảm số khách, chỉ thêm/bớt ô ở cuối mỗi nhóm.
-  /// Không gọi setState ở đây - nơi gọi tự bọc trong setState.
   void _dongBoDanhSachHanhKhach() {
-    final nguoiLonCu = _dsHanhKhach.where((k) => k.loaiVe == 'NGUOI_LON').toList();
+    final nguoiLonCu =
+        _dsHanhKhach.where((k) => k.loaiVe == 'NGUOI_LON').toList();
     final treEmCu = _dsHanhKhach.where((k) => k.loaiVe == 'TRE_EM').toList();
 
     final List<HanhKhachModel> moi = [];
     for (int i = 0; i < _soNguoiLon; i++) {
-      moi.add(i < nguoiLonCu.length
-          ? nguoiLonCu[i]
-          : HanhKhachModel(hoTen: '', namSinh: 0, cccd: '', loaiVe: 'NGUOI_LON'));
+      moi.add(
+        i < nguoiLonCu.length
+            ? nguoiLonCu[i]
+            : HanhKhachModel(
+                hoTen: '',
+                namSinh: 0,
+                cccd: '',
+                loaiVe: 'NGUOI_LON',
+              ),
+      );
     }
     for (int i = 0; i < _soTreEm; i++) {
-      moi.add(i < treEmCu.length
-          ? treEmCu[i]
-          : HanhKhachModel(hoTen: '', namSinh: 0, cccd: '', loaiVe: 'TRE_EM'));
+      moi.add(
+        i < treEmCu.length
+            ? treEmCu[i]
+            : HanhKhachModel(
+                hoTen: '',
+                namSinh: 0,
+                cccd: '',
+                loaiVe: 'TRE_EM',
+              ),
+      );
     }
     _dsHanhKhach = moi;
   }
 
-  int get _tongTienVe => (_soNguoiLon * widget.giaNguoiLon) + (_soTreEm * widget.giaTreEm);
+  int get _tongTienVe =>
+      (_soNguoiLon * widget.giaNguoiLon) + (_soTreEm * widget.giaTreEm);
 
   int get _tongTienDichVu {
     int sum = 0;
@@ -95,18 +145,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   int get _tongTienTamTinh => _tongTienVe + _tongTienDichVu;
 
   Future<void> _xacNhanDatCho() async {
-    // 1. Kiểm tra validator của Form (Mục C.2.4)
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Vui lòng kiểm tra lại các trường thông tin hành khách chưa hợp lệ!'),
+          content: Text(
+            'Vui lòng kiểm tra lại các trường thông tin hành khách chưa hợp lệ!',
+          ),
           backgroundColor: Colors.redAccent,
         ),
       );
       return;
     }
 
-    // Để máy chủ kiểm tra số chỗ trong transaction FOR UPDATE và trả về 409 nếu vượt chỗ
     setState(() => _dangGui = true);
 
     try {
@@ -117,13 +167,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         dsDichVu: _dsDichVu,
       );
 
-      // Bắt buộc kiểm tra mounted sau await theo mục C.2.9
       if (!mounted) return;
       setState(() => _dangGui = false);
 
       final maVe = don['ma_ve']?.toString() ?? '';
       final datChoId = soNguyen(don['id']);
-      // Hiển thị tổng tiền DO MÁY CHỦ TÍNH, không dùng số tạm tính của app
       final tongTienMayChu = soNguyen(don['tong_tien']);
 
       await showDialog(
@@ -134,16 +182,22 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             children: [
               Icon(Icons.check_circle, color: Colors.green, size: 28),
               SizedBox(width: 8),
-              Text('Đặt Tour Thành Công!'),
+              Expanded(child: Text('Đặt Tour Thành Công!')),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Mã vé điện tử: $maVe', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.teal)),
+              Text(
+                'Mã vé điện tử: $maVe',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.teal,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text('Tổng tiền: ${_dinhDangTien.format(tongTienMayChu)}'),
+              Text('Tổng tiền: ${dinhDangTienViet.format(tongTienMayChu)}'),
               const SizedBox(height: 6),
               Text('Số khách: $_soNguoiLon người lớn, $_soTreEm trẻ em'),
             ],
@@ -152,7 +206,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             TextButton(
               onPressed: () {
                 Navigator.pop(ctx);
-                Navigator.pop(context, true); // Trả kết quả về màn hình trước theo C.2.2
+                Navigator.pop(context, true);
               },
               child: const Text('Đóng'),
             ),
@@ -162,11 +216,18 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => TicketQrScreen(datChoId: datChoId, maVe: maVe, tenTour: widget.tenTour),
+                    builder: (_) => TicketQrScreen(
+                      datChoId: datChoId,
+                      maVe: maVe,
+                      tenTour: widget.tenTour,
+                    ),
                   ),
                 );
               },
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal,
+                foregroundColor: Colors.white,
+              ),
               icon: const Icon(Icons.qr_code),
               label: const Text('Xem Vé QR'),
             ),
@@ -178,7 +239,6 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       setState(() => _dangGui = false);
 
       if (e.maLoi == 409) {
-        // Điểm nhấn kỹ thuật đề 23: người khác vừa đặt mất chỗ cuối, máy chủ từ chối
         await showDialog(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -194,9 +254,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  Navigator.pop(context, true); // Quay về để tải lại số chỗ mới nhất
+                  Navigator.pop(context, true);
                 },
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.orange, foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.orange,
+                  foregroundColor: Colors.white,
+                ),
                 child: const Text('Chọn suất khác'),
               ),
             ],
@@ -204,7 +267,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.thongBao), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text(e.thongBao),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } on PhienHetHanException {
@@ -213,15 +279,21 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       final daDangNhap = await hienHopThoaiDangNhapTam(context);
       if (!mounted) return;
       if (daDangNhap) {
+        _taiTenTaiKhoan();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã đăng nhập, bấm Xác nhận đặt chỗ lần nữa')),
+          const SnackBar(
+            content: Text('Đã đăng nhập! Bấm Xác nhận đặt chỗ để hoàn tất'),
+          ),
         );
       }
     } catch (e) {
       if (!mounted) return;
       setState(() => _dangGui = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Lỗi kết nối máy chủ: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+          content: Text('Lỗi kết nối máy chủ: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     }
   }
@@ -229,53 +301,80 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   @override
   Widget build(BuildContext context) {
     final tongKhach = _soNguoiLon + _soTreEm;
+    final conChoHopLe = _gioiHanKhachDoan > 0 && tongKhach <= _gioiHanKhachDoan;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Form Đặt Tour - NhomNoName'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
+        title: const Text('Đặt Tour & Hành Khách - NhomNoName'),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Thông tin suất đã chọn
-            Card(
-              color: Colors.teal.shade50,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(color: Colors.teal.shade200),
+            // Thông tin suất đã chọn (đã định dạng ngày dd/MM/yyyy chuẩn)
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.teal.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.teal.shade200),
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(widget.tenTour, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.teal)),
-                    const SizedBox(height: 6),
-                    Text('Ngày đi: ${widget.suat.ngayDi} | Giờ tập trung: ${widget.suat.gioTapTrung}'),
-                    Text('Điểm đón: ${widget.suat.diemTapTrung}', style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Số chỗ còn nhận: ${widget.suat.soChoConLai} chỗ',
-                      style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.tenTour,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                      color: Colors.teal.shade900,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Icon(Icons.calendar_today, size: 15, color: Colors.teal),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Khởi hành: ${ngayHienThi(widget.suat.ngayDi)} lúc ${widget.suat.gioTapTrung}',
+                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.location_on, size: 15, color: Colors.redAccent),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          widget.suat.diemTapTrung,
+                          style: const TextStyle(fontSize: 13, color: Colors.black54),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Số chỗ còn nhận: $_gioiHanKhachDoan / ${widget.suat.soCho} chỗ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: _gioiHanKhachDoan > 0 ? Colors.green.shade800 : Colors.red,
+                    ),
+                  ),
+                ],
               ),
             ),
 
-            const SizedBox(height: 16),
-            const Text(
-              '1. CHỌN SỐ LƯỢNG HÀNH KHÁCH',
-              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8, color: Colors.black87),
+            const SizedBox(height: 18),
+            const EcoSectionHeader(
+              icon: Icons.groups,
+              title: '1. Chọn số lượng hành khách',
             ),
             const SizedBox(height: 8),
 
-            // Bộ tăng giảm số lượng Người lớn & Trẻ em
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -287,8 +386,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Người lớn (từ 12 tuổi)', style: TextStyle(fontWeight: FontWeight.w600)),
-                            Text(_dinhDangTien.format(widget.giaNguoiLon), style: const TextStyle(color: Colors.teal, fontSize: 13)),
+                            const Text(
+                              'Người lớn (từ 12 tuổi)',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              dinhDangTienViet.format(widget.giaNguoiLon),
+                              style: const TextStyle(
+                                color: Colors.teal,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
                         ),
                         Row(
@@ -304,10 +412,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     }
                                   : null,
                             ),
-                            Text('$_soNguoiLon', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text(
+                              '$_soNguoiLon',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, color: Colors.teal),
-                              onPressed: tongKhach < widget.suat.soCho
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.teal,
+                              ),
+                              onPressed: tongKhach < _gioiHanKhachDoan
                                   ? () {
                                       setState(() {
                                         _soNguoiLon++;
@@ -327,8 +444,17 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Trẻ em (dưới 12 tuổi)', style: TextStyle(fontWeight: FontWeight.w600)),
-                            Text(_dinhDangTien.format(widget.giaTreEm), style: const TextStyle(color: Colors.teal, fontSize: 13)),
+                            const Text(
+                              'Trẻ em (dưới 12 tuổi)',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              dinhDangTienViet.format(widget.giaTreEm),
+                              style: const TextStyle(
+                                color: Colors.teal,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
                         ),
                         Row(
@@ -344,10 +470,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                     }
                                   : null,
                             ),
-                            Text('$_soTreEm', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                            Text(
+                              '$_soTreEm',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, color: Colors.teal),
-                              onPressed: tongKhach < widget.suat.soCho
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.teal,
+                              ),
+                              onPressed: tongKhach < _gioiHanKhachDoan
                                   ? () {
                                       setState(() {
                                         _soTreEm++;
@@ -365,52 +500,86 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
             ),
 
-            const SizedBox(height: 16),
-            const Text(
-              '2. DANH SÁCH HÀNH KHÁCH (BẮT BUỘC KHAI BÁO)',
-              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8, color: Colors.black87),
+            const SizedBox(height: 18),
+            const EcoSectionHeader(
+              icon: Icons.badge_outlined,
+              title: '2. Khai báo danh sách hành khách',
             ),
             const SizedBox(height: 8),
 
-            // Form nhập từng hành khách
             ..._dsHanhKhach.asMap().entries.map((entry) {
               final index = entry.key;
               final hk = entry.value;
               final laNguoiLon = hk.loaiVe == 'NGUOI_LON';
 
               return Card(
-                // Gắn key theo đối tượng để ô nhập không bị lệch dữ liệu khi thêm/bớt khách
-                key: ObjectKey(hk),
+                key: index == 0
+                    ? ValueKey('truong_doan_$_phienBanTruongDoan')
+                    : ObjectKey(hk),
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             'Khách #${index + 1}: ${laNguoiLon ? "Người lớn" : "Trẻ em"}',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: laNguoiLon ? Colors.teal : Colors.orange.shade800,
+                              color: laNguoiLon
+                                  ? Colors.teal
+                                  : Colors.orange.shade800,
                             ),
                           ),
                           if (index == 0)
-                            const Chip(
-                              label: Text('Trưởng đoàn', style: TextStyle(fontSize: 11)),
-                              backgroundColor: Colors.tealAccent,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.teal.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.teal.shade200),
+                              ),
+                              child: Text(
+                                'Trưởng đoàn',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.teal.shade900,
+                                ),
+                              ),
+                            ),
+                          if (index == 0 && _tenTaiKhoanDangNhap.isNotEmpty)
+                            ActionChip(
+                              avatar: const Icon(Icons.auto_fix_high, size: 14),
+                              label: const Text(
+                                'Điền tên tài khoản',
+                                style: TextStyle(fontSize: 11.5),
+                              ),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                setState(() {
+                                  hk.hoTen = _tenTaiKhoanDangNhap;
+                                  _phienBanTruongDoan++;
+                                });
+                              },
                             ),
                         ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       TextFormField(
                         initialValue: hk.hoTen,
+                        textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'Họ và tên *',
                           prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
                           isDense: true,
                         ),
                         validator: (val) {
@@ -430,24 +599,29 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             flex: 2,
                             child: TextFormField(
-                              initialValue: hk.namSinh == 0 ? '' : hk.namSinh.toString(),
+                              initialValue:
+                                  hk.namSinh == 0 ? '' : hk.namSinh.toString(),
                               keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
                                 labelText: 'Năm sinh *',
                                 prefixIcon: Icon(Icons.calendar_month),
-                                border: OutlineInputBorder(),
                                 isDense: true,
                               ),
                               validator: (val) {
                                 final nam = int.tryParse(val ?? '');
-                                if (nam == null || nam < 1920 || nam > DateTime.now().year) {
+                                if (nam == null ||
+                                    nam < 1920 ||
+                                    nam > DateTime.now().year) {
                                   return 'Năm sinh không hợp lệ';
                                 }
-                                if (laNguoiLon && (DateTime.now().year - nam < 12)) {
-                                  return 'Người lớn phải >= 12 tuổi';
+                                if (laNguoiLon &&
+                                    (DateTime.now().year - nam < 12)) {
+                                  return 'Người lớn >= 12 tuổi';
                                 }
-                                if (!laNguoiLon && (DateTime.now().year - nam >= 12)) {
-                                  return 'Trẻ em phải < 12 tuổi';
+                                if (!laNguoiLon &&
+                                    (DateTime.now().year - nam >= 12)) {
+                                  return 'Trẻ em < 12 tuổi';
                                 }
                                 return null;
                               },
@@ -464,17 +638,22 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                               initialValue: hk.cccd,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
-                                labelText: laNguoiLon ? 'Số CCCD ${index == 0 ? "*" : ""}' : 'CCCD (nếu có)',
+                                labelText: laNguoiLon
+                                    ? 'Số CCCD ${index == 0 ? "*" : ""}'
+                                    : 'CCCD (nếu có)',
                                 prefixIcon: const Icon(Icons.badge_outlined),
-                                border: const OutlineInputBorder(),
                                 isDense: true,
                               ),
                               validator: (val) {
-                                if (laNguoiLon && index == 0 && (val == null || val.trim().isEmpty)) {
+                                if (laNguoiLon &&
+                                    index == 0 &&
+                                    (val == null || val.trim().isEmpty)) {
                                   return 'Trưởng đoàn cần CCCD';
                                 }
-                                if (val != null && val.trim().isNotEmpty && !RegExp(r'^\d{12}$').hasMatch(val.trim())) {
-                                  return 'CCCD phải gồm đúng 12 chữ số';
+                                if (val != null &&
+                                    val.trim().isNotEmpty &&
+                                    !RegExp(r'^\d{12}$').hasMatch(val.trim())) {
+                                  return 'CCCD gồm đúng 12 số';
                                 }
                                 return null;
                               },
@@ -489,21 +668,27 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               );
             }),
 
-            const SizedBox(height: 16),
-            const Text(
-              '3. DỊCH VỤ SINH THÁI KÈM THEO (TÙY CHỌN)',
-              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 0.8, color: Colors.black87),
+            const SizedBox(height: 18),
+            const EcoSectionHeader(
+              icon: Icons.add_shopping_cart_outlined,
+              title: '3. Dịch vụ sinh thái kèm theo',
             ),
             const SizedBox(height: 8),
 
             if (_dangTaiDichVu)
-              const Center(child: CircularProgressIndicator())
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
             else if (_loiDichVu != null)
               Card(
                 color: Colors.orange.shade50,
                 child: ListTile(
                   leading: const Icon(Icons.cloud_off, color: Colors.orange),
-                  title: Text(_loiDichVu!, style: const TextStyle(fontSize: 13)),
+                  title: Text(
+                    _loiDichVu!,
+                    style: const TextStyle(fontSize: 13),
+                  ),
                   trailing: TextButton(
                     onPressed: () {
                       setState(() {
@@ -518,10 +703,28 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               )
             else
               ..._dsDichVu.map((dv) {
+                final deXuat = dv.phuHopVoiTour(
+                  tenTour: widget.tenTour,
+                  soNgay: widget.soNgay,
+                );
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: dv.soLuong > 0
+                          ? Colors.teal
+                          : (deXuat
+                                ? Colors.teal.shade100
+                                : Colors.grey.shade200),
+                      width: dv.soLuong > 0 ? 1.5 : 1,
+                    ),
+                  ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -529,10 +732,41 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(dv.ten, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                              if (deXuat)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 3),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.teal.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'Đề xuất cho tuyến này',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.teal.shade800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Text(
-                                '${_dinhDangTien.format(dv.gia)} / ${dv.donVi}',
-                                style: const TextStyle(color: Colors.teal, fontSize: 13),
+                                dv.ten,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                '${dinhDangTienViet.format(dv.gia)} / ${dv.donVi}',
+                                style: const TextStyle(
+                                  color: Colors.teal,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
                           ),
@@ -542,17 +776,21 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                             IconButton(
                               icon: const Icon(Icons.remove_circle_outline),
                               onPressed: dv.soLuong > 0
-                                  ? () {
-                                      setState(() => dv.soLuong--);
-                                    }
+                                  ? () => setState(() => dv.soLuong--)
                                   : null,
                             ),
-                            Text('${dv.soLuong}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                            Text(
+                              '${dv.soLuong}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                             IconButton(
-                              icon: const Icon(Icons.add_circle_outline, color: Colors.teal),
-                              onPressed: () {
-                                setState(() => dv.soLuong++);
-                              },
+                              icon: const Icon(
+                                Icons.add_circle_outline,
+                                color: Colors.teal,
+                              ),
+                              onPressed: () => setState(() => dv.soLuong++),
                             ),
                           ],
                         ),
@@ -562,80 +800,82 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 );
               }),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
+            const ChinhSachHoanHuyBox(gonNhe: true),
+            const SizedBox(height: 16),
+          ],
+        ),
+      ),
 
-            // Bảng tổng hợp chi phí tạm tính
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade300),
+      // Thanh tổng chi phí & nút xác nhận ghim cố định ở đáy
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
               ),
-              child: Column(
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Tiền vé ($tongKhach khách):'),
-                      Text(_dinhDangTien.format(_tongTienVe), style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ],
+                  Text(
+                    'Vé ($tongKhach khách)${_tongTienDichVu > 0 ? " + Dịch vụ" : ""}:',
+                    style: const TextStyle(fontSize: 12.5, color: Colors.black54),
                   ),
-                  if (_tongTienDichVu > 0) ...[
-                    const SizedBox(height: 6),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Dịch vụ kèm theo:'),
-                        Text(_dinhDangTien.format(_tongTienDichVu), style: const TextStyle(fontWeight: FontWeight.w600)),
-                      ],
+                  Text(
+                    'Tổng tạm tính: ${dinhDangTienViet.format(_tongTienTamTinh)}',
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.teal,
                     ),
-                  ],
-                  const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'TỔNG TIỀN TẠM TÍNH:',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-                      Text(
-                        _dinhDangTien.format(_tongTienTamTinh),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.teal),
-                      ),
-                    ],
                   ),
                 ],
               ),
-            ),
-
-            const SizedBox(height: 20),
-
-            // Nút bấm đặt chỗ có chặn spam click
-            SizedBox(
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: _dangGui ? null : _xacNhanDatCho,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                icon: _dangGui
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                      )
-                    : const Icon(Icons.check_circle_outline),
-                label: Text(
-                  _dangGui ? 'ĐANG GỬI XÁC NHẬN...' : 'XÁC NHẬN ĐẶT CHỖ',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: (_dangGui || !conChoHopLe) ? null : _xacNhanDatCho,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                  ),
+                  icon: _dangGui
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_outline),
+                  label: Text(
+                    _dangGui
+                        ? 'ĐANG GỬI XÁC NHẬN...'
+                        : (!conChoHopLe
+                              ? 'SUẤT ĐÃ HẾT CHỖ'
+                              : 'XÁC NHẬN ĐẶT CHỖ'),
+                    style: const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 30),
-          ],
+            ],
+          ),
         ),
       ),
     );

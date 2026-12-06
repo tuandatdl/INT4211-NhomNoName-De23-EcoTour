@@ -19,6 +19,25 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _dangTai = false;
   bool _anMatKhau = true;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _kiemTraPhienCu());
+  }
+
+  Future<void> _kiemTraPhienCu() async {
+    try {
+      final daDangNhap = await ApiService.daDangNhap();
+      if (!mounted || !daDangNhap) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const EcoTourHomeScreen()),
+      );
+    } catch (_) {
+      // Bỏ qua trong môi trường test widget hoặc khi chưa có SharedPreferences
+    }
+  }
+
   Future<void> _xuLySubmit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -73,157 +92,241 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        // Giữ nguyên chuỗi nhận diện nhóm trong AppBar
         title: const Text('EcoTour Cần Giờ Vũng Tàu - NhomNoName'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.eco, size: 68, color: Colors.teal),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Đăng Nhập Khách Du Lịch',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.teal,
-                    ),
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              // Banner chào mừng sinh thái với dải màu Gradient
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 34),
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF00695C), Color(0xFF00897B)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Hệ thống đặt tour sinh thái Cần Giờ – Vũng Tàu (Đề 23)',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: Colors.black54),
+                  borderRadius: BorderRadius.vertical(
+                    bottom: Radius.circular(28),
                   ),
-                  const SizedBox(height: 20),
-                  TextFormField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (v) => (v == null || !v.contains('@'))
-                        ? 'Vui lòng nhập email hợp lệ'
-                        : null,
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _matKhauController,
-                    obscureText: _anMatKhau,
-                    decoration: InputDecoration(
-                      labelText: 'Mật khẩu',
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      border: const OutlineInputBorder(),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _anMatKhau ? Icons.visibility : Icons.visibility_off,
-                        ),
-                        onPressed: () =>
-                            setState(() => _anMatKhau = !_anMatKhau),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.eco,
+                        size: 48,
+                        color: Colors.white,
                       ),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Mật khẩu phải từ 6 ký tự trở lên'
-                        : null,
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: _dangTai ? null : _xuLySubmit,
-                      icon: _dangTai
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.login),
-                      label: Text(
-                        _dangTai ? 'ĐANG KẾT NỐI MÁY CHỦ...' : 'ĐĂNG NHẬP',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
-                        foregroundColor: Colors.white,
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Đăng Nhập Khách Du Lịch',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: _dangTai
-                        ? null
-                        : () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RegisterScreen(),
-                              ),
-                            );
-                          },
-                    child: const Text(
-                      'Chưa có tài khoản? Đăng ký khách hàng mới',
+                    const SizedBox(height: 4),
+                    Text(
+                      'Hệ thống đặt tour sinh thái Cần Giờ – Vũng Tàu (Đề 23)',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
                     ),
-                  ),
-                  const Divider(height: 24),
-                  const Text(
-                    'Chọn nhanh tài khoản mẫu để kiểm thử:',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5, color: Colors.black54),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      ActionChip(
-                        avatar: const Icon(
-                          Icons.account_circle,
-                          size: 16,
-                          color: Colors.teal,
-                        ),
-                        label: const Text('khach1@gmail.com'),
-                        onPressed: () => _dienTaiKhoanMau('khach1@gmail.com'),
-                      ),
-                      ActionChip(
-                        avatar: const Icon(
-                          Icons.account_circle,
-                          size: 16,
-                          color: Colors.teal,
-                        ),
-                        label: const Text('khach2@gmail.com (Bùi Quang Duy)'),
-                        onPressed: () => _dienTaiKhoanMau('khach2@gmail.com'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const EcoTourHomeScreen(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.travel_explore),
-                    label: const Text('Xem danh sách 15 Tour trước'),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Thẻ Form đăng nhập nổi bật
+                    Card(
+                      elevation: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Form(
+                          key: _formKey,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextFormField(
+                                controller: _emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(
+                                  labelText: 'Email',
+                                  prefixIcon: Icon(Icons.email_outlined),
+                                ),
+                                validator: (v) => (v == null || !v.contains('@'))
+                                    ? 'Vui lòng nhập email hợp lệ'
+                                    : null,
+                              ),
+                              const SizedBox(height: 14),
+                              TextFormField(
+                                controller: _matKhauController,
+                                obscureText: _anMatKhau,
+                                textInputAction: TextInputAction.done,
+                                onFieldSubmitted: (_) =>
+                                    _dangTai ? null : _xuLySubmit(),
+                                decoration: InputDecoration(
+                                  labelText: 'Mật khẩu',
+                                  prefixIcon: const Icon(Icons.lock_outline),
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _anMatKhau
+                                          ? Icons.visibility
+                                          : Icons.visibility_off,
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _anMatKhau = !_anMatKhau),
+                                  ),
+                                ),
+                                validator: (v) => (v == null || v.length < 6)
+                                    ? 'Mật khẩu phải từ 6 ký tự trở lên'
+                                    : null,
+                              ),
+                              const SizedBox(height: 18),
+                              SizedBox(
+                                height: 48,
+                                child: ElevatedButton.icon(
+                                  onPressed: _dangTai ? null : _xuLySubmit,
+                                  icon: _dangTai
+                                      ? const SizedBox(
+                                          height: 20,
+                                          width: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : const Icon(Icons.login),
+                                  label: Text(
+                                    _dangTai
+                                        ? 'ĐANG KẾT NỐI MÁY CHỦ...'
+                                        : 'ĐĂNG NHẬP',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 0.6,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF00796B),
+                                    foregroundColor: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextButton(
+                                onPressed: _dangTai
+                                    ? null
+                                    : () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const RegisterScreen(),
+                                          ),
+                                        );
+                                      },
+                                child: const Text(
+                                  'Chưa có tài khoản? Đăng ký khách hàng mới',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const EcoTourHomeScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.travel_explore),
+                        label: const Text('Khám phá các tuyến Tour trước'),
+                      ),
+                    ),
+
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.shade50.withValues(alpha: 0.7),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.teal.shade100),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Chọn nhanh tài khoản mẫu để kiểm thử:',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.black54,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              ActionChip(
+                                avatar: const Icon(
+                                  Icons.account_circle,
+                                  size: 16,
+                                  color: Colors.teal,
+                                ),
+                                label: const Text('khach1@gmail.com'),
+                                onPressed: () =>
+                                    _dienTaiKhoanMau('khach1@gmail.com'),
+                              ),
+                              ActionChip(
+                                avatar: const Icon(
+                                  Icons.account_circle,
+                                  size: 16,
+                                  color: Colors.teal,
+                                ),
+                                label: const Text(
+                                  'khach2@gmail.com (Bùi Quang Duy)',
+                                ),
+                                onPressed: () =>
+                                    _dienTaiKhoanMau('khach2@gmail.com'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
