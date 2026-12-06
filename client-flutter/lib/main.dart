@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import 'screens/auth/account_screen.dart';
@@ -15,7 +17,7 @@ class EcoTourClientApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'EcoTour Cần Giờ Vũng Tàu - NhomNoName',
+      title: 'EcoTour Cần Giờ – Vũng Tàu',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -98,35 +100,126 @@ class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
     AccountScreen(),
   ];
 
+  static const _tabs = [
+    (
+      icon: Icons.travel_explore_outlined,
+      activeIcon: Icons.travel_explore,
+      label: 'Khám phá',
+    ),
+    (
+      icon: Icons.luggage_outlined,
+      activeIcon: Icons.luggage,
+      label: 'Chuyến đi của tôi',
+    ),
+    (
+      icon: Icons.account_circle_outlined,
+      activeIcon: Icons.account_circle,
+      label: 'Tài khoản',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: _screens[_currentIndex],
-      // Khung ứng dụng NavigationBar 3 tab theo tiêu chí C.2.5
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) {
-          setState(() {
-            _currentIndex = idx;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.travel_explore_outlined),
-            selectedIcon: Icon(Icons.travel_explore, color: Colors.teal),
-            label: 'Khám phá Tour',
+      // Thanh điều hướng viên thuốc kính mờ nổi (Floating Frosted Glass Pill)
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Container(
+          height: 70,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(36),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.airplane_ticket_outlined),
-            selectedIcon: Icon(Icons.airplane_ticket, color: Colors.teal),
-            label: 'Vé của tôi',
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(36),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.80),
+                  borderRadius: BorderRadius.circular(36),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.92),
+                    width: 1.2,
+                  ),
+                ),
+                child: Row(
+                  children: List.generate(_tabs.length, (idx) {
+                    final tab = _tabs[idx];
+                    final selected = _currentIndex == idx;
+                    const activeColor = Color(0xFF00796B);
+
+                    return Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _currentIndex = idx),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            gradient: selected
+                                ? LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      activeColor.withValues(alpha: 0.16),
+                                      activeColor.withValues(alpha: 0.08),
+                                    ],
+                                  )
+                                : null,
+                            border: selected
+                                ? Border.all(
+                                    color: activeColor.withValues(alpha: 0.18),
+                                  )
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                selected ? tab.activeIcon : tab.icon,
+                                size: 22,
+                                color: selected ? activeColor : Colors.black87,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                tab.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected ? activeColor : Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person, color: Colors.teal),
-            label: 'Tài khoản',
-          ),
-        ],
+        ),
       ),
     );
   }

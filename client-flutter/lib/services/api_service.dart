@@ -436,7 +436,9 @@ class ApiService {
     required int suatId,
     required List<HanhKhachModel> dsHanhKhach,
     required List<DichVuKemModel> dsDichVu,
+    String? maKhuyenMai,
   }) async {
+    final codeKm = (maKhuyenMai ?? '').trim().toUpperCase();
     final body = {
       'suatId': suatId,
       'dsHanhKhach': dsHanhKhach.map((hk) => hk.toJson()).toList(),
@@ -444,6 +446,7 @@ class ApiService {
           .where((dv) => dv.soLuong > 0)
           .map((dv) => dv.toDatDichVuJson())
           .toList(),
+      if (codeKm.isNotEmpty) 'maKhuyenMai': codeKm,
     };
 
     final res = await http

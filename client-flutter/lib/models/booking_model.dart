@@ -350,3 +350,89 @@ class VeChiTietModel {
     );
   }
 }
+
+/// Mã khuyến mãi / voucher ưu đãi khi đặt tour EcoTour.
+class KhuyenMaiModel {
+  final String ma;
+  final String tieuDe;
+  final String moTa;
+  final int phanTramGiam;
+  final int giamToiDa;
+  final int giamCoDinh;
+  final int donToiThieu;
+  final int khachToiThieu;
+
+  const KhuyenMaiModel({
+    required this.ma,
+    required this.tieuDe,
+    required this.moTa,
+    this.phanTramGiam = 0,
+    this.giamToiDa = 0,
+    this.giamCoDinh = 0,
+    this.donToiThieu = 0,
+    this.khachToiThieu = 1,
+  });
+
+  String? kiemTraDieuKien({required int tongGoc, required int tongKhach}) {
+    if (tongKhach < khachToiThieu) {
+      return 'Mã $ma áp dụng cho đoàn từ $khachToiThieu khách trở lên';
+    }
+    if (tongGoc < donToiThieu) {
+      return 'Mã $ma áp dụng cho đơn từ ${donToiThieu ~/ 1000}k trở lên';
+    }
+    return null;
+  }
+
+  int tinhTienGiam({required int tongGoc, required int tongKhach}) {
+    if (kiemTraDieuKien(tongGoc: tongGoc, tongKhach: tongKhach) != null) {
+      return 0;
+    }
+    int giam = giamCoDinh;
+    if (phanTramGiam > 0) {
+      giam = (tongGoc * phanTramGiam / 100).round();
+      if (giamToiDa > 0 && giam > giamToiDa) {
+        giam = giamToiDa;
+      }
+    }
+    return giam > tongGoc ? tongGoc : giam;
+  }
+}
+
+const List<KhuyenMaiModel> dsKhuyenMaiEcoTour = [
+  KhuyenMaiModel(
+    ma: 'ECOTOUR10',
+    tieuDe: 'Giảm 10% (tối đa 150k)',
+    moTa: 'Áp dụng cho mọi tuyến du lịch sinh thái',
+    phanTramGiam: 10,
+    giamToiDa: 150000,
+  ),
+  KhuyenMaiModel(
+    ma: 'XANH50',
+    tieuDe: 'Giảm ngay 50.000đ',
+    moTa: 'Đơn đặt tour từ 400.000đ trở lên',
+    giamCoDinh: 50000,
+    donToiThieu: 400000,
+  ),
+  KhuyenMaiModel(
+    ma: 'NHOM4',
+    tieuDe: 'Ưu đãi nhóm: Giảm 100.000đ',
+    moTa: 'Dành cho đoàn từ 4 hành khách trở lên',
+    giamCoDinh: 100000,
+    khachToiThieu: 4,
+  ),
+  KhuyenMaiModel(
+    ma: 'LIENTUYEN100',
+    tieuDe: 'Giảm sâu 120.000đ',
+    moTa: 'Áp dụng đơn giá trị từ 1.200.000đ',
+    giamCoDinh: 120000,
+    donToiThieu: 1200000,
+  ),
+];
+
+KhuyenMaiModel? timKhuyenMaiTheoMa(String raw) {
+  final code = raw.trim().toUpperCase();
+  for (final km in dsKhuyenMaiEcoTour) {
+    if (km.ma == code) return km;
+  }
+  return null;
+}

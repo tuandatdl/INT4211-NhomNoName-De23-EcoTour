@@ -56,7 +56,7 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chọn Suất Khởi Hành - NhomNoName'),
+        title: const Text('Chọn Suất Khởi Hành'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),

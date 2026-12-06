@@ -159,7 +159,7 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
     final don = widget.don;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Đánh Giá Chuyến Đi - NhomNoName'),
+        title: const Text('Đánh Giá Chuyến Đi'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

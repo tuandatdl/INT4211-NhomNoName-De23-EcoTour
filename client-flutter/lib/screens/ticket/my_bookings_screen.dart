@@ -202,7 +202,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vé & Đơn Của Tôi - NhomNoName'),
+        title: const Text('Vé & Đơn Của Tôi'),
         actions: [
           if (!_daDangNhap)
             IconButton(
@@ -437,7 +437,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       onRefresh: _lamMoiKeoXuong,
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
         itemCount: dsDon.length,
         itemBuilder: (context, i) => _theDonDat(dsDon[i]),
       ),

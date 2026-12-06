@@ -82,7 +82,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Đăng Ký Khách Hàng - NhomNoName'),
+        title: const Text('Đăng Ký Tài Khoản'),
         backgroundColor: Colors.teal,
         foregroundColor: Colors.white,
       ),

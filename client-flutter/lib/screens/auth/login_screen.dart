@@ -92,8 +92,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // Giữ nguyên chuỗi nhận diện nhóm trong AppBar
-        title: const Text('EcoTour Cần Giờ Vũng Tàu - NhomNoName'),
+        title: const Text('EcoTour Cần Giờ – Vũng Tàu'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
