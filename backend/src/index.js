@@ -154,9 +154,85 @@ app.get('/tour/:id', async (req, res) => {
     if (r.rowCount === 0) {
       return res.status(404).json({ loi: 'Không tìm thấy tour du lịch' });
     }
-    return res.status(200).json(r.rows[0]);
+
+    const tourRow = r.rows[0];
+    const [ddRes, suatInfoRes] = await Promise.all([
+      truyVan(
+        `SELECT DISTINCT dd.id, dd.ten, dd.khu_vuc, dd.mo_ta, dd.anh_url
+         FROM lich_trinh lt
+         JOIN diem_den dd ON lt.diem_den_id = dd.id
+         WHERE lt.tour_id = $1
+         ORDER BY dd.id ASC`,
+        [req.params.id]
+      ),
+      truyVan(
+        `SELECT
+           COALESCE(ARRAY_AGG(DISTINCT phuong_tien) FILTER (WHERE phuong_tien IS NOT NULL), '{}') AS cac_phuong_tien,
+           COALESCE(ARRAY_AGG(DISTINCT diem_tap_trung) FILTER (WHERE diem_tap_trung IS NOT NULL), '{}') AS cac_diem_don
+         FROM suat_khoi_hanh
+         WHERE tour_id = $1 AND trang_thai != 'DA_HUY'`,
+        [req.params.id]
+      )
+    ]);
+
+    return res.status(200).json({
+      ...tourRow,
+      diem_tham_quan: ddRes.rows,
+      cac_phuong_tien: suatInfoRes.rows[0]?.cac_phuong_tien || [],
+      cac_diem_don: suatInfoRes.rows[0]?.cac_diem_don || []
+    });
   } catch (e) {
     return res.status(500).json({ loi: 'Lỗi máy chủ khi lấy chi tiết tour' });
+  }
+});
+
+// GET /tour/:id/danh-gia - Danh sách đánh giá của khách hàng đã đi tour
+app.get('/tour/:id/danh-gia', async (req, res) => {
+  try {
+    const tourId = parseInt(req.params.id, 10);
+    const sql = `
+      SELECT dg.id,
+             dg.dat_cho_id,
+             dg.so_sao_tour,
+             dg.so_sao_hdv,
+             dg.noi_dung,
+             dg.anh_url,
+             dg.tao_luc,
+             nd.ho_ten AS ten_khach,
+             s.ngay_di,
+             hdv.ho_ten AS ten_hdv
+      FROM danh_gia dg
+      JOIN dat_cho dc ON dg.dat_cho_id = dc.id
+      JOIN suat_khoi_hanh s ON dc.suat_id = s.id
+      JOIN nguoi_dung nd ON dc.khach_id = nd.id
+      LEFT JOIN huong_dan_vien hdv ON s.hdv_id = hdv.id
+      WHERE s.tour_id = $1
+      ORDER BY dg.tao_luc DESC, dg.id DESC
+    `;
+    const r = await truyVan(sql, [tourId]);
+    const ds = r.rows;
+    const tongLuot = ds.length;
+    const tongSaoTour = ds.reduce((acc, item) => acc + Number(item.so_sao_tour || 0), 0);
+    const tongSaoHdv = ds.reduce((acc, item) => acc + Number(item.so_sao_hdv || 0), 0);
+    const phanBoSao = { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 };
+    for (const item of ds) {
+      const k = String(item.so_sao_tour || 5);
+      if (phanBoSao[k] !== undefined) phanBoSao[k] += 1;
+    }
+
+    return res.status(200).json({
+      thanhCong: true,
+      tour_id: tourId,
+      thongKe: {
+        tongLuot,
+        diemTrungBinhTour: tongLuot > 0 ? Number((tongSaoTour / tongLuot).toFixed(1)) : 5.0,
+        diemTrungBinhHdv: tongLuot > 0 ? Number((tongSaoHdv / tongLuot).toFixed(1)) : 5.0,
+        phanBoSao
+      },
+      duLieu: ds
+    });
+  } catch (e) {
+    return res.status(500).json({ loi: 'Lỗi máy chủ khi lấy đánh giá tour' });
   }
 });
 
