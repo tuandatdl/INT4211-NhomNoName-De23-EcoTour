@@ -4,9 +4,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.ImageView;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -19,6 +21,7 @@ import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.models.SuatKhoiHanh;
+import com.nhomnoname.ecotouradmin.models.Tour;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,18 +33,22 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
     public static final String TAG = "NhomNoName_Log";
 
     private View rootSuatList;
-    private TextView tvHeaderSuat;
+    private TextView tvHeaderSuat, tvSuatCountSub;
     private ProgressBar progressSuatList;
     private LinearLayout layoutErrorSuat;
     private TextView tvErrorSuatMsg;
     private RecyclerView rvSuatList;
     private FloatingActionButton fabAddSuat;
-    private ImageView btnRefreshSuat;
+    private Spinner spnChonTourSuat;
 
     private int tourId = 1;
     private String tenTour = "";
     private final List<SuatKhoiHanh> danhSachSuat = new ArrayList<>();
+    private final List<Tour> danhSachTour = new ArrayList<>();
+    private final List<String> tenTourSpinner = new ArrayList<>();
+    private ArrayAdapter<String> tourSpinnerAdapter;
     private SuatAdapter suatAdapter;
+    private boolean dangKhoiTaoSpinner = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,12 +63,13 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
 
         rootSuatList = findViewById(R.id.rootSuatList);
         tvHeaderSuat = findViewById(R.id.tvHeaderSuat);
+        tvSuatCountSub = findViewById(R.id.tvSuatCountSub);
         progressSuatList = findViewById(R.id.progressSuatList);
         layoutErrorSuat = findViewById(R.id.layoutErrorSuat);
         tvErrorSuatMsg = findViewById(R.id.tvErrorSuatMsg);
         rvSuatList = findViewById(R.id.rvSuatList);
         fabAddSuat = findViewById(R.id.fabAddSuat);
-        btnRefreshSuat = findViewById(R.id.btnRefreshSuat);
+        spnChonTourSuat = findViewById(R.id.spnChonTourSuat);
 
         tvHeaderSuat.setText("Suất: " + tenTour);
 
@@ -69,8 +77,35 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
         suatAdapter = new SuatAdapter(danhSachSuat, this);
         rvSuatList.setAdapter(suatAdapter);
 
+        tenTourSpinner.add(tenTour);
+        tourSpinnerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, tenTourSpinner);
+        spnChonTourSuat.setAdapter(tourSpinnerAdapter);
+
+        spnChonTourSuat.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (dangKhoiTaoSpinner) {
+                    dangKhoiTaoSpinner = false;
+                    return;
+                }
+                if (position >= 0 && position < danhSachTour.size()) {
+                    Tour selected = danhSachTour.get(position);
+                    if (selected.id != tourId) {
+                        tourId = selected.id;
+                        tenTour = selected.ten;
+                        tvHeaderSuat.setText("Suất: " + tenTour);
+                        taiDanhSachSuat();
+                    }
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        findViewById(R.id.btnBackSuat).setOnClickListener(v -> finish());
         findViewById(R.id.btnRetrySuat).setOnClickListener(v -> taiDanhSachSuat());
-        btnRefreshSuat.setOnClickListener(v -> taiDanhSachSuat());
+        findViewById(R.id.btnRefreshSuat).setOnClickListener(v -> taiDanhSachSuat());
 
         fabAddSuat.setOnClickListener(v -> {
             Intent intent = new Intent(SuatListActivity.this, SuatFormActivity.class);
@@ -79,6 +114,7 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
             startActivity(intent);
         });
 
+        taiDanhSachTourChoSpinner();
         taiDanhSachSuat();
     }
 
@@ -88,12 +124,40 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
         taiDanhSachSuat();
     }
 
-    /**
-     * Xử lý 3 trạng thái:
-     * 1. Đang tải (ProgressBar)
-     * 2. Thành công (RecyclerView 2)
-     * 3. Lỗi / Danh sách rỗng
-     */
+    private void taiDanhSachTourChoSpinner() {
+        ApiClient.get(this).layDanhSachTourQuanLy(null, null).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                if (response.isSuccessful() && response.body() != null && response.body().get("duLieu") != null) {
+                    Gson gson = new Gson();
+                    Tour[] tours = gson.fromJson(gson.toJson(response.body().get("duLieu")), Tour[].class);
+                    if (tours != null && tours.length > 0) {
+                        danhSachTour.clear();
+                        tenTourSpinner.clear();
+                        int idxChon = 0;
+                        for (int i = 0; i < tours.length; i++) {
+                            danhSachTour.add(tours[i]);
+                            tenTourSpinner.add("#" + tours[i].id + " - " + tours[i].ten);
+                            if (tours[i].id == tourId) {
+                                idxChon = i;
+                                tenTour = tours[i].ten;
+                                tvHeaderSuat.setText("Suất: " + tenTour);
+                            }
+                        }
+                        dangKhoiTaoSpinner = true;
+                        tourSpinnerAdapter.notifyDataSetChanged();
+                        spnChonTourSuat.setSelection(idxChon);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                Log.w(TAG, "Khong tai duoc danh sach tour cho spinner", t);
+            }
+        });
+    }
+
     private void taiDanhSachSuat() {
         progressSuatList.setVisibility(View.VISIBLE);
         layoutErrorSuat.setVisibility(View.GONE);
@@ -107,8 +171,7 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
                     Object dataObj = response.body().get("duLieu");
                     if (dataObj != null) {
                         Gson gson = new Gson();
-                        String json = gson.toJson(dataObj);
-                        SuatKhoiHanh[] suatArray = gson.fromJson(json, SuatKhoiHanh[].class);
+                        SuatKhoiHanh[] suatArray = gson.fromJson(gson.toJson(dataObj), SuatKhoiHanh[].class);
 
                         danhSachSuat.clear();
                         if (suatArray != null && suatArray.length > 0) {
@@ -118,11 +181,13 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
                             suatAdapter.notifyDataSetChanged();
                             rvSuatList.setVisibility(View.VISIBLE);
                             layoutErrorSuat.setVisibility(View.GONE);
+                            tvSuatCountSub.setText("Tìm thấy " + danhSachSuat.size() + " suất khởi hành");
                             Log.d(TAG, "Tai thanh cong " + danhSachSuat.size() + " suat khoi hanh");
                         } else {
                             rvSuatList.setVisibility(View.GONE);
                             layoutErrorSuat.setVisibility(View.VISIBLE);
                             tvErrorSuatMsg.setText("Chưa có suất khởi hành nào cho tour này");
+                            tvSuatCountSub.setText("0 suất khởi hành");
                         }
                         return;
                     }
@@ -144,9 +209,6 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
         });
     }
 
-    /**
-     * Tiêu chuẩn chấm điểm bắt buộc: Thao tác xóa phải bật AlertDialog xác nhận
-     */
     @Override
     public void onDeleteSuat(SuatKhoiHanh suat) {
         new AlertDialog.Builder(this)
@@ -185,4 +247,3 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
         });
     }
 }
-
