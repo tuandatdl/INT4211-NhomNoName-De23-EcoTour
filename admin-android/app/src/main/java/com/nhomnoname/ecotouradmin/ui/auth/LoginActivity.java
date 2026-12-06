@@ -6,7 +6,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ProgressBar;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.nhomnoname.ecotouradmin.R;
@@ -23,7 +22,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private EditText edtEmail, edtMatKhau;
     private Button btnLogin;
-    private ProgressBar progressBar;
+    private View layoutLoginLoading;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,25 +39,41 @@ public class LoginActivity extends AppCompatActivity {
         edtEmail = findViewById(R.id.edtEmail);
         edtMatKhau = findViewById(R.id.edtMatKhau);
         btnLogin = findViewById(R.id.btnLogin);
-        progressBar = findViewById(R.id.progressBar);
+        layoutLoginLoading = findViewById(R.id.layoutLoginLoading);
+
+        findViewById(R.id.btnFillAdmin).setOnClickListener(v -> {
+            edtEmail.setText("admin@ecotour.vn");
+            edtMatKhau.setText("123456");
+            edtEmail.setError(null);
+            edtMatKhau.setError(null);
+        });
+
+        findViewById(R.id.btnFillDieuHanh).setOnClickListener(v -> {
+            edtEmail.setText("dieuhanh@ecotour.vn");
+            edtMatKhau.setText("123456");
+            edtEmail.setError(null);
+            edtMatKhau.setError(null);
+        });
 
         btnLogin.setOnClickListener(v -> thucHienDangNhap());
     }
 
     private void thucHienDangNhap() {
-        String email = edtEmail.getText().toString().trim();
-        String matKhau = edtMatKhau.getText().toString().trim();
+        String email = edtEmail.getText() != null ? edtEmail.getText().toString().trim() : "";
+        String matKhau = edtMatKhau.getText() != null ? edtMatKhau.getText().toString().trim() : "";
 
         if (email.isEmpty()) {
             edtEmail.setError("Vui lòng nhập email");
+            edtEmail.requestFocus();
             return;
         }
         if (matKhau.isEmpty()) {
             edtMatKhau.setError("Vui lòng nhập mật khẩu");
+            edtMatKhau.requestFocus();
             return;
         }
 
-        progressBar.setVisibility(View.VISIBLE);
+        layoutLoginLoading.setVisibility(View.VISIBLE);
         btnLogin.setEnabled(false);
 
         Map<String, String> body = new HashMap<>();
@@ -68,7 +83,7 @@ public class LoginActivity extends AppCompatActivity {
         ApiClient.get(this).dangNhap(body).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
-                progressBar.setVisibility(View.GONE);
+                layoutLoginLoading.setVisibility(View.GONE);
                 btnLogin.setEnabled(true);
 
                 if (response.isSuccessful() && response.body() != null) {
@@ -95,7 +110,7 @@ public class LoginActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                progressBar.setVisibility(View.GONE);
+                layoutLoginLoading.setVisibility(View.GONE);
                 btnLogin.setEnabled(true);
                 Log.e(TAG, "Loi ket noi dang nhap", t);
                 Toast.makeText(LoginActivity.this, "Không kết nối được máy chủ (Render đang thức dậy...)", Toast.LENGTH_LONG).show();
