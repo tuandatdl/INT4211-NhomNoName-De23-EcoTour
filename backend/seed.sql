@@ -68,7 +68,7 @@ INSERT INTO diem_den (id, ten, khu_vuc, mo_ta, vi_do, kinh_do, anh_url) VALUES
 SELECT setval('diem_den_id_seq', 10);
 
 -- =============================================================================
--- 4. NẠP 15 TOUR DU LỊCH SINH THÁI
+-- 4. NẠP 17 TOUR DU LỊCH SINH THÁI
 -- =============================================================================
 INSERT INTO tour (id, ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url, trang_thai) VALUES
 (1, 'Khám phá Rừng Ngập Mặn Cần Giờ – Đảo Khỉ', 'Hành trình sinh thái 1 ngày hòa mình vào thiên nhiên hoang dã, tìm hiểu hệ sinh thái ngập mặn Cần Giờ.', 1, 550000, 350000, 'https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
@@ -85,12 +85,14 @@ INSERT INTO tour (id, ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url, t
 (12, 'Liên Tuyến Cần Giờ – Vũng Tàu Đi Phà Biển Sinh Thái 2N1Đ', 'Chuyến du ngoạn độc đáo kết hợp hai vùng sinh thái ngập mặn Cần Giờ và thành phố biển Vũng Tàu qua chuyến phà vượt biển.', 2, 1690000, 1150000, 'https://images.unsplash.com/photo-1695457405799-dcee7ea40964?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
 (13, 'Tour Xe Đạp Sinh Thái Vòng Quanh Bờ Biển Vũng Tàu', 'Khám phá cung đường ven biển Trần Phú uốn lượn dưới tán bàng cổ thụ, hít thở không khí biển trong lành buổi sớm.', 1, 480000, 310000, 'https://images.unsplash.com/photo-1528784351875-d797d86873a1?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
 (14, 'Hoàng Hôn Cần Giờ – Đi Thuyền Gỗ Xem Đom Đóm Đêm Rừng Đước', 'Trải nghiệm ngắm hoàng hôn buông trên sông Lòng Tàu và ngắm đàn đom đóm thắp sáng rừng ngập mặn khi đêm về.', 1, 720000, 480000, 'https://images.unsplash.com/photo-1667488025201-b8dd5d209b8c?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
-(15, 'Vũng Tàu Nghỉ Dưỡng Sinh Thái & Trải Nghiệm Nông Trại Xanh', 'Chuyến đi nghỉ dưỡng phục hồi năng lượng, trải nghiệm thu hoạch trái cây sạch và tắm suối khoáng tự nhiên.', 2, 1550000, 990000, 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG');
+(15, 'Vũng Tàu Nghỉ Dưỡng Sinh Thái & Trải Nghiệm Nông Trại Xanh', 'Chuyến đi nghỉ dưỡng phục hồi năng lượng, trải nghiệm thu hoạch trái cây sạch và tắm suối khoáng tự nhiên.', 2, 1550000, 990000, 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
+(16, 'Liên Tuyến Cần Giờ – Vũng Tàu 1 Ngày Bằng Tàu Cao Tốc Sinh Thái', 'Hành trình liên tuyến trọn ngày bằng tàu cao tốc kết nối Rừng Ngập Mặn Cần Giờ và biển xanh Vũng Tàu, check-in Đảo Khỉ và Mũi Nghinh Phong.', 1, 890000, 590000, 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
+(17, 'Liên Tuyến Cần Giờ – Vũng Tàu 2N1Đ: Chiến Khu Rừng Sác & Hồ Mây', 'Khám phá di tích Chiến khu Rừng Sác Cần Giờ, vượt phà biển Tắc Xuất sang Vũng Tàu chinh phục đỉnh Núi Lớn Hồ Mây và Tượng Chúa Kitô Vua.', 2, 1850000, 1250000, 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG');
 
-SELECT setval('tour_id_seq', 15);
+SELECT setval('tour_id_seq', 17);
 
 -- =============================================================================
--- 5. NẠP ĐÚNG 45 DÒNG LỊCH TRÌNH CHO 15 TOUR (Mỗi Tour 3 mốc hoạt động)
+-- 5. NẠP ĐÚNG 52 DÒNG LỊCH TRÌNH CHO 17 TOUR
 -- =============================================================================
 INSERT INTO lich_trinh (tour_id, ngay_thu, thu_tu, gio, hoat_dong, diem_den_id) VALUES
 -- Tour 1
@@ -166,7 +168,18 @@ INSERT INTO lich_trinh (tour_id, ngay_thu, thu_tu, gio, hoat_dong, diem_den_id) 
 -- Tour 15
 (15, 1, 1, '07:00', 'Khởi hành từ trung tâm đi về vùng sinh thái nông trại Vũng Tàu.', NULL),
 (15, 1, 2, '09:30 - 12:00', 'Tham quan vườn bưởi, thu hoạch nông sản hữu cơ và thưởng thức nước ép trái cây sạch.', 10),
-(15, 2, 3, '08:30 - 11:30', 'Đi cáp treo tham quan rừng hoa và ngắm hồ nước trên núi tại Hồ Mây.', 10);
+(15, 2, 3, '08:30 - 11:30', 'Đi cáp treo tham quan rừng hoa và ngắm hồ nước trên núi tại Hồ Mây.', 10),
+
+-- Tour 16
+(16, 1, 1, '07:00', 'Xuất phát từ Bến Bạch Đằng bằng tàu cao tốc sinh thái tiến về vùng ngập mặn Cần Giờ.', 1),
+(16, 1, 2, '09:00 - 11:30', 'Tham quan Khu bảo tồn Đảo Khỉ Cần Giờ, trải nghiệm rừng đước và lên phà biển vượt vịnh Gành Rái sang Vũng Tàu.', 2),
+(16, 1, 3, '14:00 - 17:00', 'Đón gió biển tại Mũi Nghinh Phong – Cổng Trời Vũng Tàu, ngắm hoàng hôn và khởi hành về TP.HCM.', 6),
+
+-- Tour 17
+(17, 1, 1, '07:00', 'Tập trung tại Nhà Văn hóa Thanh Niên, khởi hành đi Cần Giờ tham quan Chiến khu Rừng Sác.', 3),
+(17, 1, 2, '14:00 - 16:30', 'Trải nghiệm phà biển Cần Giờ – Vũng Tàu ngắm vịnh Gành Rái, nhận phòng nghỉ sinh thái ven biển.', 4),
+(17, 2, 3, '08:00 - 11:30', 'Chinh phục đỉnh Núi Nhỏ chiêm bái Tượng Chúa Kitô Vua và ngắm toàn cảnh biển Vũng Tàu.', 7),
+(17, 2, 4, '13:30 - 16:00', 'Đi cáp treo lên Khu du lịch sinh thái Hồ Mây Núi Lớn, tham quan rừng thông và khởi hành về.', 10);
 
 -- =============================================================================
 -- 6. NẠP DỊCH VỤ DU LỊCH KÈM THEO
@@ -192,7 +205,7 @@ INSERT INTO chinh_sach_huy (id, so_gio_truoc, phan_tram_hoan) VALUES
 SELECT setval('chinh_sach_huy_id_seq', 4);
 
 -- =============================================================================
--- 8. NẠP ĐỦ 60 SUẤT KHỞI HÀNH (Mỗi tour 4 suất trải đều các tuần)
+-- 8. NẠP ĐỦ 64 SUẤT KHỞI HÀNH (Tour 1-15: 60 suất, Tour 16-17: 4 suất)
 -- =============================================================================
 INSERT INTO suat_khoi_hanh (id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai)
 SELECT
@@ -219,7 +232,13 @@ SELECT
     'MO_BAN' AS trang_thai
 FROM generate_series(1, 60) AS s_id;
 
-SELECT setval('suat_khoi_hanh_id_seq', 60);
+INSERT INTO suat_khoi_hanh (id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai) VALUES
+(61, 16, '2026-12-20', '06:30', 'Bến Bạch Đằng - Quận 1, TP.HCM', 'Tàu cao tốc sinh thái & Xe du lịch 29 chỗ', 28, 1, 'MO_BAN'),
+(62, 16, '2026-12-27', '06:30', 'Bến Bạch Đằng - Quận 1, TP.HCM', 'Tàu cao tốc sinh thái & Xe du lịch 29 chỗ', 28, 2, 'MO_BAN'),
+(63, 17, '2026-12-26', '06:30', 'Nhà Văn hóa Thanh Niên - 04 Phạm Ngọc Thạch, Q1', 'Xe du lịch Hyundai Universe 45 chỗ & Phà biển', 30, 3, 'MO_BAN'),
+(64, 17, '2027-01-03', '06:30', 'Nhà Văn hóa Thanh Niên - 04 Phạm Ngọc Thạch, Q1', 'Xe du lịch Hyundai Universe 45 chỗ & Phà biển', 30, 4, 'MO_BAN');
+
+SELECT setval('suat_khoi_hanh_id_seq', 64);
 
 -- =============================================================================
 -- 9. NẠP ĐỦ 200 ĐƠN ĐẶT CHỖ KÈM HÀNH KHÁCH, DỊCH VỤ KÈM, ĐÁNH GIÁ, ĐIỂM DANH
