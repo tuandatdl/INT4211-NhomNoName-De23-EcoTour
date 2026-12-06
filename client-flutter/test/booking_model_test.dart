@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ecotour_client/model/tour_model.dart';
@@ -63,5 +63,66 @@ void main() {
         .toList();
     expect(ds.length, 5);
     expect(ds.first.gia > 0, true);
+  });
+
+  test('Kiểm tra Tour Liên tuyến mới, định dạng ngày và gợi ý dịch vụ', () {
+    final tourLienTuyen = TourModel.fromJson({
+      'id': 16,
+      'ten': 'Liên Tuyến Cần Giờ – Vũng Tàu 1 Ngày Bằng Tàu Cao Tốc Sinh Thái',
+      'mo_ta': 'Tàu cao tốc sinh thái qua Vịnh Gành Rái',
+      'so_ngay': 1,
+      'gia_nguoi_lon': '890000.00',
+      'gia_tre_em': '590000.00',
+      'trang_thai': 'HOAT_DONG',
+    });
+    expect(tourLienTuyen.khuVuc, 'Liên tuyến');
+    expect(ngayHienThi('2026-12-20'), '20/12/2026');
+
+    final dvVip = DichVuKemModel(
+      id: 8,
+      ten: 'Nâng hạng ghế VIP tàu cao tốc & nước uống điện giải',
+      gia: 120000,
+      donVi: 'người',
+    );
+    final dvLeu = DichVuKemModel(
+      id: 3,
+      ten: 'Thuê lều cắm trại sinh thái cao cấp kèm đệm',
+      gia: 200000,
+      donVi: 'lều',
+    );
+    expect(dvVip.phuHopVoiTour(tenTour: tourLienTuyen.ten, soNgay: 1), true);
+    expect(dvLeu.phuHopVoiTour(tenTour: tourLienTuyen.ten, soNgay: 1), false);
+    expect(dvLeu.phuHopVoiTour(tenTour: tourLienTuyen.ten, soNgay: 2), true);
+
+    final thongTin = ThongTinChuyenDiModel.tongHop(
+      tour: tourLienTuyen,
+      dsLichTrinh: const [],
+      dsSuat: const [],
+    );
+    expect(thongTin.amThuc.isNotEmpty, true);
+    expect(thongTin.thoiGianLyTuong.isNotEmpty, true);
+
+    final dgTongHop = DanhGiaTourTongHopModel.fromJson({
+      'thongKe': {
+        'tongLuot': 1,
+        'diemTrungBinhTour': 5.0,
+        'diemTrungBinhHdv': 5.0,
+        'phanBoSao': {'5': 1, '4': 0, '3': 0, '2': 0, '1': 0},
+      },
+      'duLieu': [
+        {
+          'id': 1,
+          'dat_cho_id': 3,
+          'so_sao_tour': 5,
+          'so_sao_hdv': 5,
+          'noi_dung': 'Tour xuất sắc!',
+          'anh_url': 'https://images.unsplash.com/photo-1511497584788-87676104235f',
+          'ten_khach': 'Nguyễn Văn A',
+        }
+      ],
+    });
+    expect(dgTongHop.tongLuot, 1);
+    expect(dgTongHop.dsDanhGia.first.tenKhach, 'Nguyễn Văn A');
+    expect(dgTongHop.dsDanhGia.first.anhUrl, null);
   });
 }

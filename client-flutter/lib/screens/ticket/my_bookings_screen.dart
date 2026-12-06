@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
+import '../../widgets/eco_widgets.dart';
 import '../booking/dang_nhap_tam_dialog.dart';
 import '../danhgia/danh_gia_screen.dart';
 import 'ticket_qr_screen.dart';
@@ -17,38 +17,48 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<DatChoItemModel>> _tuongLaiDon;
-  final NumberFormat _dinhDangTien = NumberFormat.currency(
-    locale: 'vi_VN',
-    symbol: 'đ',
-  );
 
   // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'DA_HUY'
   String _boLocTrangThai = 'TAT_CA';
+  bool _daDangNhap = false;
   bool _laTaiKhoanQuanTri = false;
+  final Set<int> _daDanhGiaIds = {};
 
   @override
   void initState() {
     super.initState();
-    _taiDanhSachDon();
+    _tuongLaiDon = ApiService.layDonDatChoCuaToi();
+    _kiemTraTrangThaiNguoiDung();
   }
 
   void _taiDanhSachDon() {
-    _kiemTraVaiTro();
+    _kiemTraTrangThaiNguoiDung();
     setState(() {
       _tuongLaiDon = ApiService.layDonDatChoCuaToi();
     });
   }
 
-  Future<void> _kiemTraVaiTro() async {
+  Future<void> _lamMoiKeoXuong() async {
+    _kiemTraTrangThaiNguoiDung();
+    final future = ApiService.layDonDatChoCuaToi();
+    setState(() {
+      _tuongLaiDon = future;
+    });
+    try {
+      await future;
+    } catch (_) {}
+  }
+
+  Future<void> _kiemTraTrangThaiNguoiDung() async {
     final loggedIn = await ApiService.daDangNhap();
     final vaiTro = await ApiService.layVaiTroNguoiDung();
     if (!mounted) return;
     setState(() {
+      _daDangNhap = loggedIn;
       _laTaiKhoanQuanTri = loggedIn && vaiTro != 'KHACH';
     });
   }
 
-  // Hộp thoại xác nhận hủy đặt chỗ có SnackBar Hoàn tác theo mục C.2.6
   Future<void> _xacNhanHuyDon(DatChoItemModel don) async {
     final xacNhan = await showDialog<bool>(
       context: context,
@@ -61,23 +71,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               size: 28,
             ),
             SizedBox(width: 8),
-            Text('Xác nhận hủy tour?'),
+            Expanded(child: Text('Xác nhận hủy tour?')),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Bạn có chắc muốn hủy đơn đặt chỗ mã: ${don.maVe}?'),
-            const SizedBox(height: 8),
-            const Text(
-              'Chính sách hoàn tiền tự động theo thời gian hủy:\n'
-              '• Trước 72 giờ: hoàn 100% tiền vé\n'
-              '• Từ 24h - 72h: hoàn 50% tiền vé\n'
-              '• Dưới 24 giờ: không hoàn tiền.',
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          ],
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Bạn có chắc muốn hủy đơn đặt chỗ mã: ${don.maVe}?'),
+              const SizedBox(height: 12),
+              const ChinhSachHoanHuyBox(gonNhe: true),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -96,9 +102,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       ),
     );
 
-    // Bắt buộc kiểm tra mounted sau await theo mục C.2.9
-    if (!mounted) return;
-    if (xacNhan != true) return;
+    if (!mounted || xacNhan != true) return;
 
     try {
       final ketQua = await ApiService.huyDatCho(don.id);
@@ -106,28 +110,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
       final tienHoan = soNguyen(ketQua['tien_hoan']);
       final phanTram = soNguyen(ketQua['phan_tram_hoan'], 100);
-      _taiDanhSachDon(); // Tải lại danh sách
+      _taiDanhSachDon();
 
-      // Tiêu chí C.2.6: SnackBar có nút Hoàn tác
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Đã hủy đơn ${don.maVe}. Mức hoàn $phanTram%: ${_dinhDangTien.format(tienHoan)}',
+            'Đã hủy đơn ${don.maVe}. Mức hoàn $phanTram%: ${dinhDangTienViet.format(tienHoan)}',
           ),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(
-            label: 'Hoàn tác',
-            textColor: Colors.yellowAccent,
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Yêu cầu hoàn tác đã được ghi nhận. Vui lòng liên hệ hotline hỗ trợ!',
-                  ),
-                ),
-              );
-            },
-          ),
+          backgroundColor: Colors.teal,
+          duration: const Duration(seconds: 5),
         ),
       );
     } on PhienHetHanException {
@@ -147,10 +138,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Future<void> _moManHinhDanhGia(DatChoItemModel don) async {
-    await Navigator.push(
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => DanhGiaScreen(don: don)),
     );
+    if (!mounted) return;
+    if (result == true) {
+      setState(() => _daDanhGiaIds.add(don.id));
+    }
   }
 
   Color _mauTrangThai(String trangThai) {
@@ -181,16 +176,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     }
   }
 
-  Widget _nutLocTrangThai(String ma, String nhan) {
+  Widget _nutLocTrangThai(String ma, String nhan, [int? soLuong]) {
     final dangChon = _boLocTrangThai == ma;
+    final labelText = soLuong != null ? '$nhan ($soLuong)' : nhan;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
-        label: Text(nhan),
+        label: Text(labelText),
         selected: dangChon,
         selectedColor: Colors.teal.shade100,
+        backgroundColor: Colors.white,
         labelStyle: TextStyle(
-          fontWeight: dangChon ? FontWeight.bold : FontWeight.normal,
+          fontSize: 12.5,
+          fontWeight: dangChon ? FontWeight.bold : FontWeight.w500,
           color: dangChon ? Colors.teal.shade900 : Colors.black87,
         ),
         onSelected: (_) {
@@ -204,19 +202,18 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Đơn Của Tôi - NhomNoName'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
+        title: const Text('Vé & Đơn Của Tôi - NhomNoName'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.login),
-            tooltip: 'Đăng nhập tài khoản thử nghiệm',
-            onPressed: () async {
-              final ok = await hienHopThoaiDangNhapTam(context);
-              if (!mounted) return;
-              if (ok) _taiDanhSachDon();
-            },
-          ),
+          if (!_daDangNhap)
+            IconButton(
+              icon: const Icon(Icons.login),
+              tooltip: 'Đăng nhập để xem vé',
+              onPressed: () async {
+                final ok = await hienHopThoaiDangNhapTam(context);
+                if (!mounted) return;
+                if (ok) _taiDanhSachDon();
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Tải lại danh sách đơn',
@@ -224,405 +221,455 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // Thanh lọc nhanh theo trạng thái đơn đặt chỗ
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.teal.shade50,
-              border: Border(bottom: BorderSide(color: Colors.teal.shade100)),
-            ),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _nutLocTrangThai('TAT_CA', 'Tất cả'),
-                  _nutLocTrangThai('HIEU_LUC', 'Đã đặt'),
-                  _nutLocTrangThai('DA_CHECKIN', 'Đã lên xe'),
-                  _nutLocTrangThai('DA_HUY', 'Đã hủy'),
-                ],
-              ),
-            ),
-          ),
+      body: FutureBuilder<List<DatChoItemModel>>(
+        future: _tuongLaiDon,
+        builder: (context, snapshot) {
+          final tatCaDon = snapshot.data ?? [];
+          final soHieuLuc = tatCaDon.where((d) => d.dangHieuLuc).length;
+          final soCheckIn =
+              tatCaDon.where((d) => d.trangThai == 'DA_CHECKIN').length;
+          final soDaHuy = tatCaDon.where((d) => d.daHuy).length;
 
-          // Nhắc vai trò Quản trị/Điều hành nếu đang dùng nhầm trên App Khách hàng
-          if (_laTaiKhoanQuanTri)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.amber.shade50,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.amber.shade400),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: Colors.amber.shade900,
-                    size: 20,
+          return Column(
+            children: [
+              // Thanh lọc nhanh kèm số lượng từng trạng thái
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.teal.shade50,
+                  border: Border(
+                    bottom: BorderSide(color: Colors.teal.shade100),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Bạn đang đăng nhập bằng tài khoản Quản trị/Điều hành trên App Khách hàng. Để quản lý Tour, duyệt tất cả đơn đặt chỗ, quét QR điểm danh và xem biểu đồ doanh thu, vui lòng mở ứng dụng EcoTour Admin (admin-android).',
-                      style: TextStyle(
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _nutLocTrangThai(
+                        'TAT_CA',
+                        'Tất cả',
+                        snapshot.hasData ? tatCaDon.length : null,
+                      ),
+                      _nutLocTrangThai(
+                        'HIEU_LUC',
+                        'Đã đặt',
+                        snapshot.hasData ? soHieuLuc : null,
+                      ),
+                      _nutLocTrangThai(
+                        'DA_CHECKIN',
+                        'Đã lên xe',
+                        snapshot.hasData ? soCheckIn : null,
+                      ),
+                      _nutLocTrangThai(
+                        'DA_HUY',
+                        'Đã hủy',
+                        snapshot.hasData ? soDaHuy : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              if (_laTaiKhoanQuanTri)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.amber.shade400),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline,
                         color: Colors.amber.shade900,
-                        fontSize: 12.5,
-                        height: 1.35,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Bạn đang đăng nhập bằng tài khoản Quản trị/Điều hành trên App Khách hàng. Để quản lý Tour, duyệt tất cả đơn đặt chỗ, quét QR điểm danh và xem biểu đồ doanh thu, vui lòng mở ứng dụng EcoTour Admin (admin-android).',
+                          style: TextStyle(
+                            color: Colors.amber.shade900,
+                            fontSize: 12.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              Expanded(
+                child: _xayDungNoiDungDanhSach(snapshot, tatCaDon),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _xayDungNoiDungDanhSach(
+    AsyncSnapshot<List<DatChoItemModel>> snapshot,
+    List<DatChoItemModel> tatCaDon,
+  ) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: Colors.teal),
+            SizedBox(height: 12),
+            Text('Đang tải danh sách đơn đặt tour...'),
+          ],
+        ),
+      );
+    }
+
+    if (snapshot.hasError) {
+      final laHetHan = snapshot.error is PhienHetHanException;
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                laHetHan ? Icons.lock_outline : Icons.error_outline,
+                size: 56,
+                color: Colors.orange,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                laHetHan
+                    ? 'Vui lòng đăng nhập để xem đơn đặt chỗ'
+                    : 'Không thể tải lịch sử đặt chỗ',
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${snapshot.error}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (laHetHan)
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        final ok = await hienHopThoaiDangNhapTam(context);
+                        if (!mounted) return;
+                        if (ok) _taiDanhSachDon();
+                      },
+                      icon: const Icon(Icons.login),
+                      label: const Text('Đăng nhập ngay'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
                       ),
                     ),
+                  OutlinedButton.icon(
+                    onPressed: _taiDanhSachDon,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Thử lại'),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final dsDon = _boLocTrangThai == 'TAT_CA'
+        ? tatCaDon
+        : tatCaDon
+              .where(
+                (d) => _boLocTrangThai == 'HIEU_LUC'
+                    ? d.dangHieuLuc
+                    : d.trangThai == _boLocTrangThai,
+              )
+              .toList();
+
+    if (dsDon.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: _lamMoiKeoXuong,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            SizedBox(height: MediaQuery.of(context).size.height * 0.22),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.airplane_ticket_outlined,
+                  size: 64,
+                  color: Colors.teal.shade200,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _boLocTrangThai == 'TAT_CA'
+                      ? 'Bạn chưa có đơn đặt tour nào'
+                      : 'Không có đơn nào ở trạng thái "${_nhanTrangThai(_boLocTrangThai)}"',
+                  style: const TextStyle(fontSize: 15, color: Colors.black54),
+                ),
+              ],
             ),
+          ],
+        ),
+      );
+    }
 
-          // Bắt buộc có ListView.builder thứ 2 tải từ API theo mục C.2.3
-          Expanded(
-            child: FutureBuilder<List<DatChoItemModel>>(
-              future: _tuongLaiDon,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(color: Colors.teal),
-                        SizedBox(height: 12),
-                        Text('Đang tải danh sách đơn đặt tour...'),
-                      ],
-                    ),
-                  );
-                }
+    return RefreshIndicator(
+      onRefresh: _lamMoiKeoXuong,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        itemCount: dsDon.length,
+        itemBuilder: (context, i) => _theDonDat(dsDon[i]),
+      ),
+    );
+  }
 
-                if (snapshot.hasError) {
-                  final laHetHan = snapshot.error is PhienHetHanException;
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _theDonDat(DatChoItemModel d) {
+    final daDanhGia = _daDanhGiaIds.contains(d.id);
+    return Card(
+      elevation: 1.8,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: EcoNetworkImage(
+                    imageUrl: d.anhTour ?? '',
+                    width: 60,
+                    height: 60,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            laHetHan ? Icons.lock_outline : Icons.error_outline,
-                            size: 56,
-                            color: Colors.orange,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            laHetHan
-                                ? 'Vui lòng đăng nhập để xem đơn đặt chỗ'
-                                : 'Không thể tải lịch sử đặt chỗ',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${snapshot.error}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              if (laHetHan)
-                                ElevatedButton.icon(
-                                  onPressed: () async {
-                                    final ok = await hienHopThoaiDangNhapTam(
-                                      context,
-                                    );
-                                    if (!mounted) return;
-                                    if (ok) _taiDanhSachDon();
-                                  },
-                                  icon: const Icon(Icons.login),
-                                  label: const Text('Đăng nhập ngay'),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.teal,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                ),
-                              OutlinedButton.icon(
-                                onPressed: _taiDanhSachDon,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Thử lại'),
+                          Expanded(
+                            child: Text(
+                              d.tenTour,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.5,
                               ),
-                            ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _mauTrangThai(d.trangThai)
+                                  .withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: _mauTrangThai(d.trangThai),
+                              ),
+                            ),
+                            child: Text(
+                              _nhanTrangThai(d.trangThai),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _mauTrangThai(d.trangThai),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                  );
-                }
-
-                final tatCaDon = snapshot.data ?? [];
-                final dsDon = _boLocTrangThai == 'TAT_CA'
-                    ? tatCaDon
-                    : tatCaDon
-                          .where(
-                            (d) => _boLocTrangThai == 'HIEU_LUC'
-                                ? d.dangHieuLuc
-                                : d.trangThai == _boLocTrangThai,
-                          )
-                          .toList();
-
-                if (dsDon.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.airplane_ticket_outlined,
-                          size: 64,
-                          color: Colors.teal.shade200,
+                      const SizedBox(height: 5),
+                      Text(
+                        'Mã vé: ${d.maVe}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: Colors.teal,
+                          fontSize: 13,
                         ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _boLocTrangThai == 'TAT_CA'
-                              ? 'Bạn chưa có đơn đặt tour nào'
-                              : 'Không có đơn nào ở trạng thái "${_nhanTrangThai(_boLocTrangThai)}"',
-                          style: const TextStyle(
-                            fontSize: 15,
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+                      ),
+                    ],
                   ),
-                  itemCount: dsDon.length,
-                  itemBuilder: (context, i) {
-                    final d = dsDon[i];
-                    final coTheHuy = d.coTheHuy;
-
-                    return Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey.shade200),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Header card: Tên tour + Trạng thái
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    d.tenTour,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _mauTrangThai(d.trangThai)
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: _mauTrangThai(d.trangThai),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _nhanTrangThai(d.trangThai),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: _mauTrangThai(d.trangThai),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Mã vé: ${d.maVe}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: Colors.teal,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const Divider(height: 16),
-
-                            // Thông tin chi tiết
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today,
-                                  size: 15,
-                                  color: Colors.black54,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})',
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.group_outlined,
-                                  size: 15,
-                                  color: Colors.black54,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Khách: ${d.soNguoiLon} người lớn${d.soTreEm > 0 ? ", ${d.soTreEm} trẻ em" : ""}',
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.payment,
-                                  size: 15,
-                                  color: Colors.black54,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Tổng tiền: ${_dinhDangTien.format(d.tongTien)}',
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                if (d.tienHoan > 0) ...[
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '(Đã hoàn ${_dinhDangTien.format(d.tienHoan)})',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.red,
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-
-                            const Divider(height: 16),
-
-                            // Hàng nút thao tác (dùng Wrap tránh tràn viền trên màn hình nhỏ)
-                            SizedBox(
-                              width: double.infinity,
-                              child: Wrap(
-                                alignment: WrapAlignment.end,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  if (d.trangThai != 'DA_HUY')
-                                    TextButton.icon(
-                                      onPressed: () => _moManHinhDanhGia(d),
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.star_outline,
-                                        size: 16,
-                                        color: Colors.amber,
-                                      ),
-                                      label: const Text(
-                                        'Đánh giá',
-                                        style: TextStyle(color: Colors.teal),
-                                      ),
-                                    ),
-                                  if (coTheHuy)
-                                    TextButton.icon(
-                                      onPressed: () => _xacNhanHuyDon(d),
-                                      style: TextButton.styleFrom(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6,
-                                        ),
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.cancel_outlined,
-                                        size: 16,
-                                        color: Colors.redAccent,
-                                      ),
-                                      label: const Text(
-                                        'Hủy vé',
-                                        style: TextStyle(
-                                          color: Colors.redAccent,
-                                        ),
-                                      ),
-                                    ),
-                                  ElevatedButton.icon(
-                                    onPressed: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => TicketQrScreen(
-                                            datChoId: d.id,
-                                            maVe: d.maVe,
-                                            tenTour: d.tenTour,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.teal,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 8,
-                                      ),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    icon: const Icon(Icons.qr_code, size: 16),
-                                    label: const Text('Xem QR'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
+                ),
+              ],
             ),
-          ),
-        ],
+            const Divider(height: 16),
+
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today,
+                  size: 15,
+                  color: Colors.black54,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(
+                  Icons.group_outlined,
+                  size: 15,
+                  color: Colors.black54,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Khách: ${d.soNguoiLon} người lớn${d.soTreEm > 0 ? ", ${d.soTreEm} trẻ em" : ""}',
+                  style: const TextStyle(fontSize: 13),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(Icons.payment, size: 15, color: Colors.black54),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Tổng tiền: ${dinhDangTienViet.format(d.tongTien)}'
+                    '${d.tienHoan > 0 ? "  •  Đã hoàn ${dinhDangTienViet.format(d.tienHoan)}" : ""}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const Divider(height: 16),
+
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (!d.daHuy)
+                    TextButton.icon(
+                      onPressed: () => _moManHinhDanhGia(d),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: Icon(
+                        daDanhGia ? Icons.star : Icons.star_outline,
+                        size: 16,
+                        color: Colors.amber,
+                      ),
+                      label: Text(
+                        daDanhGia ? 'Sửa đánh giá' : 'Đánh giá',
+                        style: const TextStyle(color: Colors.teal),
+                      ),
+                    ),
+                  if (d.coTheHuy)
+                    TextButton.icon(
+                      onPressed: () => _xacNhanHuyDon(d),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(
+                        Icons.cancel_outlined,
+                        size: 16,
+                        color: Colors.redAccent,
+                      ),
+                      label: const Text(
+                        'Hủy vé',
+                        style: TextStyle(color: Colors.redAccent),
+                      ),
+                    ),
+                  if (d.daHuy)
+                    OutlinedButton.icon(
+                      onPressed: () => _moVeQr(d),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.grey.shade700,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.receipt_long, size: 16),
+                      label: const Text('Xem chi tiết'),
+                    )
+                  else
+                    ElevatedButton.icon(
+                      onPressed: () => _moVeQr(d),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      icon: const Icon(Icons.qr_code, size: 16),
+                      label: const Text('Xem QR'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _moVeQr(DatChoItemModel d) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TicketQrScreen(
+          datChoId: d.id,
+          maVe: d.maVe,
+          tenTour: d.tenTour,
+        ),
       ),
     );
   }
