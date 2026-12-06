@@ -24,6 +24,10 @@ public class TokenStore {
         return ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getString("vai_tro", "");
     }
 
+    public static String layHoTen(Context ctx) {
+        return ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).getString("ho_ten", "");
+    }
+
     public static void xoaPhien(Context ctx) {
         ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit().clear().apply();
     }

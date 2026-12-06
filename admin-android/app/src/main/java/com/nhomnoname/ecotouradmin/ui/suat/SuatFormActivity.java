@@ -73,6 +73,7 @@ public class SuatFormActivity extends AppCompatActivity {
         spnHdv = findViewById(R.id.spnHdv);
         progressSaveSuat = findViewById(R.id.progressSaveSuat);
         btnSaveSuat = findViewById(R.id.btnSaveSuat);
+        findViewById(R.id.btnBackSuatForm).setOnClickListener(v -> finish());
 
         // Khởi tạo Adapter Spinner HDV
         tenHdvList.add("-- Không chọn HDV --");

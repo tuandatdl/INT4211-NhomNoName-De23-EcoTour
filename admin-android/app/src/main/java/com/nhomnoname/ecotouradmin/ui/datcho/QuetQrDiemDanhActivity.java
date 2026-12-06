@@ -48,6 +48,7 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
         tvKetQuaDiemDanh = findViewById(R.id.tvKetQuaDiemDanh);
         Button btnMoCamera = findViewById(R.id.btnMoCameraQuetQr);
         Button btnXacNhan = findViewById(R.id.btnXacNhanDiemDanh);
+        findViewById(R.id.btnBackQr).setOnClickListener(v -> finish());
 
         // Yeu cau C.1.9: Khong mat du lieu khi xoay man hinh
         if (savedInstanceState != null) {
@@ -90,8 +91,21 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> res) {
                 progressQuetQr.setVisibility(View.GONE);
                 if (res.isSuccessful() && res.body() != null) {
-                    String msg = "ĐIỂM DANH THÀNH CÔNG!\nMã vé: " + maVe + "\nChi tiết: " + res.body().toString();
-                    tvKetQuaDiemDanh.setText(msg);
+                    Map<String, Object> data = res.body();
+                    String thongBao = data.get("thongBao") != null ? String.valueOf(data.get("thongBao")) : "Điểm danh thành công!";
+                    StringBuilder sb = new StringBuilder("ĐIỂM DANH THÀNH CÔNG!\n");
+                    sb.append("• Mã vé: ").append(maVe).append("\n");
+                    sb.append("• Kết quả: ").append(thongBao);
+                    if (data.get("donDat") instanceof Map) {
+                        Map<String, Object> donDat = (Map<String, Object>) data.get("donDat");
+                        if (donDat.get("ten_tour") != null) {
+                            sb.append("\n• Tour: ").append(donDat.get("ten_tour"));
+                        }
+                        if (donDat.get("ho_ten_khach") != null) {
+                            sb.append("\n• Trưởng đoàn: ").append(donDat.get("ho_ten_khach"));
+                        }
+                    }
+                    tvKetQuaDiemDanh.setText(sb.toString());
                     Log.i(TAG, "Diem danh QR thanh cong cho ma ve: " + maVe);
                     Toast.makeText(QuetQrDiemDanhActivity.this, "Điểm danh đoàn khách thành công!", Toast.LENGTH_SHORT).show();
                 } else {

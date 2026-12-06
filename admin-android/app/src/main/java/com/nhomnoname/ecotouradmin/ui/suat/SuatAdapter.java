@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -38,16 +39,23 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
     public void onBindViewHolder(@NonNull SuatViewHolder holder, int position) {
         SuatKhoiHanh suat = danhSachSuat.get(position);
 
-        holder.tvSuatNgayDi.setText("Ngày: " + suat.ngayDi + " - " + suat.gioTapTrung);
+        String ngayDep = dinhDangNgay(suat.ngayDi);
+        holder.tvSuatNgayDi.setText("Ngày: " + ngayDep + " • " + (suat.gioTapTrung != null ? suat.gioTapTrung : ""));
 
         // Trạng thái suất
         if ("MO_BAN".equalsIgnoreCase(suat.trangThai) || "NHAN_KHACH".equalsIgnoreCase(suat.trangThai)) {
-            holder.tvSuatTrangThai.setText("MỞ BÁN");
-            holder.tvSuatTrangThai.setTextColor(Color.parseColor("#15803D"));
-            holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
+            if (suat.soChoConLai <= 0) {
+                holder.tvSuatTrangThai.setText("HẾT CHỖ");
+                holder.tvSuatTrangThai.setTextColor(Color.parseColor("#B45309"));
+                holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#FEF3C7"));
+            } else {
+                holder.tvSuatTrangThai.setText("MỞ BÁN");
+                holder.tvSuatTrangThai.setTextColor(Color.parseColor("#15803D"));
+                holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
+            }
         } else if ("HET_CHO".equalsIgnoreCase(suat.trangThai)) {
             holder.tvSuatTrangThai.setText("HẾT CHỖ");
-            holder.tvSuatTrangThai.setTextColor(Color.parseColor("#D97706"));
+            holder.tvSuatTrangThai.setTextColor(Color.parseColor("#B45309"));
             holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#FEF3C7"));
         } else {
             holder.tvSuatTrangThai.setText("ĐÃ HỦY");
@@ -55,8 +63,8 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#FEE2E2"));
         }
 
-        holder.tvSuatDiemTapTrung.setText("Điểm đón: " + suat.diemTapTrung);
-        holder.tvSuatPhuongTien.setText("Phương tiện: " + suat.phuongTien);
+        holder.tvSuatDiemTapTrung.setText("Điểm đón: " + (suat.diemTapTrung != null ? suat.diemTapTrung : ""));
+        holder.tvSuatPhuongTien.setText("Phương tiện: " + (suat.phuongTien != null ? suat.phuongTien : ""));
 
         if (suat.tenHdv != null && !suat.tenHdv.isEmpty()) {
             String sdt = suat.sdtHdv != null ? " (" + suat.sdtHdv + ")" : "";
@@ -65,18 +73,30 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             holder.tvSuatHdv.setText("HDV: Chưa chỉ định");
         }
 
-        // Chỗ còn lại / Tổng số chỗ
+        int phanTram = suat.soCho > 0 ? Math.min(100, (suat.soChoDaDat * 100) / suat.soCho) : 0;
+        holder.progressSuatCapacity.setProgress(phanTram);
+
         if (suat.soChoConLai > 0) {
-            holder.tvSuatChoTrong.setText("Còn trống: " + suat.soChoConLai + " / " + suat.soCho + " chỗ");
-            holder.tvSuatChoTrong.setTextColor(Color.parseColor("#059669"));
+            holder.tvSuatChoTrong.setText("Còn trống: " + suat.soChoConLai + " / " + suat.soCho + " chỗ (Đã đặt " + suat.soChoDaDat + ")");
+            holder.tvSuatChoTrong.setTextColor(Color.parseColor("#0F5132"));
         } else {
-            holder.tvSuatChoTrong.setText("Hết chỗ: " + suat.soChoDaDat + " / " + suat.soCho + " khách");
+            holder.tvSuatChoTrong.setText("Đã kín chỗ: " + suat.soChoDaDat + " / " + suat.soCho + " khách");
             holder.tvSuatChoTrong.setTextColor(Color.parseColor("#DC2626"));
         }
 
         holder.btnDeleteSuat.setOnClickListener(v -> {
             if (listener != null) listener.onDeleteSuat(suat);
         });
+    }
+
+    private String dinhDangNgay(String raw) {
+        if (raw == null || raw.isEmpty()) return "";
+        String datePart = raw.length() >= 10 ? raw.substring(0, 10) : raw;
+        String[] parts = datePart.split("-");
+        if (parts.length == 3) {
+            return parts[2] + "/" + parts[1] + "/" + parts[0];
+        }
+        return raw;
     }
 
     @Override
@@ -86,6 +106,7 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
 
     public static class SuatViewHolder extends RecyclerView.ViewHolder {
         TextView tvSuatNgayDi, tvSuatTrangThai, tvSuatDiemTapTrung, tvSuatPhuongTien, tvSuatHdv, tvSuatChoTrong;
+        ProgressBar progressSuatCapacity;
         Button btnDeleteSuat;
 
         public SuatViewHolder(@NonNull View itemView) {
@@ -96,8 +117,8 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             tvSuatPhuongTien = itemView.findViewById(R.id.tvSuatPhuongTien);
             tvSuatHdv = itemView.findViewById(R.id.tvSuatHdv);
             tvSuatChoTrong = itemView.findViewById(R.id.tvSuatChoTrong);
+            progressSuatCapacity = itemView.findViewById(R.id.progressSuatCapacity);
             btnDeleteSuat = itemView.findViewById(R.id.btnDeleteSuat);
         }
     }
 }
-

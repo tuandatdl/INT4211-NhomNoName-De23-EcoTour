@@ -1,9 +1,11 @@
 package com.nhomnoname.ecotouradmin.ui.danhmuc;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
-import android.widget.ImageView;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -16,6 +18,7 @@ import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.models.HuongDanVien;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -26,10 +29,11 @@ public class HdvListActivity extends AppCompatActivity {
 
     private ProgressBar progressHdvList;
     private LinearLayout layoutErrorHdv;
-    private TextView tvErrorHdvMsg;
+    private TextView tvErrorHdvMsg, tvHdvCountSub;
     private RecyclerView rvHdvList;
-    private ImageView btnRefreshHdv;
+    private EditText edtSearchHdv;
 
+    private final List<HuongDanVien> tatCaHdv = new ArrayList<>();
     private final List<HuongDanVien> danhSachHdv = new ArrayList<>();
     private HdvAdapter adapter;
 
@@ -43,15 +47,30 @@ public class HdvListActivity extends AppCompatActivity {
         progressHdvList = findViewById(R.id.progressHdvList);
         layoutErrorHdv = findViewById(R.id.layoutErrorHdv);
         tvErrorHdvMsg = findViewById(R.id.tvErrorHdvMsg);
+        tvHdvCountSub = findViewById(R.id.tvHdvCountSub);
         rvHdvList = findViewById(R.id.rvHdvList);
-        btnRefreshHdv = findViewById(R.id.btnRefreshHdv);
+        edtSearchHdv = findViewById(R.id.edtSearchHdv);
 
         rvHdvList.setLayoutManager(new LinearLayoutManager(this));
         adapter = new HdvAdapter(danhSachHdv);
         rvHdvList.setAdapter(adapter);
 
+        findViewById(R.id.btnBackHdv).setOnClickListener(v -> finish());
         findViewById(R.id.btnRetryHdv).setOnClickListener(v -> taiDanhSachHdv());
-        btnRefreshHdv.setOnClickListener(v -> taiDanhSachHdv());
+        findViewById(R.id.btnRefreshHdv).setOnClickListener(v -> taiDanhSachHdv());
+
+        edtSearchHdv.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                locHdv();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
 
         taiDanhSachHdv();
     }
@@ -69,23 +88,16 @@ public class HdvListActivity extends AppCompatActivity {
                     Object dataObj = response.body().get("duLieu");
                     if (dataObj != null) {
                         Gson gson = new Gson();
-                        String json = gson.toJson(dataObj);
-                        HuongDanVien[] hdvArray = gson.fromJson(json, HuongDanVien[].class);
+                        HuongDanVien[] hdvArray = gson.fromJson(gson.toJson(dataObj), HuongDanVien[].class);
 
-                        danhSachHdv.clear();
-                        if (hdvArray != null && hdvArray.length > 0) {
+                        tatCaHdv.clear();
+                        if (hdvArray != null) {
                             for (HuongDanVien h : hdvArray) {
-                                danhSachHdv.add(h);
+                                tatCaHdv.add(h);
                             }
-                            adapter.notifyDataSetChanged();
-                            rvHdvList.setVisibility(View.VISIBLE);
-                            layoutErrorHdv.setVisibility(View.GONE);
-                            Log.d(TAG, "Tai thanh cong " + danhSachHdv.size() + " HDV");
-                        } else {
-                            rvHdvList.setVisibility(View.GONE);
-                            layoutErrorHdv.setVisibility(View.VISIBLE);
-                            tvErrorHdvMsg.setText("Chưa có hướng dẫn viên nào trong hệ thống");
                         }
+                        locHdv();
+                        Log.d(TAG, "Tai thanh cong " + tatCaHdv.size() + " HDV");
                         return;
                     }
                 }
@@ -105,5 +117,35 @@ public class HdvListActivity extends AppCompatActivity {
             }
         });
     }
-}
 
+    private void locHdv() {
+        String q = edtSearchHdv.getText() != null
+                ? edtSearchHdv.getText().toString().trim().toLowerCase(Locale.ROOT)
+                : "";
+
+        danhSachHdv.clear();
+        for (HuongDanVien h : tatCaHdv) {
+            boolean khop = q.isEmpty()
+                    || (h.hoTen != null && h.hoTen.toLowerCase(Locale.ROOT).contains(q))
+                    || (h.ngonNgu != null && h.ngonNgu.toLowerCase(Locale.ROOT).contains(q))
+                    || (h.sdt != null && h.sdt.toLowerCase(Locale.ROOT).contains(q));
+            if (khop) {
+                danhSachHdv.add(h);
+            }
+        }
+
+        adapter.notifyDataSetChanged();
+        tvHdvCountSub.setText("Hiển thị " + danhSachHdv.size() + " / " + tatCaHdv.size() + " hướng dẫn viên");
+
+        if (danhSachHdv.isEmpty()) {
+            rvHdvList.setVisibility(View.GONE);
+            layoutErrorHdv.setVisibility(View.VISIBLE);
+            tvErrorHdvMsg.setText(tatCaHdv.isEmpty()
+                    ? "Chưa có hướng dẫn viên nào trong hệ thống"
+                    : "Không tìm thấy hướng dẫn viên phù hợp");
+        } else {
+            rvHdvList.setVisibility(View.VISIBLE);
+            layoutErrorHdv.setVisibility(View.GONE);
+        }
+    }
+}

@@ -31,6 +31,7 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
     public void onBindViewHolder(@NonNull HdvViewHolder holder, int position) {
         HuongDanVien hdv = danhSachHdv.get(position);
 
+        holder.tvHdvAvatar.setText(layChuCaiDau(hdv.hoTen));
         holder.tvHdvName.setText(hdv.hoTen);
         holder.tvHdvRating.setText(String.format(Locale.getDefault(), "★ %.1f", hdv.danhGiaSao > 0 ? hdv.danhGiaSao : 5.0));
         holder.tvHdvLanguages.setText("Ngôn ngữ: " + (hdv.ngonNgu != null ? hdv.ngonNgu : "Tiếng Việt"));
@@ -39,16 +40,24 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
         holder.tvHdvSuatCount.setText("Phụ trách: " + hdv.soSuatPhuTrach + " suất");
     }
 
+    private String layChuCaiDau(String ten) {
+        if (ten == null || ten.trim().isEmpty()) return "HD";
+        String[] parts = ten.trim().split("\\s+");
+        if (parts.length == 1) return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
+        return ("" + parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase(Locale.ROOT);
+    }
+
     @Override
     public int getItemCount() {
         return danhSachHdv.size();
     }
 
     public static class HdvViewHolder extends RecyclerView.ViewHolder {
-        TextView tvHdvName, tvHdvRating, tvHdvLanguages, tvHdvCert, tvHdvPhone, tvHdvSuatCount;
+        TextView tvHdvAvatar, tvHdvName, tvHdvRating, tvHdvLanguages, tvHdvCert, tvHdvPhone, tvHdvSuatCount;
 
         public HdvViewHolder(@NonNull View itemView) {
             super(itemView);
+            tvHdvAvatar = itemView.findViewById(R.id.tvHdvAvatar);
             tvHdvName = itemView.findViewById(R.id.tvHdvName);
             tvHdvRating = itemView.findViewById(R.id.tvHdvRating);
             tvHdvLanguages = itemView.findViewById(R.id.tvHdvLanguages);
@@ -58,4 +67,3 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
         }
     }
 }
-

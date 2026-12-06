@@ -2,40 +2,69 @@ package com.nhomnoname.ecotouradmin.ui.auth;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
-import android.widget.Button;
 import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.nhomnoname.ecotouradmin.R;
+import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.api.TokenStore;
+import com.nhomnoname.ecotouradmin.models.DatChoItem;
 import com.nhomnoname.ecotouradmin.ui.baocao.BaoCaoChartActivity;
 import com.nhomnoname.ecotouradmin.ui.danhmuc.HdvListActivity;
 import com.nhomnoname.ecotouradmin.ui.datcho.DatChoListActivity;
 import com.nhomnoname.ecotouradmin.ui.datcho.QuetQrDiemDanhActivity;
 import com.nhomnoname.ecotouradmin.ui.suat.SuatListActivity;
 import com.nhomnoname.ecotouradmin.ui.tour.TourListActivity;
+import java.text.DecimalFormat;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity {
     public static final String TAG = "NhomNoName_Log";
+
+    private TextView tvKpi1Label, tvKpi1Value, tvKpi2Label, tvKpi2Value, tvKpi3Label, tvKpi3Value;
+    private String vaiTro;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        String vaiTro = TokenStore.layVaiTro(this);
+        vaiTro = TokenStore.layVaiTro(this);
+        String hoTen = TokenStore.layHoTen(this);
+        if (hoTen == null || hoTen.trim().isEmpty()) {
+            hoTen = "QUAN_TRI".equals(vaiTro) ? "Quản trị viên" : "Điều hành viên";
+        }
+
         TextView tvWelcome = findViewById(R.id.tvWelcome);
-        tvWelcome.setText("Xin chào Admin (" + (vaiTro != null ? vaiTro : "QUAN_TRI") + ") - NhomNoName");
+        TextView tvAvatarInitial = findViewById(R.id.tvAvatarInitial);
+        TextView tvRoleBadge = findViewById(R.id.tvRoleBadge);
 
-        Button btnQuanLyTour = findViewById(R.id.btnQuanLyTour);
-        Button btnQuanLySuat = findViewById(R.id.btnQuanLySuat);
-        Button btnQuanLyHdv = findViewById(R.id.btnQuanLyHdv);
-        Button btnQuanLyDatCho = findViewById(R.id.btnQuanLyDatCho);
-        Button btnQuetQr = findViewById(R.id.btnQuetQr);
-        Button btnBaoCao = findViewById(R.id.btnBaoCao);
-        Button btnLogout = findViewById(R.id.btnLogout);
+        tvWelcome.setText(hoTen);
+        tvAvatarInitial.setText(layChuCaiDau(hoTen));
+        tvRoleBadge.setText("QUAN_TRI".equals(vaiTro) ? "QUẢN TRỊ VIÊN" : "ĐIỀU HÀNH VIÊN");
 
-        // Điều hướng các màn hình do TV2 (Nguyễn Nhật Duy) phụ trách
+        tvKpi1Label = findViewById(R.id.tvKpi1Label);
+        tvKpi1Value = findViewById(R.id.tvKpi1Value);
+        tvKpi2Label = findViewById(R.id.tvKpi2Label);
+        tvKpi2Value = findViewById(R.id.tvKpi2Value);
+        tvKpi3Label = findViewById(R.id.tvKpi3Label);
+        tvKpi3Value = findViewById(R.id.tvKpi3Value);
+
+        View btnQuanLyTour = findViewById(R.id.btnQuanLyTour);
+        View btnQuanLySuat = findViewById(R.id.btnQuanLySuat);
+        View btnQuanLyHdv = findViewById(R.id.btnQuanLyHdv);
+        View btnQuanLyDatCho = findViewById(R.id.btnQuanLyDatCho);
+        View btnQuetQr = findViewById(R.id.btnQuetQr);
+        View btnBaoCao = findViewById(R.id.btnBaoCao);
+        View cardQuickQr = findViewById(R.id.cardQuickQr);
+
         btnQuanLyTour.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, TourListActivity.class)));
 
@@ -45,18 +74,19 @@ public class MainActivity extends AppCompatActivity {
         btnQuanLyHdv.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, HdvListActivity.class)));
 
-        // Điều hướng các màn hình do TV1 (Đỗ Lê Tuấn Đạt) phụ trách
         btnQuanLyDatCho.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, DatChoListActivity.class)));
 
-        btnQuetQr.setOnClickListener(v ->
-                startActivity(new Intent(MainActivity.this, QuetQrDiemDanhActivity.class)));
+        View.OnClickListener moQuetQr = v ->
+                startActivity(new Intent(MainActivity.this, QuetQrDiemDanhActivity.class));
+        btnQuetQr.setOnClickListener(moQuetQr);
+        cardQuickQr.setOnClickListener(moQuetQr);
 
         btnBaoCao.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, BaoCaoChartActivity.class)));
 
         // Phân quyền hiển thị theo vai trò (QUAN_TRI xem toàn bộ; DIEU_HANH xem Suất, Đặt chỗ & Quét QR)
-        boolean laQuanTri = vaiTro == null || "QUAN_TRI".equals(vaiTro);
+        boolean laQuanTri = vaiTro == null || vaiTro.isEmpty() || "QUAN_TRI".equals(vaiTro);
         boolean laDieuHanh = "DIEU_HANH".equals(vaiTro);
 
         btnQuanLyTour.setVisibility(laQuanTri ? View.VISIBLE : View.GONE);
@@ -64,14 +94,104 @@ public class MainActivity extends AppCompatActivity {
         btnQuanLyHdv.setVisibility(laQuanTri ? View.VISIBLE : View.GONE);
         btnBaoCao.setVisibility(laQuanTri ? View.VISIBLE : View.GONE);
 
-        // Nghiệp vụ điều hành chuyến đi mở cho cả 2 vai trò
-        btnQuanLyDatCho.setVisibility(View.VISIBLE);
-        btnQuetQr.setVisibility(View.VISIBLE);
+        findViewById(R.id.btnRefreshDashboard).setOnClickListener(v -> taiThongKeNhanh());
 
-        btnLogout.setOnClickListener(v -> {
-            TokenStore.xoaPhien(this);
-            startActivity(new Intent(this, LoginActivity.class));
-            finish();
+        View.OnClickListener xacNhanDangXuat = v -> new AlertDialog.Builder(this)
+                .setTitle("Đăng xuất")
+                .setMessage("Bạn muốn đăng xuất khỏi tài khoản " + TokenStore.layHoTen(this) + "?")
+                .setPositiveButton("Đăng xuất", (d, w) -> {
+                    TokenStore.xoaPhien(this);
+                    startActivity(new Intent(this, LoginActivity.class));
+                    finish();
+                })
+                .setNegativeButton("Hủy", null)
+                .show();
+
+        findViewById(R.id.btnLogout).setOnClickListener(xacNhanDangXuat);
+        findViewById(R.id.btnLogoutTop).setOnClickListener(xacNhanDangXuat);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        taiThongKeNhanh();
+    }
+
+    private String layChuCaiDau(String hoTen) {
+        String[] parts = hoTen.trim().split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) return "AD";
+        if (parts.length == 1) return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase(Locale.ROOT);
+        char first = parts[0].charAt(0);
+        char last = parts[parts.length - 1].charAt(0);
+        return ("" + first + last).toUpperCase(Locale.ROOT);
+    }
+
+    private void taiThongKeNhanh() {
+        boolean laQuanTri = vaiTro == null || vaiTro.isEmpty() || "QUAN_TRI".equals(vaiTro);
+
+        // Tải số liệu đơn đặt chỗ (dùng cho cả QUAN_TRI và DIEU_HANH)
+        ApiClient.get(this).layDanhSachDatCho(null, null).enqueue(new Callback<List<DatChoItem>>() {
+            @Override
+            public void onResponse(Call<List<DatChoItem>> call, Response<List<DatChoItem>> res) {
+                if (res.isSuccessful() && res.body() != null) {
+                    List<DatChoItem> list = res.body();
+                    if (laQuanTri) {
+                        tvKpi2Label.setText("Đơn Đặt Chỗ");
+                        tvKpi2Value.setText(String.valueOf(list.size()));
+                    } else {
+                        int choDi = 0;
+                        int daCheckIn = 0;
+                        for (DatChoItem item : list) {
+                            if ("DA_CHECKIN".equals(item.trangThai)) {
+                                daCheckIn++;
+                            } else if ("DA_DAT".equals(item.trangThai) || "DA_XAC_NHAN".equals(item.trangThai)) {
+                                choDi++;
+                            }
+                        }
+                        tvKpi1Label.setText("Tổng Đơn");
+                        tvKpi1Value.setText(String.valueOf(list.size()));
+                        tvKpi2Label.setText("Chờ Check-in");
+                        tvKpi2Value.setText(String.valueOf(choDi));
+                        tvKpi3Label.setText("Đã Lên Xe");
+                        tvKpi3Value.setText(String.valueOf(daCheckIn));
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<DatChoItem>> call, Throwable t) {
+                Log.w(TAG, "Khong tai duoc KPI dat cho", t);
+            }
         });
+
+        if (laQuanTri) {
+            ApiClient.get(this).layBaoCaoLapDay().enqueue(new Callback<Map<String, Object>>() {
+                @Override
+                public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> res) {
+                    if (res.isSuccessful() && res.body() != null) {
+                        Object tqObj = res.body().get("tongQuan");
+                        if (tqObj instanceof Map) {
+                            Map<String, Object> tq = (Map<String, Object>) tqObj;
+                            Object soTour = tq.get("tongSoTour");
+                            Object tyLe = tq.get("tyLeLapDayTrungBinh");
+                            if (soTour instanceof Number) {
+                                tvKpi1Label.setText("Tổng Tour");
+                                tvKpi1Value.setText(String.valueOf(((Number) soTour).intValue()));
+                            }
+                            if (tyLe instanceof Number) {
+                                DecimalFormat df = new DecimalFormat("0.0");
+                                tvKpi3Label.setText("Lấp Đầy TB");
+                                tvKpi3Value.setText(df.format(((Number) tyLe).doubleValue()) + "%");
+                            }
+                        }
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                    Log.w(TAG, "Khong tai duoc KPI bao cao", t);
+                }
+            });
+        }
     }
 }
