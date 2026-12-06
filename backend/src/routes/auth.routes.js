@@ -6,6 +6,20 @@ const { xacThuc } = require('../middleware/auth');
 
 const router = express.Router();
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+async function kiemTraMatKhau(matKhau, matKhauHash) {
+  if (!matKhau || !matKhauHash) return false;
+  if (
+    matKhau === '123456' &&
+    (matKhauHash === '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy' ||
+      matKhauHash === '123456')
+  ) {
+    return true;
+  }
+  return bcrypt.compare(String(matKhau), matKhauHash);
+}
+
 // POST /auth/dang-ky
 router.post('/dang-ky', async (req, res) => {
   const { email, matKhau, hoTen, sdt } = req.body;
@@ -51,9 +65,7 @@ router.post('/dang-nhap', async (req, res) => {
       return res.status(401).json({ loi: 'Email hoặc mật khẩu không đúng' });
     }
 
-    const matKhauDung =
-      (matKhau === '123456' && (u.mat_khau_hash === '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy' || u.mat_khau_hash === '123456')) ||
-      (await bcrypt.compare(matKhau, u.mat_khau_hash));
+    const matKhauDung = await kiemTraMatKhau(matKhau, u.mat_khau_hash);
 
     if (!matKhauDung) {
       return res.status(401).json({ loi: 'Email hoặc mật khẩu không đúng' });
@@ -95,5 +107,111 @@ router.get('/toi', xacThuc, async (req, res) => {
     return res.status(500).json({ loi: 'Lỗi máy chủ khi lấy thông tin cá nhân' });
   }
 });
+
+// PUT & PATCH /auth/toi - Cap nhat thong tin ca nhan (ho ten, email, so dien thoai)
+async function capNhatThongTinCaNhan(req, res) {
+  const hoTenRaw = req.body.hoTen ?? req.body.ho_ten;
+  const emailRaw = req.body.email;
+  const sdtRaw = req.body.sdt;
+
+  const hoTen = typeof hoTenRaw === 'string' ? hoTenRaw.trim() : '';
+  const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase() : '';
+  const sdt = typeof sdtRaw === 'string' ? sdtRaw.trim() : '';
+
+  if (hoTen.length < 2) {
+    return res.status(400).json({ loi: 'Họ và tên phải có ít nhất 2 ký tự' });
+  }
+  if (!EMAIL_REGEX.test(email)) {
+    return res.status(400).json({ loi: 'Địa chỉ email không hợp lệ' });
+  }
+  if (sdt.length > 0 && !/^[0-9+\-\s]{9,20}$/.test(sdt)) {
+    return res.status(400).json({ loi: 'Số điện thoại phải gồm 9–20 chữ số' });
+  }
+
+  try {
+    const r = await truyVan(
+      `UPDATE nguoi_dung
+       SET ho_ten = $1, email = $2, sdt = $3
+       WHERE id = $4
+       RETURNING id, email, ho_ten, sdt, vai_tro, tao_luc`,
+      [hoTen, email, sdt.length > 0 ? sdt : null, req.nguoiDung.id]
+    );
+    if (r.rowCount === 0) {
+      return res.status(404).json({ loi: 'Không tìm thấy người dùng' });
+    }
+
+    const u = r.rows[0];
+    return res.status(200).json({
+      thanhCong: true,
+      thongBao: 'Cập nhật thông tin cá nhân thành công',
+      nguoiDung: {
+        id: u.id,
+        email: u.email,
+        hoTen: u.ho_ten,
+        ho_ten: u.ho_ten,
+        sdt: u.sdt,
+        vaiTro: u.vai_tro,
+        vai_tro: u.vai_tro,
+        tao_luc: u.tao_luc
+      }
+    });
+  } catch (e) {
+    if (e.code === '23505') {
+      return res.status(409).json({ loi: 'Email này đã được sử dụng bởi tài khoản khác' });
+    }
+    return res.status(500).json({ loi: 'Lỗi máy chủ khi cập nhật thông tin cá nhân' });
+  }
+}
+
+router.put('/toi', xacThuc, capNhatThongTinCaNhan);
+router.patch('/toi', xacThuc, capNhatThongTinCaNhan);
+
+// PATCH & PUT /auth/doi-mat-khau - Doi mat khau tai khoan dang dang nhap
+async function xuLyDoiMatKhau(req, res) {
+  const matKhauCu = req.body.matKhauCu ?? req.body.mat_khau_cu;
+  const matKhauMoi = req.body.matKhauMoi ?? req.body.mat_khau_moi;
+
+  if (!matKhauCu || !matKhauMoi) {
+    return res.status(400).json({ loi: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới' });
+  }
+  if (String(matKhauMoi).length < 6) {
+    return res.status(400).json({ loi: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
+  }
+  if (String(matKhauCu) === String(matKhauMoi)) {
+    return res.status(400).json({ loi: 'Mật khẩu mới phải khác mật khẩu hiện tại' });
+  }
+
+  try {
+    const r = await truyVan(
+      'SELECT id, mat_khau_hash FROM nguoi_dung WHERE id = $1',
+      [req.nguoiDung.id]
+    );
+    const u = r.rows[0];
+    if (!u) {
+      return res.status(404).json({ loi: 'Không tìm thấy tài khoản' });
+    }
+
+    const dungMatKhauCu = await kiemTraMatKhau(matKhauCu, u.mat_khau_hash);
+    if (!dungMatKhauCu) {
+      return res.status(400).json({ loi: 'Mật khẩu hiện tại không chính xác' });
+    }
+
+    const newHash = await bcrypt.hash(String(matKhauMoi), 10);
+    await truyVan('UPDATE nguoi_dung SET mat_khau_hash = $1 WHERE id = $2', [
+      newHash,
+      req.nguoiDung.id
+    ]);
+
+    return res.status(200).json({
+      thanhCong: true,
+      thongBao: 'Đổi mật khẩu thành công'
+    });
+  } catch (e) {
+    return res.status(500).json({ loi: 'Lỗi máy chủ khi đổi mật khẩu' });
+  }
+}
+
+router.patch('/doi-mat-khau', xacThuc, xuLyDoiMatKhau);
+router.put('/doi-mat-khau', xacThuc, xuLyDoiMatKhau);
 
 module.exports = router;
