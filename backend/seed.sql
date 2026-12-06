@@ -68,7 +68,7 @@ INSERT INTO diem_den (id, ten, khu_vuc, mo_ta, vi_do, kinh_do, anh_url) VALUES
 SELECT setval('diem_den_id_seq', 10);
 
 -- =============================================================================
--- 4. NẠP 15 TOUR DU LỊCH SINH THÁI
+-- 4. NẠP 17 TOUR DU LỊCH SINH THÁI
 -- =============================================================================
 INSERT INTO tour (id, ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url, trang_thai) VALUES
 (1, 'Khám phá Rừng Ngập Mặn Cần Giờ – Đảo Khỉ', 'Hành trình sinh thái 1 ngày hòa mình vào thiên nhiên hoang dã, tìm hiểu hệ sinh thái ngập mặn Cần Giờ.', 1, 550000, 350000, 'https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
@@ -85,88 +85,146 @@ INSERT INTO tour (id, ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url, t
 (12, 'Liên Tuyến Cần Giờ – Vũng Tàu Đi Phà Biển Sinh Thái 2N1Đ', 'Chuyến du ngoạn độc đáo kết hợp hai vùng sinh thái ngập mặn Cần Giờ và thành phố biển Vũng Tàu qua chuyến phà vượt biển.', 2, 1690000, 1150000, 'https://images.unsplash.com/photo-1695457405799-dcee7ea40964?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
 (13, 'Tour Xe Đạp Sinh Thái Vòng Quanh Bờ Biển Vũng Tàu', 'Khám phá cung đường ven biển Trần Phú uốn lượn dưới tán bàng cổ thụ, hít thở không khí biển trong lành buổi sớm.', 1, 480000, 310000, 'https://images.unsplash.com/photo-1528784351875-d797d86873a1?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
 (14, 'Hoàng Hôn Cần Giờ – Đi Thuyền Gỗ Xem Đom Đóm Đêm Rừng Đước', 'Trải nghiệm ngắm hoàng hôn buông trên sông Lòng Tàu và ngắm đàn đom đóm thắp sáng rừng ngập mặn khi đêm về.', 1, 720000, 480000, 'https://images.unsplash.com/photo-1667488025201-b8dd5d209b8c?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
-(15, 'Vũng Tàu Nghỉ Dưỡng Sinh Thái & Trải Nghiệm Nông Trại Xanh', 'Chuyến đi nghỉ dưỡng phục hồi năng lượng, trải nghiệm thu hoạch trái cây sạch và tắm suối khoáng tự nhiên.', 2, 1550000, 990000, 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG');
+(15, 'Vũng Tàu Nghỉ Dưỡng Sinh Thái & Trải Nghiệm Nông Trại Xanh', 'Chuyến đi nghỉ dưỡng phục hồi năng lượng, trải nghiệm thu hoạch trái cây sạch và tắm suối khoáng tự nhiên.', 2, 1550000, 990000, 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
+(16, 'Liên Tuyến Cần Giờ – Vũng Tàu 1 Ngày Bằng Tàu Cao Tốc Sinh Thái', 'Hành trình liên tuyến trọn ngày bằng tàu cao tốc kết nối Rừng Ngập Mặn Cần Giờ và biển xanh Vũng Tàu, check-in Đảo Khỉ và Mũi Nghinh Phong.', 1, 890000, 590000, 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG'),
+(17, 'Liên Tuyến Cần Giờ – Vũng Tàu 2N1Đ: Chiến Khu Rừng Sác & Hồ Mây', 'Khám phá di tích Chiến khu Rừng Sác Cần Giờ, vượt phà biển Tắc Xuất sang Vũng Tàu chinh phục đỉnh Núi Lớn Hồ Mây và Tượng Chúa Kitô Vua.', 2, 1850000, 1250000, 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=900&q=80', 'HOAT_DONG');
 
-SELECT setval('tour_id_seq', 15);
+SELECT setval('tour_id_seq', 17);
 
 -- =============================================================================
--- 5. NẠP ĐÚNG 45 DÒNG LỊCH TRÌNH CHO 15 TOUR (Mỗi Tour 3 mốc hoạt động)
+-- 5. NẠP LỊCH TRÌNH CHI TIẾT CHO 17 TOUR (5-8 MỐC MỖI TOUR)
 -- =============================================================================
 INSERT INTO lich_trinh (tour_id, ngay_thu, thu_tu, gio, hoat_dong, diem_den_id) VALUES
--- Tour 1
-(1, 1, 1, '07:30', 'Xe đón khách tại điểm hẹn trung tâm, khởi hành đi phà Bình Khánh qua Cần Giờ.', NULL),
-(1, 1, 2, '09:00 - 11:30', 'Tham quan Khu bảo tồn Đảo Khỉ, ngắm đàn khỉ hoang dã và hệ sinh thái rừng ngập mặn nguyên sinh.', 2),
-(1, 1, 3, '14:00 - 16:30', 'Đi xuồng máy xuyên lõi rừng đước tại Khu dự trữ sinh quyển Cần Giờ, ngắm chim rừng và tìm hiểu công tác bảo tồn.', 1),
+-- Tour 1 (5 mốc - 1 Ngày)
+(1, 1, 1, '07:00 - 07:30', 'Xe đón khách tại điểm hẹn trung tâm, dùng điểm tâm nhẹ và qua phà Bình Khánh tiến về Cần Giờ.', NULL),
+(1, 1, 2, '08:45 - 11:15', 'Tham quan Khu bảo tồn Đảo Khỉ, xem xiếc khỉ vui nhộn, khu bảo tồn cá sấu hoa cà và dạo đường rừng đước.', 2),
+(1, 1, 3, '11:30 - 13:00', 'Thưởng thức bữa trưa đặc sản miền biển Cần Giờ với lẩu cá dứa nấu măng chua, tôm sú rang muối và rau đọt choại.', NULL),
+(1, 1, 4, '13:30 - 15:45', 'Đi xuồng máy len lỏi xuyên lõi Khu dự trữ sinh quyển Rừng ngập mặn Cần Giờ, quan sát đàn chim hoang dã.', 1),
+(1, 1, 5, '16:00 - 18:00', 'Dừng chân mua khô cá dứa, xoài cát Cần Giờ tại chợ Hàng Dương trước khi lên xe về lại TP.HCM.', NULL),
 
--- Tour 2
-(2, 1, 1, '07:00', 'Tập trung tại bến xe, khởi hành đi chiến khu lịch sử Cần Giờ.', NULL),
-(2, 1, 2, '09:00 - 11:30', 'Dâng hương tưởng niệm và tham quan sa bàn tái hiện đời sống đặc công tại Căn cứ Chiến khu Rừng Sác.', 3),
-(2, 1, 3, '13:30 - 16:00', 'Hướng dẫn kỹ thuật chèo thuyền SUP xuyên các con rạch nhỏ trong rừng ngập mặn Cần Giờ.', 1),
+-- Tour 2 (5 mốc - 1 Ngày)
+(2, 1, 1, '06:45 - 07:30', 'Tập trung tại điểm hẹn, khởi hành đi Cần Giờ và nghe HDV phổ biến kỹ năng an toàn đường thủy.', NULL),
+(2, 1, 2, '09:00 - 11:30', 'Lên cano rẽ sóng vào Căn cứ Chiến khu Rừng Sác, dâng hương tưởng niệm và tham quan sa bàn đặc công.', 3),
+(2, 1, 3, '11:45 - 13:15', 'Dùng bữa trưa dân dã với cá nâu kho tiêu, nghêu hấp sả và canh chua cá ngát đặc trưng vùng ngập mặn.', NULL),
+(2, 1, 4, '13:30 - 15:45', 'Huấn luyện kỹ thuật và trực tiếp chèo thuyền SUP thể thao dưới tán đước xanh mát trong Rừng ngập mặn.', 1),
+(2, 1, 5, '16:00 - 17:45', 'Nghỉ ngơi thưởng thức dừa nước thốt nốt mát lạnh bên bến tàu trước khi khởi hành về TP.HCM.', NULL),
 
--- Tour 3
-(3, 1, 1, '08:00', 'Khởi hành hướng về bãi biển Duyên hải Cần Giờ.', NULL),
-(3, 1, 2, '10:00 - 12:00', 'Dạo chơi bãi cát biển 30/4, ngắm rừng phi lao chắn gió và tận hưởng không khí biển mát lành.', 4),
-(3, 1, 3, '13:30 - 15:30', 'Thăm chợ hải sản Hàng Dương, tự tay chọn hải sản tươi sống và thưởng thức đặc sản địa phương.', 4),
+-- Tour 3 (5 mốc - 1 Ngày)
+(3, 1, 1, '07:30 - 08:00', 'Xe đón đoàn tại TP.HCM, vượt sông Soài Rạp qua phà Bình Khánh hướng về vùng biển Duyên hải Cần Giờ.', NULL),
+(3, 1, 2, '09:30 - 11:30', 'Dạo bộ trên bãi cát Bãi biển 30/4, check-in hàng phi lao rì rào gió biển và tham quan đồng muối địa phương.', 4),
+(3, 1, 3, '11:45 - 13:30', 'Ghé chợ hải sản Hàng Dương tự tay chọn ghẹ hấp, ốc mỡ xào tỏi, hàu nướng mỡ hành và dùng bữa trưa tươi ngon.', 4),
+(3, 1, 4, '14:00 - 15:45', 'Tự do tắm biển, chèo kayak ven bờ hoặc thư giãn võng đón gió biển trong lành tại khu du lịch.', 4),
+(3, 1, 5, '16:00 - 18:00', 'Mua đặc sản yến sào, khô mực một nắng làm quà và khởi hành về lại điểm đón ban đầu.', NULL),
 
--- Tour 4
-(4, 1, 1, '07:30', 'Khởi hành đi thị trấn biển Cần Thạnh phía nam Cần Giờ.', NULL),
-(4, 1, 2, '09:30 - 11:30', 'Thăm quan di tích Lăng Ông Thủy Tướng Cần Thạnh, chiêm ngưỡng bộ xương cá Ông khổng lồ.', 5),
-(4, 1, 3, '14:00 - 16:00', 'Ghé thăm làng nghề muối và khu rừng ngập mặn Cần Thạnh.', 1),
+-- Tour 4 (5 mốc - 1 Ngày)
+(4, 1, 1, '07:00 - 07:30', 'Đón khách tại trung tâm, di chuyển xuống thị trấn biển Cần Thạnh phía nam huyện đảo Cần Giờ.', NULL),
+(4, 1, 2, '09:15 - 11:30', 'Chiêm bái Lăng Ông Thủy Tướng Cần Thạnh, tìm hiểu tín ngưỡng ngư dân và chiêm ngưỡng bộ xương cá Ông 12m.', 5),
+(4, 1, 3, '11:45 - 13:15', 'Thưởng thức cơm trưa làng chài với canh chua cá khoai, mực xào thập cẩm và chả cá Cần Thạnh.', NULL),
+(4, 1, 4, '13:30 - 15:45', 'Khám phá làng nghề làm muối truyền thống và đi bộ tìm hiểu hệ sinh thái rừng ngập mặn Cần Thạnh.', 1),
+(4, 1, 5, '16:00 - 17:45', 'Ngắm bến tàu đánh cá chiều tại công viên Cần Thạnh, mua hải sản khô và lên xe về TP.HCM.', NULL),
 
--- Tour 5
-(5, 1, 1, '08:00', 'Khởi hành đi Cần Giờ, đi cano vào khu dã ngoại ven rừng.', 1),
-(5, 1, 2, '15:00 - 18:00', 'Dựng lều cắm trại trên bãi biển 30/4, ngắm hoàng hôn trên biển và chuẩn bị tiệc BBQ sinh thái.', 4),
-(5, 2, 3, '06:00 - 10:00', 'Đón bình minh ven biển Cần Giờ, dạo bộ ngắm rừng phi lao và kết thúc tour.', 4),
+-- Tour 5 (7 mốc - 2 Ngày 1 Đêm)
+(5, 1, 1, '07:30 - 08:00', 'Xe đón khách tại TP.HCM, dùng điểm tâm sáng nhẹ trên đường tiến về Cần Giờ.', NULL),
+(5, 1, 2, '09:30 - 12:30', 'Đi cano tham quan lõi Rừng ngập mặn Cần Giờ, ghé khu bảo tồn dơi nghệ và dùng cơm trưa sinh thái.', 1),
+(5, 1, 3, '14:30 - 17:30', 'Nhận lều trại cao cấp tại Bãi biển 30/4, tham gia trò chơi teambuilding vận động bãi biển và ngắm hoàng hôn.', 4),
+(5, 1, 4, '18:30 - 21:30', 'Tiệc nướng BBQ hải sản tươi sống dưới ánh lửa trại bập bùng, giao lưu văn nghệ acoustic bên sóng biển.', 4),
+(5, 2, 1, '05:45 - 07:30', 'Đón bình minh rực rỡ trên biển Cần Giờ, đi bộ dạo rừng phi lao và thưởng thức bữa sáng nóng hổi.', 4),
+(5, 2, 2, '08:30 - 11:00', 'Viếng Lăng Ông Thủy Tướng Cần Thạnh và tự do mua sắm đặc sản tại chợ hải sản Hàng Dương.', 5),
+(5, 2, 3, '11:30 - 14:30', 'Dùng bữa trưa địa phương, thu dọn lều sạch rác bảo vệ môi trường biển và khởi hành về TP.HCM.', NULL),
 
--- Tour 6
-(6, 1, 1, '07:30', 'Xuất phát từ TP.HCM, nghe phổ biến kiến thức về vai trò phòng hộ của rừng ngập mặn.', NULL),
-(6, 1, 2, '09:30 - 11:30', 'Tham gia hoạt động trực tiếp ươm và trồng 50 cây đước non tại bãi bồi ven rừng.', 1),
-(6, 1, 3, '13:30 - 15:30', 'Khám phá đường mòn sinh thái trong Rừng ngập mặn Cần Giờ và giao lưu bảo tồn đa dạng sinh học.', 1),
+-- Tour 6 (5 mốc - 1 Ngày)
+(6, 1, 1, '07:00 - 07:30', 'Xuất phát từ TP.HCM, đoàn được trang bị nón lá, găng tay bảo hộ và phổ biến kiến thức bảo vệ rừng phòng hộ.', NULL),
+(6, 1, 2, '09:00 - 11:30', 'Phối hợp cùng cán bộ kiểm lâm thực hành ươm bầu và trực tiếp trồng 50 cây đước non tại bãi bồi ven rừng.', 1),
+(6, 1, 3, '11:45 - 13:15', 'Dùng bữa trưa thực đơn xanh bền vững sử dụng hộp lá chuối, hạn chế tối đa rác thải nhựa dùng một lần.', NULL),
+(6, 1, 4, '13:30 - 15:30', 'Đi bộ trên cầu gỗ xuyên Rừng ngập mặn Cần Giờ, quan sát cá thòi lòi, cua biển và hệ thực vật ngập mặn.', 1),
+(6, 1, 5, '15:45 - 17:30', 'Tổng kết chương trình, trao chứng nhận tình nguyện viên "Công dân Xanh Cần Giờ" và lên xe về lại TP.HCM.', NULL),
 
--- Tour 7
-(7, 1, 1, '06:30', 'Xe du lịch đón đoàn xuất phát đi Thành phố biển Vũng Tàu theo đường cao tốc.', NULL),
-(7, 1, 2, '09:30 - 11:30', 'Leo núi dạo bộ lên đỉnh Hải Đăng Vũng Tàu, ngắm toàn cảnh thành phố biển và vịnh Gành Rái.', 8),
-(7, 1, 3, '14:00 - 16:30', 'Tham quan Bạch Dinh (Villa Blanche), dạo vườn hoa sứ cổ kính bên triền Núi Lớn.', 9),
+-- Tour 7 (5 mốc - 1 Ngày)
+(7, 1, 1, '06:00 - 06:30', 'Xe du lịch đón đoàn đi Vũng Tàu theo tuyến cao tốc TP.HCM – Long Thành – Dầu Giây, dùng bữa sáng nhẹ.', NULL),
+(7, 1, 2, '09:00 - 11:30', 'Chinh phục con đường uốn lượn lên Ngọn Hải Đăng Vũng Tàu cổ kính, thu trọn tầm mắt Bãi Trước & Bãi Sau.', 8),
+(7, 1, 3, '11:45 - 13:15', 'Thưởng thức đặc sản trứ danh bánh khọt Vũng Tàu giòn rụm và lẩu cá đuối măng chua đậm vị biển.', NULL),
+(7, 1, 4, '13:45 - 15:45', 'Tham quan Bạch Dinh (Villa Blanche) kiến trúc Pháp thế kỷ 19 giữa rừng hoa sứ cổ thụ trên triền Núi Lớn.', 9),
+(7, 1, 5, '16:00 - 18:30', 'Dạo công viên Bãi Trước chụp ảnh hoàng hôn, dừng chân mua sữa tươi Long Thành trước khi về TP.HCM.', NULL),
 
--- Tour 8
-(8, 1, 1, '07:00', 'Đón đoàn di chuyển tới Vũng Tàu, tập trung tại ga cáp treo Núi Lớn.', NULL),
-(8, 1, 2, '09:30 - 12:00', 'Đi cáp treo vượt biển lên đỉnh Núi Lớn tham quan Khu du lịch sinh thái Hồ Mây mát mẻ.', 10),
-(8, 1, 3, '13:30 - 16:00', 'Khám phá vườn thú sinh thái Hồ Mây, ngắm rừng thông nhân tạo và hồ nước trên mây.', 10),
+-- Tour 8 (5 mốc - 1 Ngày)
+(8, 1, 1, '06:30 - 07:00', 'Đón khách tại điểm hẹn TP.HCM, khởi hành theo cao tốc đến ga cáp treo chân Núi Lớn Vũng Tàu.', NULL),
+(8, 1, 2, '09:00 - 11:30', 'Ngồi cabin cáp treo vượt biển ngắm toàn cảnh thành phố Vũng Tàu để lên Khu du lịch sinh thái Hồ Mây.', 10),
+(8, 1, 3, '11:45 - 13:15', 'Thưởng thức bữa trưa tại nhà hàng trên đỉnh núi giữa không gian rừng thông mát lành quanh năm.', 10),
+(8, 1, 4, '13:30 - 16:00', 'Khám phá vườn thú sinh thái, hồ nước nhân tạo, thác nước, đường trượt xe và khu vườn hoa ôn đới Hồ Mây.', 10),
+(8, 1, 5, '16:15 - 18:30', 'Xuống cáp treo, ghé tiệm bánh bông lan trứng muối nổi tiếng mua quà và khởi hành về TP.HCM.', NULL),
 
--- Tour 9
-(9, 1, 1, '06:00', 'Khởi hành sớm đến Mũi Nghinh Phong đón gió mát lành.', NULL),
-(9, 1, 2, '08:30 - 11:00', 'Check-in Cổng Trời Mũi Nghinh Phong, dạo bước trên doi đất vươn ra biển Đông hùng vĩ.', 6),
-(9, 1, 3, '13:30 - 15:30', 'Tắm biển Bãi Vọng Nguyệt và tham quan các thềm đá biển tự nhiên.', 6),
+-- Tour 9 (5 mốc - 1 Ngày)
+(9, 1, 1, '05:30 - 06:00', 'Khởi hành sớm từ TP.HCM đi Vũng Tàu để tận hưởng không khí biển buổi sớm trong lành nhất.', NULL),
+(9, 1, 2, '08:30 - 11:00', 'Check-in Cổng Trời Mũi Nghinh Phong và dạo bộ trên mũi đất vươn mình giữa hai bờ biển xanh biếc.', 6),
+(9, 1, 3, '11:30 - 13:00', 'Ăn trưa gỏi cá mai đặc sản, cá bớp nướng muối ớt và hải sản tươi sống tại nhà hàng ven biển.', NULL),
+(9, 1, 4, '13:30 - 15:45', 'Xuống bậc thang khám phá Bãi Vọng Nguyệt hoang sơ, tắm biển mát lạnh và chụp ảnh trên thềm đá tự nhiên.', 6),
+(9, 1, 5, '16:00 - 18:30', 'Thưởng thức yaourt Cô Tiên mát lạnh, dạo Bãi Sau Vũng Tàu trước khi lên xe trở về TP.HCM.', NULL),
 
--- Tour 10
-(10, 1, 1, '07:00', 'Khởi hành đến Vũng Tàu, nhận phòng khách sạn sinh thái ven biển.', NULL),
-(10, 1, 2, '14:30 - 17:30', 'Chinh phục gần 1.000 bậc đá lên Tượng Chúa Kitô Vua trên đỉnh Núi Nhỏ, ngắm biển bao la.', 7),
-(10, 2, 3, '08:30 - 11:00', 'Dạo quanh Mũi Nghinh Phong, ngắm cảnh bình minh và thưởng thức cà phê ven biển.', 6),
+-- Tour 10 (7 mốc - 2 Ngày 1 Đêm)
+(10, 1, 1, '06:30 - 07:00', 'Đón khách khởi hành đi TP. biển Vũng Tàu, dừng nghỉ dùng điểm tâm sáng đặc sản bánh canh Long Hương.', NULL),
+(10, 1, 2, '09:30 - 12:00', 'Đến Vũng Tàu, gửi hành lý tại resort sinh thái Bãi Sau, tự do tắm biển sớm và ăn trưa hải sản.', NULL),
+(10, 1, 3, '14:30 - 17:30', 'Chinh phục gần 1.000 bậc đá lên Tượng Chúa Kitô Vua trên đỉnh Núi Nhỏ, ngắm toàn cảnh biển Đông từ vai tượng.', 7),
+(10, 1, 4, '18:30 - 21:00', 'Dùng bữa tối lẩu cá đuối & ốc biển, tự do đạp xe đôi dạo phố biển Thùy Vân và chợ đêm Vũng Tàu.', NULL),
+(10, 2, 1, '06:30 - 08:30', 'Đón bình minh tại Mũi Nghinh Phong và nhâm nhi cà phê sáng ngắm sóng vỗ ven bờ đá.', 6),
+(10, 2, 2, '09:00 - 11:30', 'Trải nghiệm lặn nông (snorkeling) ngắm san hô ven bãi đá và tắm biển tại Bãi Vọng Nguyệt.', 6),
+(10, 2, 3, '12:00 - 16:30', 'Dùng bữa trưa hải sản, trả phòng, ghé mua khô mực & chả cá Vũng Tàu rồi về lại TP.HCM.', NULL),
 
--- Tour 11
-(11, 1, 1, '06:30', 'Xe đón đoàn đi khu bảo tồn thiên nhiên ven Bà Rịa - Vũng Tàu.', NULL),
-(11, 1, 2, '08:30 - 12:00', 'Trekking 6km đường mòn rừng nguyên sinh, ngắm thảm thực vật phong phú và nghe chim hót.', 10),
-(11, 1, 3, '13:30 - 15:30', 'Nghỉ ngơi và tắm dòng suối tự nhiên trong vắt giữa rừng già trước khi lên xe về.', 10),
+-- Tour 11 (5 mốc - 1 Ngày)
+(11, 1, 1, '06:00 - 06:30', 'Xe đón đoàn xuất phát đi Bà Rịa – Vũng Tàu, dừng ăn sáng và chuẩn bị trang bị gậy leo núi, nước điện giải.', NULL),
+(11, 1, 2, '08:30 - 12:00', 'Khởi động kỹ và trekking 6km đường mòn rừng nguyên sinh Núi Dinh, chinh phục tảng đá lớn đỉnh La Bàn.', 10),
+(11, 1, 3, '12:15 - 13:30', 'Thưởng thức bữa trưa dã ngoại đậm chất núi rừng với cơm lam, gà nướng muối ớt lá chanh bên dòng suối mát.', 10),
+(11, 1, 4, '13:45 - 15:30', 'Nghỉ ngơi thư giãn, ngâm chân và tắm mát dưới thác nước Suối Tiên trong vắt giữa tán rừng già.', 10),
+(11, 1, 5, '16:00 - 18:00', 'Trekking xuống chân núi, uống nước mía giải nhiệt và lên xe đưa đoàn về lại TP.HCM.', NULL),
 
--- Tour 12
-(12, 1, 1, '07:00', 'Đoàn đến bến Cần Giờ, đi ca nô khám phá lõi Rừng Sác Cần Giờ.', 1),
-(12, 1, 2, '14:00 - 15:30', 'Lên phà biển Cần Giờ – Vũng Tàu vượt vịnh Gành Rái 30 phút đầy thú vị.', 4),
-(12, 2, 3, '09:00 - 11:30', 'Tham quan Bạch Dinh và ngắm toàn cảnh biển từ Ngọn Hải Đăng Vũng Tàu.', 8),
+-- Tour 12 (7 mốc - 2 Ngày 1 Đêm)
+(12, 1, 1, '06:45 - 07:15', 'Đón khách tại trung tâm TP.HCM, qua phà Bình Khánh tiến về vùng sinh quyển xanh Cần Giờ.', NULL),
+(12, 1, 2, '09:00 - 11:30', 'Đi ca nô cao tốc khám phá lõi Rừng ngập mặn Cần Giờ và quan sát khỉ hoang dã tự nhiên tại Đảo Khỉ.', 1),
+(12, 1, 3, '11:45 - 13:30', 'Thưởng thức bữa trưa hải sản Cần Giờ tươi sống (ghẹ hấp, lẩu cá dứa) và nghỉ trưa thư giãn bên Bãi 30/4.', 4),
+(12, 1, 4, '14:00 - 16:30', 'Lên phà biển Cần Giờ – Vũng Tàu vượt vịnh Gành Rái trong 30 phút ngắm cửa biển bao la, nhận phòng Bãi Trước.', 4),
+(12, 1, 5, '18:30 - 21:00', 'Ăn tối bánh khọt Vũng Tàu & hải sản nướng, tự do tản bộ công viên Bãi Trước lộng gió.', NULL),
+(12, 2, 1, '08:00 - 11:30', 'Tham quan Bạch Dinh hoa sứ trăm tuổi và chinh phục Ngọn Hải Đăng Vũng Tàu ngắm toàn thành phố biển.', 8),
+(12, 2, 2, '12:00 - 16:30', 'Ăn trưa cơm niêu Vũng Tàu, trả phòng khách sạn, ghé Bò sữa Long Thành và về lại TP.HCM.', 9),
 
--- Tour 13
-(13, 1, 1, '06:00', 'Đoàn đến Vũng Tàu nhận xe đạp thể thao tại Bãi Trước.', NULL),
-(13, 1, 2, '07:30 - 10:30', 'Đạp xe cung đường ven biển Hạ Long - Trần Phú dưới bóng cây cổ thụ ngắm Mũi Nghinh Phong.', 6),
-(13, 1, 3, '14:00 - 16:00', 'Ghé thăm khu vườn Bạch Dinh và thưởng thức nước dừa tươi Vũng Tàu.', 9),
+-- Tour 13 (5 mốc - 1 Ngày)
+(13, 1, 1, '05:30 - 06:00', 'Xe đón đoàn di chuyển tới Bãi Trước Vũng Tàu, nhận xe đạp thể thao địa hình và mũ bảo hiểm chuẩn an toàn.', NULL),
+(13, 1, 2, '07:30 - 10:30', 'Đạp xe dọc cung đường ven biển đẹp nhất Vũng Tàu (Hạ Long – Trần Phú – Mũi Nghinh Phong) dưới tán bàng xanh.', 6),
+(13, 1, 3, '11:00 - 13:00', 'Thưởng thức bữa trưa thực đơn năng lượng lành mạnh (cá hấp, salad rau mầm, canh chua) và nước ép trái cây.', NULL),
+(13, 1, 4, '13:30 - 15:30', 'Tiếp tục đạp xe dạo sườn Núi Lớn ghé Bạch Dinh và dừng chụp ảnh làng tàu cá Bãi Dâu yên bình.', 9),
+(13, 1, 5, '16:00 - 18:30', 'Trả xe đạp thể thao, uống dừa tươi giải nhiệt bên bờ biển Bãi Trước và lên xe trở về TP.HCM.', NULL),
 
--- Tour 14
-(14, 1, 1, '13:30', 'Xe đón khách tại TP.HCM đi xuôi về hướng biển Cần Giờ.', NULL),
-(14, 1, 2, '15:30 - 17:30', 'Đi thuyền gỗ tham quan các luồng lạch trong Khu dự trữ sinh quyển Rừng ngập mặn Cần Giờ.', 1),
-(14, 1, 3, '18:00 - 20:00', 'Thưởng thức bữa tối nhẹ trên thuyền gỗ và ngắm đom đóm rực sáng ven sông đêm.', 1),
+-- Tour 14 (5 mốc - 1 Ngày)
+(14, 1, 1, '13:00 - 13:30', 'Xe đón khách buổi trưa tại trung tâm TP.HCM, khởi hành xuôi về vùng sông nước Cần Giờ.', NULL),
+(14, 1, 2, '15:15 - 17:00', 'Lên thuyền gỗ mái lá dạo qua các luồng lạch yên bình trong Khu dự trữ sinh quyển Rừng ngập mặn Cần Giờ.', 1),
+(14, 1, 3, '17:15 - 18:15', 'Thưởng ngoạn khoảnh khắc hoàng hôn nhuộm đỏ sông Lòng Tàu và tận hưởng làn gió sông mát rượi.', 1),
+(14, 1, 4, '18:15 - 19:15', 'Dùng bữa tối nhẹ đậm chất miền sông nước (cháo hàu nóng, tôm đất hấp nước dừa) ngay trên thuyền.', 1),
+(14, 1, 5, '19:15 - 20:30', 'Tắt đèn máy thuyền, lặng ngắm hàng nghìn ánh đom đóm lấp lánh trên tán cây bần đêm rồi về lại TP.HCM.', 1),
 
--- Tour 15
-(15, 1, 1, '07:00', 'Khởi hành từ trung tâm đi về vùng sinh thái nông trại Vũng Tàu.', NULL),
-(15, 1, 2, '09:30 - 12:00', 'Tham quan vườn bưởi, thu hoạch nông sản hữu cơ và thưởng thức nước ép trái cây sạch.', 10),
-(15, 2, 3, '08:30 - 11:30', 'Đi cáp treo tham quan rừng hoa và ngắm hồ nước trên núi tại Hồ Mây.', 10);
+-- Tour 15 (7 mốc - 2 Ngày 1 Đêm)
+(15, 1, 1, '07:00 - 07:30', 'Khởi hành từ TP.HCM đi về vùng nông nghiệp sinh thái xanh Bà Rịa – Vũng Tàu.', NULL),
+(15, 1, 2, '09:30 - 12:00', 'Tham quan vườn bưởi da xanh và nông trại hữu cơ, trải nghiệm tự hái trái cây và pha nước ép tươi tại vườn.', 10),
+(15, 1, 3, '12:15 - 14:30', 'Thưởng thức bữa trưa "farm-to-table" hoàn toàn từ rau sạch, gà vườn và nhận phòng bungalow gỗ giữa thiên nhiên.', NULL),
+(15, 1, 4, '15:30 - 18:30', 'Ngâm mình tắm suối khoáng ấm phục hồi sức khỏe và thưởng trà thảo mộc ngắm chiều buông trên đồi xanh.', 10),
+(15, 2, 1, '07:30 - 09:00', 'Dùng bữa sáng hữu cơ ngoài trời và tự tay thu hoạch giỏ rau quả sạch theo mùa.', NULL),
+(15, 2, 2, '09:00 - 12:00', 'Di chuyển đi cáp treo lên đỉnh Núi Lớn tham quan rừng hoa rực rỡ và hồ nước trên mây tại Hồ Mây.', 10),
+(15, 2, 3, '12:15 - 16:00', 'Dùng cơm trưa trên núi, đóng gói giỏ nông sản làm quà và khởi hành về TP.HCM.', NULL),
+
+-- Tour 16 (6 mốc - 1 Ngày)
+(16, 1, 1, '06:45 - 07:15', 'Đón khách tại Bến Bạch Đằng (Quận 1), lên tàu cao tốc sinh thái ngắm cảnh sông Sài Gòn tiến về Cần Giờ.', 1),
+(16, 1, 2, '08:30 - 10:30', 'Cập bến Cần Giờ, tham quan Khu bảo tồn Đảo Khỉ hoang dã và dạo cầu gỗ khám phá hệ sinh thái rừng đước.', 2),
+(16, 1, 3, '10:45 - 12:30', 'Vượt vịnh Gành Rái bằng phà biển sang Vũng Tàu, dùng bữa trưa hải sản phố biển (lẩu cá đuối, mực nướng).', 4),
+(16, 1, 4, '13:30 - 15:30', 'Đón gió biển tại Mũi Nghinh Phong – Cổng Trời Vũng Tàu, chụp ảnh triền đá và tắm biển Bãi Vọng Nguyệt.', 6),
+(16, 1, 5, '15:45 - 16:45', 'Thưởng thức yaourt Cô Tiên, ngắm cảnh Bãi Sau – Bãi Trước trước khi rời phố biển.', 6),
+(16, 1, 6, '17:00 - 19:00', 'Khởi hành trở về TP.HCM (tàu cao tốc hoặc xe du lịch đón trả tận điểm hẹn trung tâm).', NULL),
+
+-- Tour 17 (8 mốc - 2 Ngày 1 Đêm)
+(17, 1, 1, '06:45 - 07:15', 'Tập trung tại Nhà Văn hóa Thanh Niên (Quận 1), khởi hành hướng về Khu dự trữ sinh quyển Cần Giờ.', 3),
+(17, 1, 2, '09:00 - 11:30', 'Đi cano len lỏi rạch đước vào tham quan Di tích Chiến khu Rừng Sác, nghe thuyết minh lịch sử Đặc công Rừng Sác.', 3),
+(17, 1, 3, '11:45 - 13:30', 'Thưởng thức bữa trưa lẩu cá dứa Cần Giờ & hải sản tươi sống, nghỉ trưa đón gió biển tại Bãi biển 30/4.', 4),
+(17, 1, 4, '14:00 - 16:45', 'Trải nghiệm phà biển Cần Giờ – Vũng Tàu ngắm vịnh Gành Rái, sang TP. biển Vũng Tàu nhận phòng nghỉ ngơi.', 4),
+(17, 1, 5, '18:30 - 21:00', 'Ăn tối bánh khọt & hải sản nướng Vũng Tàu, tự do tản bộ quảng trường biển Bãi Sau về đêm.', NULL),
+(17, 2, 1, '07:30 - 11:00', 'Chinh phục đỉnh Núi Nhỏ chiêm bái Tượng Chúa Kitô Vua và ngắm toàn cảnh bán đảo Vũng Tàu xanh biếc.', 7),
+(17, 2, 2, '11:30 - 13:15', 'Dùng bữa trưa cơm niêu đặc sản Vũng Tàu, trả phòng khách sạn và di chuyển sang ga cáp treo Núi Lớn.', 10),
+(17, 2, 3, '13:30 - 17:30', 'Đi cáp treo tham quan rừng thông, vườn thú & hồ nước trên đỉnh Hồ Mây trước khi lên xe về lại TP.HCM.', 10);
 
 -- =============================================================================
 -- 6. NẠP DỊCH VỤ DU LỊCH KÈM THEO
@@ -176,9 +234,12 @@ INSERT INTO dich_vu_kem (id, ten, gia, don_vi) VALUES
 (2, 'Tiệc nướng BBQ hải sản Cần Giờ tươi sống', 250000, 'suất'),
 (3, 'Thuê lều cắm trại sinh thái cao cấp kèm đệm', 200000, 'lều'),
 (4, 'Bảo hiểm du lịch mạo hiểm & sinh thái toàn diện', 50000, 'người'),
-(5, 'Xe đạp thể thao khám phá bờ biển & làng chài', 80000, 'xe');
+(5, 'Xe đạp thể thao khám phá bờ biển & làng chài', 80000, 'xe'),
+(6, 'Vé cáp treo & vui chơi Khu sinh thái Hồ Mây', 350000, 'người'),
+(7, 'Gói chụp ảnh kỷ niệm & flycam sinh thái theo đoàn', 300000, 'đoàn'),
+(8, 'Nâng hạng ghế VIP tàu cao tốc & nước uống điện giải', 120000, 'người');
 
-SELECT setval('dich_vu_kem_id_seq', 5);
+SELECT setval('dich_vu_kem_id_seq', 8);
 
 -- =============================================================================
 -- 7. NẠP CHÍNH SÁCH HỦY ĐẶT CHỖ
@@ -192,7 +253,7 @@ INSERT INTO chinh_sach_huy (id, so_gio_truoc, phan_tram_hoan) VALUES
 SELECT setval('chinh_sach_huy_id_seq', 4);
 
 -- =============================================================================
--- 8. NẠP ĐỦ 60 SUẤT KHỞI HÀNH (Mỗi tour 4 suất trải đều các tuần)
+-- 8. NẠP ĐỦ 64 SUẤT KHỞI HÀNH (Tour 1-15: 60 suất, Tour 16-17: 4 suất)
 -- =============================================================================
 INSERT INTO suat_khoi_hanh (id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai)
 SELECT
@@ -219,7 +280,13 @@ SELECT
     'MO_BAN' AS trang_thai
 FROM generate_series(1, 60) AS s_id;
 
-SELECT setval('suat_khoi_hanh_id_seq', 60);
+INSERT INTO suat_khoi_hanh (id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai) VALUES
+(61, 16, '2026-12-20', '06:30', 'Bến Bạch Đằng - Quận 1, TP.HCM', 'Tàu cao tốc sinh thái & Xe du lịch 29 chỗ', 28, 1, 'MO_BAN'),
+(62, 16, '2026-12-27', '06:30', 'Bến Bạch Đằng - Quận 1, TP.HCM', 'Tàu cao tốc sinh thái & Xe du lịch 29 chỗ', 28, 2, 'MO_BAN'),
+(63, 17, '2026-12-26', '06:30', 'Nhà Văn hóa Thanh Niên - 04 Phạm Ngọc Thạch, Q1', 'Xe du lịch Hyundai Universe 45 chỗ & Phà biển', 30, 3, 'MO_BAN'),
+(64, 17, '2027-01-03', '06:30', 'Nhà Văn hóa Thanh Niên - 04 Phạm Ngọc Thạch, Q1', 'Xe du lịch Hyundai Universe 45 chỗ & Phà biển', 30, 4, 'MO_BAN');
+
+SELECT setval('suat_khoi_hanh_id_seq', 64);
 
 -- =============================================================================
 -- 9. NẠP ĐỦ 200 ĐƠN ĐẶT CHỖ KÈM HÀNH KHÁCH, DỊCH VỤ KÈM, ĐÁNH GIÁ, ĐIỂM DANH
@@ -265,10 +332,10 @@ BEGIN
         -- Mã vé định dạng chuẩn
         v_ma_ve := 'ECO-202611-' || LPAD(i::TEXT, 4, '0');
 
-        -- Trạng thái đơn đặt
-        IF i % 15 = 0 THEN
+        -- Trạng thái đơn đặt (phân bổ đều DA_HUY và DA_CHECKIN qua toàn bộ các tour)
+        IF i % 14 = 0 THEN
             v_trang_thai := 'DA_HUY';
-        ELSIF i % 3 = 0 THEN
+        ELSIF i % 3 = 0 OR i % 4 = 0 THEN
             v_trang_thai := 'DA_CHECKIN';
         ELSE
             v_trang_thai := 'DA_DAT';
@@ -317,14 +384,24 @@ BEGIN
             INSERT INTO diem_danh_tour (dat_cho_id, hanh_khach_id, thoi_diem, nguoi_quet_id)
             VALUES (v_dat_cho_id, v_hk_id, NOW() - ((200 - i) || ' hours')::INTERVAL, 2);
 
-            -- Thêm đánh giá chất lượng (4 sao hoặc 5 sao)
+            -- Thêm đánh giá chất lượng (4 sao hoặc 5 sao với nhận xét thực tế & ảnh HTTP 200)
             INSERT INTO danh_gia (dat_cho_id, so_sao_tour, so_sao_hdv, noi_dung, anh_url, tao_luc)
             VALUES (
                 v_dat_cho_id,
-                4 + (i % 2),
+                CASE WHEN i % 5 = 0 THEN 4 ELSE 5 END,
                 5,
-                'Tour sinh thái rất tuyệt vời, HDV nhiệt tình và các hoạt động bảo vệ thiên nhiên rất ý nghĩa!',
-                'https://images.unsplash.com/photo-1511497584788-87676104235f',
+                CASE (i % 5)
+                    WHEN 0 THEN 'Lịch trình hợp lý, HDV thuyết minh rất có tâm về hệ sinh thái rừng ngập mặn và biển Vũng Tàu.'
+                    WHEN 1 THEN 'Phong cảnh xanh mát, ẩm thực hải sản tươi ngon đúng chuẩn địa phương, rất đáng trải nghiệm cuối tuần!'
+                    WHEN 2 THEN 'Tổ chức chuyên nghiệp, xe đưa đón và tàu/phà đúng giờ, gia đình mình ai cũng hài lòng.'
+                    WHEN 3 THEN 'Không khí trong lành, nhiều điểm check-in đẹp và các hoạt động bảo vệ thiên nhiên rất ý nghĩa.'
+                    ELSE 'Tour sinh thái chất lượng cao, HDV nhiệt tình hỗ trợ cả người lớn tuổi và trẻ nhỏ trong đoàn.'
+                END,
+                CASE (i % 3)
+                    WHEN 0 THEN 'https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80'
+                    WHEN 1 THEN 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'
+                    ELSE 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=900&q=80'
+                END,
                 NOW() - ((100 - (i / 2)) || ' hours')::INTERVAL
             )
             ON CONFLICT (dat_cho_id) DO NOTHING;

@@ -5,7 +5,7 @@
 
 ## 1. QUY CHUẨN CHUNG
 - **Base URL Local:** `http://localhost:3000`
-- **Base URL Render:** `https://ecotour-nhomnoname.onrender.com`
+- **Base URL Render:** `https://ecotour-nhomnoname-api.onrender.com`
 - **Định dạng dữ liệu:** `application/json; charset=utf-8`
 - **Xác thực:** Bearer Token trong tiêu đề:
   ```http
@@ -106,6 +106,36 @@
         "trang_thai": "MO_BAN",
         "so_cho_da_dat": 10,
         "so_cho_con_lai": 20
+      }
+    ]
+  }
+  ```
+
+### 2.5. Danh sách Đánh giá & Nhận xét của khách theo Tour
+- **Endpoint:** `GET /tour/:id/danh-gia`
+- **Response (200 OK):**
+  ```json
+  {
+    "thanhCong": true,
+    "tour_id": 1,
+    "thongKe": {
+      "tongLuot": 5,
+      "diemTrungBinhTour": 4.8,
+      "diemTrungBinhHdv": 4.9,
+      "phanBoSao": { "5": 4, "4": 1, "3": 0, "2": 0, "1": 0 }
+    },
+    "duLieu": [
+      {
+        "id": 1,
+        "dat_cho_id": 3,
+        "so_sao_tour": 5,
+        "so_sao_hdv": 5,
+        "noi_dung": "Rừng đước Cần Giờ tuyệt đẹp, HDV nhiệt tình.",
+        "anh_url": "https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80",
+        "tao_luc": "2026-11-20T09:30:00.000Z",
+        "ten_khach": "Lê Văn An",
+        "ngay_di": "2026-11-18",
+        "ten_hdv": "Nguyễn Nhật Duy"
       }
     ]
   }
