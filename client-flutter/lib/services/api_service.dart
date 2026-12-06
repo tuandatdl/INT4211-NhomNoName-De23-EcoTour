@@ -110,6 +110,7 @@ class ApiService {
         nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '',
       );
       await prefs.setString('email', nd['email']?.toString() ?? email);
+      await prefs.setString('sdt', nd['sdt']?.toString() ?? '');
       await prefs.setString(
         'vai_tro',
         nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH',
@@ -164,9 +165,40 @@ class ApiService {
     return prefs.getString('email') ?? '';
   }
 
+  static Future<String> laySdtNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('sdt') ?? '';
+  }
+
   static Future<String> layVaiTroNguoiDung() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString('vai_tro') ?? 'KHACH';
+  }
+
+  /// Đồng bộ lại hồ sơ người dùng đang đăng nhập từ GET /auth/toi.
+  static Future<Map<String, dynamic>?> dongBoThongTinToi() async {
+    final loggedIn = await daDangNhap();
+    if (!loggedIn) return null;
+
+    final res = await http
+        .get(Uri.parse('$baseUrl/auth/toi'), headers: await _headers())
+        .timeout(_timeout);
+    final data = _xuLyPhanHoi(res);
+    if (data is Map) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        'ho_ten',
+        data['ho_ten']?.toString() ?? data['hoTen']?.toString() ?? '',
+      );
+      await prefs.setString('email', data['email']?.toString() ?? '');
+      await prefs.setString('sdt', data['sdt']?.toString() ?? '');
+      await prefs.setString(
+        'vai_tro',
+        data['vai_tro']?.toString() ?? data['vaiTro']?.toString() ?? 'KHACH',
+      );
+      return Map<String, dynamic>.from(data);
+    }
+    return null;
   }
 
   static Future<void> dangXuat() async {
@@ -174,6 +206,7 @@ class ApiService {
     await prefs.remove('token');
     await prefs.remove('ho_ten');
     await prefs.remove('email');
+    await prefs.remove('sdt');
     await prefs.remove('vai_tro');
   }
 
@@ -281,6 +314,27 @@ class ApiService {
           (e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)),
         )
         .toList();
+  }
+
+  // GET /tour/:id/danh-gia - Danh sách đánh giá của khách đã trải nghiệm Tour
+  static Future<DanhGiaTourTongHopModel?> layDanhGiaTour(int tourId) async {
+    final res = await http
+        .get(
+          Uri.parse('$baseUrl/tour/$tourId/danh-gia'),
+          headers: await _headers(),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 404) {
+      // Hỗ trợ an toàn nếu server chưa cập nhật endpoint /tour/:id/danh-gia
+      return null;
+    }
+    final data = _xuLyPhanHoi(res);
+    if (data is Map) {
+      return DanhGiaTourTongHopModel.fromJson(
+        Map<String, dynamic>.from(data),
+      );
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------------------
