@@ -5,7 +5,7 @@
 
 ## 1. QUY CHUẨN CHUNG
 - **Base URL Local:** `http://localhost:3000`
-- **Base URL Render:** `https://ecotour-nhomnoname.onrender.com`
+- **Base URL Render:** `https://ecotour-nhomnoname-api.onrender.com`
 - **Định dạng dữ liệu:** `application/json; charset=utf-8`
 - **Xác thực:** Bearer Token trong tiêu đề:
   ```http
