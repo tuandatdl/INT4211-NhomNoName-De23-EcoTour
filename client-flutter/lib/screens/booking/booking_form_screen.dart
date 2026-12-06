@@ -28,6 +28,7 @@ class BookingFormScreen extends StatefulWidget {
 
 class _BookingFormScreenState extends State<BookingFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _maKmCtrl = TextEditingController();
 
   int _soNguoiLon = 1;
   int _soTreEm = 0;
@@ -35,12 +36,22 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   String _tenTaiKhoanDangNhap = '';
   int _phienBanTruongDoan = 0;
 
+  // Khuyến mãi / mã ưu đãi khi đặt tour
+  KhuyenMaiModel? _khuyenMaiChon;
+  String? _loiKm;
+
   // Danh sách hành khách nhập trong Form
   List<HanhKhachModel> _dsHanhKhach = [];
   // Danh sách dịch vụ sinh thái đi kèm
   List<DichVuKemModel> _dsDichVu = [];
   bool _dangTaiDichVu = true;
   String? _loiDichVu;
+
+  @override
+  void dispose() {
+    _maKmCtrl.dispose();
+    super.dispose();
+  }
 
   int get _gioiHanKhachDoan =>
       widget.suat.soChoConLai > 0 ? widget.suat.soChoConLai : 0;
@@ -144,6 +155,83 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   int get _tongTienTamTinh => _tongTienVe + _tongTienDichVu;
 
+  String? get _maKhuyenMaiHopLe {
+    final km = _khuyenMaiChon;
+    if (km == null) return null;
+    final loi = km.kiemTraDieuKien(
+      tongGoc: _tongTienTamTinh,
+      tongKhach: _soNguoiLon + _soTreEm,
+    );
+    return loi == null ? km.ma : null;
+  }
+
+  int get _tienGiamTamTinh {
+    final km = _khuyenMaiChon;
+    if (km == null) return 0;
+    return km.tinhTienGiam(
+      tongGoc: _tongTienTamTinh,
+      tongKhach: _soNguoiLon + _soTreEm,
+    );
+  }
+
+  int get _tongSauKhuyenMai =>
+      (_tongTienTamTinh - _tienGiamTamTinh).clamp(0, _tongTienTamTinh);
+
+  void _apDungMaKmTuOInput() {
+    final code = _maKmCtrl.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() {
+        _khuyenMaiChon = null;
+        _loiKm = null;
+      });
+      return;
+    }
+    final km = timKhuyenMaiTheoMa(code);
+    if (km == null) {
+      setState(() {
+        _loiKm = 'Mã "$code" không hợp lệ. Chọn ưu đãi bên dưới!';
+      });
+      return;
+    }
+    final loi = km.kiemTraDieuKien(
+      tongGoc: _tongTienTamTinh,
+      tongKhach: _soNguoiLon + _soTreEm,
+    );
+    setState(() {
+      if (loi != null) {
+        _loiKm = loi;
+      } else {
+        _khuyenMaiChon = km;
+        _maKmCtrl.text = km.ma;
+        _loiKm = null;
+      }
+    });
+  }
+
+  void _chonHoacBoVoucher(KhuyenMaiModel km) {
+    if (_khuyenMaiChon?.ma == km.ma) {
+      setState(() {
+        _khuyenMaiChon = null;
+        _maKmCtrl.clear();
+        _loiKm = null;
+      });
+      return;
+    }
+    final loi = km.kiemTraDieuKien(
+      tongGoc: _tongTienTamTinh,
+      tongKhach: _soNguoiLon + _soTreEm,
+    );
+    setState(() {
+      if (loi != null) {
+        _loiKm = loi;
+      } else {
+        _khuyenMaiChon = km;
+        _maKmCtrl.text = km.ma;
+        _loiKm = null;
+      }
+    });
+  }
+
   Future<void> _xacNhanDatCho() async {
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -165,6 +253,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         suatId: widget.suat.id,
         dsHanhKhach: _dsHanhKhach,
         dsDichVu: _dsDichVu,
+        maKhuyenMai: _maKhuyenMaiHopLe,
       );
 
       if (!mounted) return;
@@ -173,6 +262,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       final maVe = don['ma_ve']?.toString() ?? '';
       final datChoId = soNguyen(don['id']);
       final tongTienMayChu = soNguyen(don['tong_tien']);
+      final tienGiamMayChu = soNguyen(don['tien_giam']);
 
       await showDialog(
         context: context,
@@ -198,6 +288,13 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
               const SizedBox(height: 8),
               Text('Tổng tiền: ${dinhDangTienViet.format(tongTienMayChu)}'),
+              if (tienGiamMayChu > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Đã áp dụng khuyến mãi: -${dinhDangTienViet.format(tienGiamMayChu)}',
+                  style: const TextStyle(color: Colors.green, fontSize: 13),
+                ),
+              ],
               const SizedBox(height: 6),
               Text('Số khách: $_soNguoiLon người lớn, $_soTreEm trẻ em'),
             ],
@@ -305,7 +402,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Đặt Tour & Hành Khách - NhomNoName'),
+        title: const Text('Đặt Tour & Hành Khách'),
       ),
       body: Form(
         key: _formKey,
@@ -801,6 +898,14 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               }),
 
             const SizedBox(height: 18),
+            const EcoSectionHeader(
+              icon: Icons.local_offer_outlined,
+              title: '4. Khuyến mãi & Mã ưu đãi',
+            ),
+            const SizedBox(height: 8),
+            _xayDungKhoiKhuyenMai(tongKhach),
+
+            const SizedBox(height: 18),
             const ChinhSachHoanHuyBox(gonNhe: true),
             const SizedBox(height: 16),
           ],
@@ -827,17 +932,50 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Vé ($tongKhach khách)${_tongTienDichVu > 0 ? " + Dịch vụ" : ""}:',
-                    style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-                  ),
-                  Text(
-                    'Tổng tạm tính: ${dinhDangTienViet.format(_tongTienTamTinh)}',
-                    style: const TextStyle(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.teal,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Vé ($tongKhach khách)${_tongTienDichVu > 0 ? " + Dịch vụ" : ""}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                        if (_tienGiamTamTinh > 0)
+                          Text(
+                            'Ưu đãi (${_khuyenMaiChon!.ma}): -${dinhDangTienViet.format(_tienGiamTamTinh)}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.green,
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (_tienGiamTamTinh > 0)
+                        Text(
+                          dinhDangTienViet.format(_tongTienTamTinh),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.black45,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      Text(
+                        dinhDangTienViet.format(_tongSauKhuyenMai),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.teal,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -876,6 +1014,231 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _xayDungKhoiKhuyenMai(int tongKhach) {
+    final loiHienTai = _khuyenMaiChon?.kiemTraDieuKien(
+      tongGoc: _tongTienTamTinh,
+      tongKhach: tongKhach,
+    );
+
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _maKmCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: InputDecoration(
+                      hintText: 'Nhập mã ưu đãi (VD: ECOTOUR10)',
+                      hintStyle: const TextStyle(fontSize: 13),
+                      prefixIcon: const Icon(
+                        Icons.confirmation_number_outlined,
+                        color: Colors.teal,
+                      ),
+                      isDense: true,
+                      suffixIcon: _khuyenMaiChon != null
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              tooltip: 'Bỏ mã khuyến mãi',
+                              onPressed: () {
+                                setState(() {
+                                  _khuyenMaiChon = null;
+                                  _maKmCtrl.clear();
+                                  _loiKm = null;
+                                });
+                              },
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                  onPressed: _apDungMaKmTuOInput,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                  ),
+                  child: const Text('Áp dụng'),
+                ),
+              ],
+            ),
+            if (_loiKm != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _loiKm!,
+                style: const TextStyle(color: Colors.redAccent, fontSize: 12.5),
+              ),
+            ] else if (loiHienTai != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Lưu ý: $loiHienTai',
+                style: const TextStyle(color: Colors.orange, fontSize: 12.5),
+              ),
+            ] else if (_khuyenMaiChon != null && _tienGiamTamTinh > 0) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle, size: 16, color: Colors.green),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Đã áp dụng ${_khuyenMaiChon!.ma} • Tiết kiệm ${dinhDangTienViet.format(_tienGiamTamTinh)}',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.green.shade800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Text(
+              'Chọn nhanh voucher ưu đãi hiện có:',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 84,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: dsKhuyenMaiEcoTour.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 8),
+                itemBuilder: (context, idx) {
+                  final km = dsKhuyenMaiEcoTour[idx];
+                  final dangChon = _khuyenMaiChon?.ma == km.ma;
+                  final duDieuKien =
+                      km.kiemTraDieuKien(
+                        tongGoc: _tongTienTamTinh,
+                        tongKhach: tongKhach,
+                      ) ==
+                      null;
+
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _chonHoacBoVoucher(km),
+                    child: Container(
+                      width: 205,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: dangChon
+                            ? Colors.teal.shade50
+                            : (duDieuKien
+                                  ? Colors.white
+                                  : Colors.grey.shade100),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: dangChon
+                              ? Colors.teal
+                              : (duDieuKien
+                                    ? Colors.teal.shade100
+                                    : Colors.grey.shade300),
+                          width: dangChon ? 1.6 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: dangChon
+                                      ? Colors.teal
+                                      : (duDieuKien
+                                            ? Colors.orange.shade100
+                                            : Colors.grey.shade300),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  km.ma,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: dangChon
+                                        ? Colors.white
+                                        : Colors.black87,
+                                  ),
+                                ),
+                              ),
+                              Icon(
+                                dangChon
+                                    ? Icons.check_circle
+                                    : (duDieuKien
+                                          ? Icons.add_circle_outline
+                                          : Icons.lock_outline),
+                                size: 17,
+                                color: dangChon
+                                    ? Colors.teal
+                                    : (duDieuKien
+                                          ? Colors.teal
+                                          : Colors.grey),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            km.tieuDe,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.5,
+                              color: duDieuKien
+                                  ? Colors.black87
+                                  : Colors.black45,
+                            ),
+                          ),
+                          Text(
+                            km.moTa,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

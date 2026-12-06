@@ -131,7 +131,7 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   expandedHeight: 245,
                   pinned: true,
                   title: const Text(
-                    'Chi Tiết Tour - NhomNoName',
+                    'Chi Tiết Tour',
                     style: TextStyle(
                       fontSize: 16.5,
                       fontWeight: FontWeight.bold,
@@ -1145,17 +1145,6 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                   fontSize: 13.5,
                   color: Colors.black87,
                   height: 1.4,
-                ),
-              ),
-            ],
-            if (dg.anhUrl != null && dg.anhUrl!.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: EcoNetworkImage(
-                  imageUrl: dg.anhUrl!,
-                  width: 140,
-                  height: 92,
                 ),
               ),
             ],

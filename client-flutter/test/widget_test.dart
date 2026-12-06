@@ -5,11 +5,19 @@ import 'package:ecotour_client/screens/auth/change_password_screen.dart';
 import 'package:ecotour_client/screens/auth/edit_profile_screen.dart';
 
 void main() {
-  testWidgets('EcoTour app smoke test - hien thi man hinh Dang nhap NhomNoName', (WidgetTester tester) async {
+  testWidgets('EcoTour app smoke test - hien thi man hinh Dang nhap', (WidgetTester tester) async {
     await tester.pumpWidget(const EcoTourClientApp());
 
-    expect(find.text('EcoTour Cần Giờ Vũng Tàu - NhomNoName'), findsOneWidget);
+    expect(find.text('EcoTour Cần Giờ – Vũng Tàu'), findsOneWidget);
     expect(find.text('ĐĂNG NHẬP'), findsOneWidget);
+  });
+
+  testWidgets('EcoTourHomeScreen hien thi thanh dieu huong noi 3 tab', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: EcoTourHomeScreen()));
+
+    expect(find.text('Khám phá'), findsOneWidget);
+    expect(find.text('Chuyến đi của tôi'), findsOneWidget);
+    expect(find.text('Tài khoản'), findsOneWidget);
   });
 
   testWidgets('ThongTinCaNhanScreen hien thi va kiem tra hop le ho ten', (WidgetTester tester) async {

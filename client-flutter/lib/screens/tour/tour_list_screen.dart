@@ -195,7 +195,7 @@ class _TourListScreenState extends State<TourListScreen> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             Text(
-              'Khám phá thiên nhiên • NhomNoName',
+              'Khám phá du lịch sinh thái',
               style: TextStyle(fontSize: 11.5, color: Colors.white70),
             ),
           ],
@@ -590,10 +590,7 @@ class _TourListScreenState extends State<TourListScreen> {
                         onRefresh: _lamMoiKeoXuong,
                         child: ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
+                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
                           itemCount: ds.length,
                           itemBuilder: (context, i) => _theTour(ds[i]),
                         ),

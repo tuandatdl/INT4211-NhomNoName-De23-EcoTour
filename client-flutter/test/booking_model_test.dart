@@ -124,5 +124,12 @@ void main() {
     expect(dgTongHop.tongLuot, 1);
     expect(dgTongHop.dsDanhGia.first.tenKhach, 'Nguyễn Văn A');
     expect(dgTongHop.dsDanhGia.first.anhUrl, null);
+
+    final km10 = timKhuyenMaiTheoMa('ECOTOUR10')!;
+    expect(km10.tinhTienGiam(tongGoc: 1000000, tongKhach: 2), 100000);
+    expect(km10.tinhTienGiam(tongGoc: 2000000, tongKhach: 2), 150000);
+    final kmNhom4 = timKhuyenMaiTheoMa('NHOM4')!;
+    expect(kmNhom4.kiemTraDieuKien(tongGoc: 1000000, tongKhach: 2) != null, true);
+    expect(kmNhom4.tinhTienGiam(tongGoc: 1000000, tongKhach: 4), 100000);
   });
 }

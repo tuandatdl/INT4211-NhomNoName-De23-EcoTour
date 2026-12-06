@@ -63,7 +63,7 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vé Điện Tử EcoTour - NhomNoName'),
+        title: const Text('Vé Điện Tử EcoTour'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
