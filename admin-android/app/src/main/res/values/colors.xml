@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="eco_primary">#0F5132</color>
+    <color name="eco_primary_dark">#0A3622</color>
+    <color name="eco_primary_light">#198754</color>
+    <color name="eco_primary_soft">#E8F5E9</color>
+    <color name="eco_teal">#0D9488</color>
+    <color name="eco_blue">#0284C7</color>
+    <color name="eco_amber">#D97706</color>
+    <color name="eco_purple">#6D28D9</color>
+    <color name="eco_danger">#DC2626</color>
+
+    <color name="bg_canvas">#F1F5F9</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="border_subtle">#E2E8F0</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+</resources>

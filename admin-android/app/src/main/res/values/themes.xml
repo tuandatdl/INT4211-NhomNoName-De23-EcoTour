@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EcoTourAdmin" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/eco_primary</item>
+        <item name="colorPrimaryDark">@color/eco_primary_dark</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSecondary">@color/eco_teal</item>
+        <item name="android:statusBarColor">@color/eco_primary_dark</item>
+        <item name="android:windowBackground">@color/bg_canvas</item>
+    </style>
+</resources>
