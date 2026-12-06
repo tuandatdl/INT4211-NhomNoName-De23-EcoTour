@@ -5,7 +5,7 @@
     android:id="@+id/rootSuatList"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8FAFC">
+    android:background="@color/bg_canvas">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -16,30 +16,88 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#0D47A1"
+            android:background="@drawable/bg_header_gradient"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="16dp">
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="14dp">
 
-            <TextView
-                android:id="@+id/tvHeaderSuat"
+            <ImageButton
+                android:id="@+id/btnBackSuat"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Quay lại"
+                android:padding="8dp"
+                android:src="@drawable/ic_back" />
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:text="Suất Khởi Hành - NhomNoName"
-                android:textColor="@android:color/white"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
 
-            <ImageView
+                <TextView
+                    android:id="@+id/tvHeaderSuat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Suất Khởi Hành - NhomNoName"
+                    android:textColor="@android:color/white"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSuatCountSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lịch khởi hành &amp; chỗ trống"
+                    android:textColor="#D1FAE5"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
                 android:id="@+id/btnRefreshSuat"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Làm mới"
-                android:padding="4dp"
+                android:padding="8dp"
                 android:src="@android:drawable/ic_menu_rotate"
                 app:tint="@android:color/white" />
         </LinearLayout>
+
+        <!-- Bộ chọn Tour để xem/quản lý suất của bất kỳ tour nào -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/bg_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Chọn tuyến Tour đang xem suất:"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spnChonTourSuat"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="4dp"
+                android:background="@android:drawable/btn_dropdown" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/border_subtle" />
 
         <!-- Trạng thái 1: Đang tải -->
         <ProgressBar
@@ -47,10 +105,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_marginTop="32dp"
+            android:layout_marginTop="36dp"
             android:visibility="gone" />
 
-        <!-- Trạng thái 3: Lỗi hoặc rỗng -->
+        <!-- Trạng thái 3: Lỗi / Rỗng -->
         <LinearLayout
             android:id="@+id/layoutErrorSuat"
             android:layout_width="match_parent"
@@ -66,20 +124,21 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="Chưa có suất khởi hành nào cho tour này"
-                android:textColor="#64748B"
-                android:textSize="15sp" />
+                android:textColor="@color/text_muted"
+                android:textSize="14.5sp" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRetrySuat"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:backgroundTint="#0D47A1"
+                android:backgroundTint="@color/eco_teal"
                 android:text="Thử Lại"
-                android:textColor="@android:color/white" />
+                android:textColor="@android:color/white"
+                app:cornerRadius="10dp" />
         </LinearLayout>
 
-        <!-- Trạng thái 2: RecyclerView danh sách Suất (RecyclerView 2) -->
+        <!-- Trạng thái 2: RecyclerView 2 -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvSuatList"
             android:layout_width="match_parent"
@@ -87,7 +146,7 @@
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingTop="8dp"
-            android:paddingBottom="80dp" />
+            android:paddingBottom="88dp" />
 
     </LinearLayout>
 
@@ -99,8 +158,7 @@
         android:layout_margin="20dp"
         android:contentDescription="Thêm suất mới"
         android:src="@android:drawable/ic_input_add"
-        app:backgroundTint="#0D47A1"
+        app:backgroundTint="@color/eco_teal"
         app:tint="@android:color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
