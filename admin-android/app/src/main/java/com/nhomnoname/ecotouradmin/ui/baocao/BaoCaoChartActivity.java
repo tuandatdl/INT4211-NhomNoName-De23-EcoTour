@@ -106,7 +106,7 @@ public class BaoCaoChartActivity extends AppCompatActivity {
             labels.add(tenTour.length() > 12 ? tenTour.substring(0, 12) + "..." : tenTour);
         }
 
-        BarDataSet dataSet = new BarDataSet(entries, "Doanh thu (Triệu VNĐ) - NhomNoName");
+        BarDataSet dataSet = new BarDataSet(entries, "Doanh thu (Triệu VNĐ)");
         dataSet.setColor(Color.parseColor("#0F5132"));
         dataSet.setValueTextSize(10f);
 
