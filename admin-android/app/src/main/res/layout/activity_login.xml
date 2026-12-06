@@ -60,7 +60,7 @@
                 android:background="@drawable/bg_badge_translucent"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="4dp"
-                android:text="NhomNoName • Đề 23 • INT4211"
+                android:text="Quản Trị Hệ Thống • Đề 23 • INT4211"
                 android:textColor="@android:color/white"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -233,7 +233,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginBottom="24dp"
             android:gravity="center"
-            android:text="EcoTour Admin - NhomNoName\nCloud API: ecotour-nhomnoname-api.onrender.com"
+            android:text="EcoTour Admin\nCloud API: ecotour-nhomnoname-api.onrender.com"
             android:textColor="@color/text_muted"
             android:textSize="11.5sp" />
 

@@ -48,7 +48,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="EcoTour Admin • NhomNoName"
+                        android:text="EcoTour Admin"
                         android:textColor="#A7F3D0"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -697,7 +697,7 @@
             android:layout_marginTop="12dp"
             android:layout_marginBottom="24dp"
             android:gravity="center"
-            android:text="EcoTour Cần Giờ – Vũng Tàu • NhomNoName (INT4211)"
+            android:text="EcoTour Cần Giờ – Vũng Tàu (INT4211)"
             android:textColor="@color/text_muted"
             android:textSize="11.5sp" />
 

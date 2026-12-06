@@ -42,7 +42,7 @@
                     android:id="@+id/tvHeaderTour"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Quản Lý Tour - NhomNoName"
+                    android:text="Quản Lý Tour"
                     android:textColor="@android:color/white"
                     android:textSize="17sp"
                     android:textStyle="bold" />

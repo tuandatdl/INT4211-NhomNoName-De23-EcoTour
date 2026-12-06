@@ -35,7 +35,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Thêm Suất Khởi Hành - NhomNoName"
+            android:text="Thêm Suất Khởi Hành"
             android:textColor="@android:color/white"
             android:textSize="17sp"
             android:textStyle="bold" />

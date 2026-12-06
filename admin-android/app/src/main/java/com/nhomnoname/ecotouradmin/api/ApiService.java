@@ -53,6 +53,23 @@ public interface ApiService {
     @DELETE("quan-ly/tour/{id}")
     Call<Map<String, Object>> xoaTour(@Path("id") int tourId);
 
+    // Lịch trình chi tiết của Tour
+    @GET("quan-ly/tour/{id}/lich-trinh")
+    Call<Map<String, Object>> layLichTrinhTour(@Path("id") int tourId);
+
+    @POST("quan-ly/tour/{id}/lich-trinh")
+    Call<Map<String, Object>> themLichTrinh(@Path("id") int tourId, @Body Map<String, Object> body);
+
+    @PUT("quan-ly/tour/lich-trinh/{id}")
+    Call<Map<String, Object>> capNhatLichTrinh(@Path("id") int ltId, @Body Map<String, Object> body);
+
+    @DELETE("quan-ly/tour/lich-trinh/{id}")
+    Call<Map<String, Object>> xoaLichTrinh(@Path("id") int ltId);
+
+    // Đánh giá & nhận xét khách hàng theo Tour
+    @GET("tour/{id}/danh-gia")
+    Call<Map<String, Object>> layDanhGiaTour(@Path("id") int tourId);
+
     // Suất khởi hành
     @GET("quan-ly/tour/{id}/suat")
     Call<Map<String, Object>> layDanhSachSuatCuaTour(@Path("id") int tourId);
