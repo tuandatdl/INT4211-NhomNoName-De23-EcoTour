@@ -2,9 +2,11 @@ package com.nhomnoname.ecotouradmin.ui.tour;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
-import android.widget.ImageView;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -13,6 +15,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
@@ -22,6 +25,7 @@ import com.nhomnoname.ecotouradmin.models.Tour;
 import com.nhomnoname.ecotouradmin.ui.suat.SuatListActivity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -33,13 +37,16 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
     private View rootTourList;
     private ProgressBar progressTourList;
     private LinearLayout layoutErrorTour;
-    private TextView tvErrorTourMsg;
+    private TextView tvErrorTourMsg, tvTourCountSub;
     private RecyclerView rvTourList;
     private FloatingActionButton fabAddTour;
-    private ImageView btnRefreshTour;
+    private EditText edtSearchTour;
+    private ChipGroup chipGroupTourFilter;
 
+    private final List<Tour> tatCaTour = new ArrayList<>();
     private final List<Tour> danhSachTour = new ArrayList<>();
     private TourAdapter tourAdapter;
+    private String trangThaiLoc = "TAT_CA";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -52,20 +59,47 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
         progressTourList = findViewById(R.id.progressTourList);
         layoutErrorTour = findViewById(R.id.layoutErrorTour);
         tvErrorTourMsg = findViewById(R.id.tvErrorTourMsg);
+        tvTourCountSub = findViewById(R.id.tvTourCountSub);
         rvTourList = findViewById(R.id.rvTourList);
         fabAddTour = findViewById(R.id.fabAddTour);
-        btnRefreshTour = findViewById(R.id.btnRefreshTour);
+        edtSearchTour = findViewById(R.id.edtSearchTour);
+        chipGroupTourFilter = findViewById(R.id.chipGroupTourFilter);
 
         rvTourList.setLayoutManager(new LinearLayoutManager(this));
         tourAdapter = new TourAdapter(danhSachTour, this);
         rvTourList.setAdapter(tourAdapter);
 
+        findViewById(R.id.btnBackTour).setOnClickListener(v -> finish());
         findViewById(R.id.btnRetryTour).setOnClickListener(v -> taiDanhSachTour());
-        btnRefreshTour.setOnClickListener(v -> taiDanhSachTour());
+        findViewById(R.id.btnRefreshTour).setOnClickListener(v -> taiDanhSachTour());
 
         fabAddTour.setOnClickListener(v -> {
             Intent intent = new Intent(TourListActivity.this, TourFormActivity.class);
             startActivity(intent);
+        });
+
+        edtSearchTour.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                apDungBoLoc();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        chipGroupTourFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.contains(R.id.chipTourActive)) {
+                trangThaiLoc = "HOAT_DONG";
+            } else if (checkedIds.contains(R.id.chipTourPaused)) {
+                trangThaiLoc = "TAM_NGUNG";
+            } else {
+                trangThaiLoc = "TAT_CA";
+            }
+            apDungBoLoc();
         });
 
         taiDanhSachTour();
@@ -77,12 +111,6 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
         taiDanhSachTour();
     }
 
-    /**
-     * Xử lý 3 trạng thái:
-     * 1. Đang tải (ProgressBar VISIBLE)
-     * 2. Thành công (RecyclerView VISIBLE)
-     * 3. Lỗi / Rỗng (layoutErrorTour VISIBLE kèm nút Thử lại)
-     */
     private void taiDanhSachTour() {
         progressTourList.setVisibility(View.VISIBLE);
         layoutErrorTour.setVisibility(View.GONE);
@@ -93,27 +121,19 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
                 progressTourList.setVisibility(View.GONE);
 
                 if (response.isSuccessful() && response.body() != null) {
-                    Map<String, Object> body = response.body();
-                    Object dataObj = body.get("duLieu");
+                    Object dataObj = response.body().get("duLieu");
                     if (dataObj != null) {
                         Gson gson = new Gson();
-                        String jsonString = gson.toJson(dataObj);
-                        Tour[] tourArray = gson.fromJson(jsonString, Tour[].class);
+                        Tour[] tourArray = gson.fromJson(gson.toJson(dataObj), Tour[].class);
 
-                        danhSachTour.clear();
-                        if (tourArray != null && tourArray.length > 0) {
+                        tatCaTour.clear();
+                        if (tourArray != null) {
                             for (Tour t : tourArray) {
-                                danhSachTour.add(t);
+                                tatCaTour.add(t);
                             }
-                            tourAdapter.notifyDataSetChanged();
-                            rvTourList.setVisibility(View.VISIBLE);
-                            layoutErrorTour.setVisibility(View.GONE);
-                            Log.d(TAG, "Tai thanh cong " + danhSachTour.size() + " tour");
-                        } else {
-                            rvTourList.setVisibility(View.GONE);
-                            layoutErrorTour.setVisibility(View.VISIBLE);
-                            tvErrorTourMsg.setText("Chưa có tour nào trong hệ thống");
                         }
+                        apDungBoLoc();
+                        Log.d(TAG, "Tai thanh cong " + tatCaTour.size() + " tour");
                         return;
                     }
                 }
@@ -121,6 +141,7 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
                 rvTourList.setVisibility(View.GONE);
                 layoutErrorTour.setVisibility(View.VISIBLE);
                 tvErrorTourMsg.setText("Máy chủ phản hồi mã lỗi: " + response.code());
+                tvTourCountSub.setText("Không tải được dữ liệu");
             }
 
             @Override
@@ -129,9 +150,45 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
                 rvTourList.setVisibility(View.GONE);
                 layoutErrorTour.setVisibility(View.VISIBLE);
                 tvErrorTourMsg.setText("Lỗi kết nối máy chủ: " + t.getMessage());
+                tvTourCountSub.setText("Mất kết nối máy chủ");
                 Log.e(TAG, "Loi tai danh sach tour", t);
             }
         });
+    }
+
+    private void apDungBoLoc() {
+        String tuKhoa = edtSearchTour.getText() != null
+                ? edtSearchTour.getText().toString().trim().toLowerCase(Locale.ROOT)
+                : "";
+
+        danhSachTour.clear();
+        for (Tour t : tatCaTour) {
+            boolean khopTrangThai = "TAT_CA".equals(trangThaiLoc)
+                    || ("HOAT_DONG".equals(trangThaiLoc) && ("HOAT_DONG".equalsIgnoreCase(t.trangThai) || "DANG_MO".equalsIgnoreCase(t.trangThai)))
+                    || ("TAM_NGUNG".equals(trangThaiLoc) && !"HOAT_DONG".equalsIgnoreCase(t.trangThai) && !"DANG_MO".equalsIgnoreCase(t.trangThai));
+
+            boolean khopTuKhoa = tuKhoa.isEmpty()
+                    || (t.ten != null && t.ten.toLowerCase(Locale.ROOT).contains(tuKhoa))
+                    || (t.moTa != null && t.moTa.toLowerCase(Locale.ROOT).contains(tuKhoa));
+
+            if (khopTrangThai && khopTuKhoa) {
+                danhSachTour.add(t);
+            }
+        }
+
+        tourAdapter.notifyDataSetChanged();
+        tvTourCountSub.setText("Hiển thị " + danhSachTour.size() + " / " + tatCaTour.size() + " tour");
+
+        if (danhSachTour.isEmpty()) {
+            rvTourList.setVisibility(View.GONE);
+            layoutErrorTour.setVisibility(View.VISIBLE);
+            tvErrorTourMsg.setText(tatCaTour.isEmpty()
+                    ? "Chưa có tour nào trong hệ thống"
+                    : "Không tìm thấy tour khớp bộ lọc hiện tại");
+        } else {
+            rvTourList.setVisibility(View.VISIBLE);
+            layoutErrorTour.setVisibility(View.GONE);
+        }
     }
 
     @Override
@@ -190,4 +247,3 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
         });
     }
 }
-
