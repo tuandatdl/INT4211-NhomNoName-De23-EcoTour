@@ -5,9 +5,51 @@ const { xacThuc, choPhep } = require('../middleware/auth');
 
 const router = express.Router();
 
+function tinhTienGiamKhuyenMai(maKhuyenMai, { tongGoc, tongKhach }) {
+  const code = typeof maKhuyenMai === 'string' ? maKhuyenMai.trim().toUpperCase() : '';
+  if (!code) return { ma: null, tienGiam: 0 };
+
+  let tienGiam = 0;
+  switch (code) {
+    case 'ECOTOUR10':
+      tienGiam = Math.min(Math.round(tongGoc * 0.1), 150000);
+      break;
+    case 'XANH50':
+      if (tongGoc < 400000) {
+        const err = new Error('Mã XANH50 chỉ áp dụng cho đơn từ 400.000đ trở lên');
+        err.status = 400;
+        throw err;
+      }
+      tienGiam = 50000;
+      break;
+    case 'NHOM4':
+      if (tongKhach < 4) {
+        const err = new Error('Mã NHOM4 chỉ áp dụng cho đoàn từ 4 khách trở lên');
+        err.status = 400;
+        throw err;
+      }
+      tienGiam = 100000;
+      break;
+    case 'LIENTUYEN100':
+      if (tongGoc < 1200000) {
+        const err = new Error('Mã LIENTUYEN100 chỉ áp dụng cho đơn từ 1.200.000đ trở lên');
+        err.status = 400;
+        throw err;
+      }
+      tienGiam = 120000;
+      break;
+    default: {
+      const err = new Error(`Mã khuyến mãi "${code}" không tồn tại hoặc đã hết hạn`);
+      err.status = 400;
+      throw err;
+    }
+  }
+  return { ma: code, tienGiam: Math.min(tienGiam, tongGoc) };
+}
+
 // POST /dat-cho - Diem nhan ky thuat De 23: Giao dich kiem tra va tru cho co khoa dong FOR UPDATE
 router.post('/', xacThuc, async (req, res) => {
-  const { suatId, dsHanhKhach = [], dsDichVu = [] } = req.body;
+  const { suatId, dsHanhKhach = [], dsDichVu = [], maKhuyenMai } = req.body;
   const khachId = req.nguoiDung.id;
 
   if (!suatId || !Array.isArray(dsHanhKhach) || dsHanhKhach.length === 0) {
@@ -81,8 +123,10 @@ router.post('/', xacThuc, async (req, res) => {
         tienDichVu += dvRes.rows[0].gia * Number(dv.soLuong);
       }
 
-      // 4. May chu tu tinh tong tien don dat cho va sinh ma ve QR duy nhat
-      const tongTien = (soNguoiLon * suat.gia_nguoi_lon) + (soTreEm * suat.gia_tre_em) + tienDichVu;
+      // 4. May chu tu tinh tong tien don dat cho, ap dung khuyen mai (neu co) va sinh ma ve QR
+      const tongGoc = (soNguoiLon * suat.gia_nguoi_lon) + (soTreEm * suat.gia_tre_em) + tienDichVu;
+      const km = tinhTienGiamKhuyenMai(maKhuyenMai, { tongGoc, tongKhach: tongKhachDoan });
+      const tongTien = Math.max(0, tongGoc - km.tienGiam);
       const maVe = 'VE-CGVT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 
       const datChoRes = await client.query(
@@ -119,6 +163,8 @@ router.post('/', xacThuc, async (req, res) => {
 
       return {
         ...donDat,
+        ma_khuyen_mai: km.ma,
+        tien_giam: km.tienGiam,
         ten_tour: suat.ten_tour,
         ngay_di: suat.ngay_di,
         so_cho_con_lai_sau_khi_dat: soChoConLai - tongKhachDoan,
