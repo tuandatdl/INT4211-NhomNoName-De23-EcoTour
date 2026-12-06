@@ -52,6 +52,7 @@ public class TourFormActivity extends AppCompatActivity {
         edtMoTa = findViewById(R.id.edtMoTa);
         progressSaveTour = findViewById(R.id.progressSaveTour);
         btnSaveTour = findViewById(R.id.btnSaveTour);
+        findViewById(R.id.btnBackTourForm).setOnClickListener(v -> finish());
 
         // Kiểm tra xem là chế độ Thêm mới hay Sửa
         if (getIntent().hasExtra("EXTRA_TOUR")) {
