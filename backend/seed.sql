@@ -384,7 +384,7 @@ BEGIN
             INSERT INTO diem_danh_tour (dat_cho_id, hanh_khach_id, thoi_diem, nguoi_quet_id)
             VALUES (v_dat_cho_id, v_hk_id, NOW() - ((200 - i) || ' hours')::INTERVAL, 2);
 
-            -- Thêm đánh giá chất lượng (4 sao hoặc 5 sao với nhận xét thực tế & ảnh HTTP 200)
+            -- Thêm đánh giá chất lượng (4 sao hoặc 5 sao, không chèn ảnh mẫu)
             INSERT INTO danh_gia (dat_cho_id, so_sao_tour, so_sao_hdv, noi_dung, anh_url, tao_luc)
             VALUES (
                 v_dat_cho_id,
@@ -397,11 +397,7 @@ BEGIN
                     WHEN 3 THEN 'Không khí trong lành, nhiều điểm check-in đẹp và các hoạt động bảo vệ thiên nhiên rất ý nghĩa.'
                     ELSE 'Tour sinh thái chất lượng cao, HDV nhiệt tình hỗ trợ cả người lớn tuổi và trẻ nhỏ trong đoàn.'
                 END,
-                CASE (i % 3)
-                    WHEN 0 THEN 'https://images.unsplash.com/photo-1528046652967-217fde4a4529?auto=format&fit=crop&w=900&q=80'
-                    WHEN 1 THEN 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80'
-                    ELSE 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=900&q=80'
-                END,
+                NULL,
                 NOW() - ((100 - (i / 2)) || ' hours')::INTERVAL
             )
             ON CONFLICT (dat_cho_id) DO NOTHING;
