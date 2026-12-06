@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../services/api_service.dart';
 
-/// Hộp thoại đăng nhập TẠM THỜI để TV4 tự kiểm thử luồng đặt chỗ
-/// trong lúc màn hình Đăng nhập/Đăng ký của TV3 chưa hoàn thành.
-/// Khi TV3 xong, các màn hình chỉ cần điều hướng sang màn hình Đăng nhập chính thức.
+import '../../services/api_service.dart';
+import '../auth/register_screen.dart';
+
+/// Hộp thoại đăng nhập nhanh khi phiên hết hạn hoặc khách đặt chỗ ở chế độ Khách.
 /// Trả về true nếu đăng nhập thành công.
 Future<bool> hienHopThoaiDangNhapTam(BuildContext context) async {
   final ketQua = await showDialog<bool>(
@@ -23,10 +23,10 @@ class _DangNhapTamDialog extends StatefulWidget {
 
 class _DangNhapTamDialogState extends State<_DangNhapTamDialog> {
   final _formKey = GlobalKey<FormState>();
-  // Tài khoản thử nghiệm ghi trong README của nhóm (mật khẩu chung 123456)
   final _emailCtrl = TextEditingController(text: 'khach2@gmail.com');
   final _matKhauCtrl = TextEditingController();
   bool _dangGui = false;
+  bool _anMatKhau = true;
   String? _loi;
 
   @override
@@ -58,29 +58,111 @@ class _DangNhapTamDialogState extends State<_DangNhapTamDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Cần đăng nhập để đặt chỗ'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email'),
-              validator: (v) => (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+      title: const Row(
+        children: [
+          Icon(Icons.lock_person_outlined, color: Colors.teal),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Đăng nhập để tiếp tục',
+              style: TextStyle(fontSize: 18),
             ),
-            TextFormField(
-              controller: _matKhauCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Mật khẩu'),
-              validator: (v) => (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
-            ),
-            if (_loi != null) ...[
-              const SizedBox(height: 8),
-              Text(_loi!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+          ),
+        ],
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (v) =>
+                    (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _matKhauCtrl,
+                obscureText: _anMatKhau,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _dangGui ? null : _dangNhap(),
+                decoration: InputDecoration(
+                  labelText: 'Mật khẩu',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _anMatKhau ? Icons.visibility : Icons.visibility_off,
+                    ),
+                    onPressed: () =>
+                        setState(() => _anMatKhau = !_anMatKhau),
+                  ),
+                ),
+                validator: (v) =>
+                    (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                children: [
+                  ActionChip(
+                    label: const Text('Mẫu: khach1', style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      setState(() {
+                        _emailCtrl.text = 'khach1@gmail.com';
+                        _matKhauCtrl.text = '123456';
+                      });
+                    },
+                  ),
+                  ActionChip(
+                    label: const Text('Mẫu: khach2', style: TextStyle(fontSize: 12)),
+                    onPressed: () {
+                      setState(() {
+                        _emailCtrl.text = 'khach2@gmail.com';
+                        _matKhauCtrl.text = '123456';
+                      });
+                    },
+                  ),
+                ],
+              ),
+              if (_loi != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _loi!,
+                  style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                ),
+              ],
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: _dangGui
+                      ? null
+                      : () {
+                          Navigator.pop(context, false);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
+                            ),
+                          );
+                        },
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('Chưa có tài khoản? Đăng ký mới'),
+                ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
       actions: [
@@ -90,8 +172,19 @@ class _DangNhapTamDialogState extends State<_DangNhapTamDialog> {
         ),
         ElevatedButton(
           onPressed: _dangGui ? null : _dangNhap,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.teal,
+            foregroundColor: Colors.white,
+          ),
           child: _dangGui
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Text('Đăng nhập'),
         ),
       ],
