@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ecotour_client/main.dart';
+import 'package:ecotour_client/screens/auth/change_password_screen.dart';
+import 'package:ecotour_client/screens/auth/edit_profile_screen.dart';
 
 void main() {
   testWidgets('EcoTour app smoke test - hien thi man hinh Dang nhap NhomNoName', (WidgetTester tester) async {
@@ -7,5 +10,43 @@ void main() {
 
     expect(find.text('EcoTour Cần Giờ Vũng Tàu - NhomNoName'), findsOneWidget);
     expect(find.text('ĐĂNG NHẬP'), findsOneWidget);
+  });
+
+  testWidgets('ThongTinCaNhanScreen hien thi va kiem tra hop le ho ten', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ThongTinCaNhanScreen(
+          hoTenBanDau: 'Bùi Quang Duy',
+          emailBanDau: 'khach2@gmail.com',
+          sdtBanDau: '0904567890',
+          vaiTro: 'KHACH',
+          taoLuc: '2026-11-06T07:20:00.000Z',
+        ),
+      ),
+    );
+
+    expect(find.text('Bùi Quang Duy'), findsOneWidget);
+    expect(find.text('khach2@gmail.com'), findsOneWidget);
+    expect(find.text('0904567890'), findsOneWidget);
+    expect(find.text('06/11/2026'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '');
+    await tester.tap(find.text('LƯU THÔNG TIN'));
+    await tester.pump();
+    expect(find.text('Họ và tên phải có ít nhất 2 ký tự'), findsOneWidget);
+  });
+
+  testWidgets('DoiMatKhauScreen kiem tra khop mat khau moi', (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DoiMatKhauScreen()));
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), '123456');
+    await tester.enterText(fields.at(1), 'abcdef');
+    await tester.enterText(fields.at(2), 'khongkhop');
+
+    await tester.ensureVisible(find.text('CẬP NHẬT MẬT KHẨU'));
+    await tester.tap(find.text('CẬP NHẬT MẬT KHẨU'));
+    await tester.pump();
+    expect(find.text('Mật khẩu nhập lại không khớp'), findsOneWidget);
   });
 }

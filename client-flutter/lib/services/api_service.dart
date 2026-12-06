@@ -104,16 +104,9 @@ class ApiService {
     await prefs.setString('token', token);
 
     if (data is Map && data['nguoiDung'] is Map) {
-      final nd = data['nguoiDung'] as Map;
-      await prefs.setString(
-        'ho_ten',
-        nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '',
-      );
-      await prefs.setString('email', nd['email']?.toString() ?? email);
-      await prefs.setString('sdt', nd['sdt']?.toString() ?? '');
-      await prefs.setString(
-        'vai_tro',
-        nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH',
+      await _luuThongTinNguoiDung(
+        data['nguoiDung'] as Map,
+        emailMacDinh: email,
       );
     }
 
@@ -122,6 +115,30 @@ class ApiService {
       'token': token,
       if (data is Map) ...Map<String, dynamic>.from(data),
     };
+  }
+
+  static Future<void> _luuThongTinNguoiDung(
+    Map nd, {
+    String? emailMacDinh,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      'ho_ten',
+      nd['hoTen']?.toString() ?? nd['ho_ten']?.toString() ?? '',
+    );
+    await prefs.setString(
+      'email',
+      nd['email']?.toString() ?? emailMacDinh ?? '',
+    );
+    await prefs.setString('sdt', nd['sdt']?.toString() ?? '');
+    await prefs.setString(
+      'vai_tro',
+      nd['vaiTro']?.toString() ?? nd['vai_tro']?.toString() ?? 'KHACH',
+    );
+    final taoLuc = nd['taoLuc']?.toString() ?? nd['tao_luc']?.toString();
+    if (taoLuc != null && taoLuc.isNotEmpty) {
+      await prefs.setString('tao_luc', taoLuc);
+    }
   }
 
   static Future<Map<String, dynamic>> dangKy({
@@ -175,6 +192,11 @@ class ApiService {
     return prefs.getString('vai_tro') ?? 'KHACH';
   }
 
+  static Future<String> layNgayThamGiaNguoiDung() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('tao_luc') ?? '';
+  }
+
   /// Đồng bộ lại hồ sơ người dùng đang đăng nhập từ GET /auth/toi.
   static Future<Map<String, dynamic>?> dongBoThongTinToi() async {
     final loggedIn = await daDangNhap();
@@ -185,20 +207,67 @@ class ApiService {
         .timeout(_timeout);
     final data = _xuLyPhanHoi(res);
     if (data is Map) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        'ho_ten',
-        data['ho_ten']?.toString() ?? data['hoTen']?.toString() ?? '',
-      );
-      await prefs.setString('email', data['email']?.toString() ?? '');
-      await prefs.setString('sdt', data['sdt']?.toString() ?? '');
-      await prefs.setString(
-        'vai_tro',
-        data['vai_tro']?.toString() ?? data['vaiTro']?.toString() ?? 'KHACH',
-      );
+      await _luuThongTinNguoiDung(data);
       return Map<String, dynamic>.from(data);
     }
     return null;
+  }
+
+  /// PUT /auth/toi - Cập nhật họ tên, email, số điện thoại người dùng.
+  static Future<Map<String, dynamic>> capNhatThongTinCaNhan({
+    required String hoTen,
+    required String email,
+    String? sdt,
+  }) async {
+    final res = await http
+        .put(
+          Uri.parse('$baseUrl/auth/toi'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'hoTen': hoTen.trim(),
+            'email': email.trim(),
+            'sdt': (sdt ?? '').trim(),
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 404) {
+      throw ApiException(
+        404,
+        'Máy chủ chưa cập nhật API sửa thông tin cá nhân (PUT /auth/toi).',
+      );
+    }
+    final data = _xuLyPhanHoi(res);
+    if (data is Map && data['nguoiDung'] is Map) {
+      await _luuThongTinNguoiDung(data['nguoiDung'] as Map);
+    } else if (data is Map) {
+      await _luuThongTinNguoiDung(data);
+    }
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// PATCH /auth/doi-mat-khau - Đổi mật khẩu tài khoản hiện tại.
+  static Future<Map<String, dynamic>> doiMatKhau({
+    required String matKhauCu,
+    required String matKhauMoi,
+  }) async {
+    final res = await http
+        .patch(
+          Uri.parse('$baseUrl/auth/doi-mat-khau'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'matKhauCu': matKhauCu,
+            'matKhauMoi': matKhauMoi,
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 404) {
+      throw ApiException(
+        404,
+        'Máy chủ chưa cập nhật API đổi mật khẩu (PATCH /auth/doi-mat-khau).',
+      );
+    }
+    final data = _xuLyPhanHoi(res);
+    return Map<String, dynamic>.from(data as Map);
   }
 
   static Future<void> dangXuat() async {
@@ -208,6 +277,7 @@ class ApiService {
     await prefs.remove('email');
     await prefs.remove('sdt');
     await prefs.remove('vai_tro');
+    await prefs.remove('tao_luc');
   }
 
   // ---------------------------------------------------------------------------

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
 import '../../widgets/eco_widgets.dart';
+import 'change_password_screen.dart';
+import 'edit_profile_screen.dart';
 import 'login_screen.dart';
 import 'register_screen.dart';
 
@@ -20,6 +22,7 @@ class _AccountScreenState extends State<AccountScreen> {
   String _email = '';
   String _sdt = '';
   String _vaiTro = 'KHACH';
+  String _taoLuc = '';
   int _tongDon = 0;
 
   @override
@@ -46,6 +49,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final email = await ApiService.layEmailNguoiDung();
     final sdt = await ApiService.laySdtNguoiDung();
     final vaiTro = await ApiService.layVaiTroNguoiDung();
+    final taoLuc = await ApiService.layNgayThamGiaNguoiDung();
 
     if (!mounted) return;
     setState(() {
@@ -54,8 +58,35 @@ class _AccountScreenState extends State<AccountScreen> {
       _email = email;
       _sdt = sdt;
       _vaiTro = vaiTro;
+      _taoLuc = taoLuc;
       _dangTai = false;
     });
+  }
+
+  Future<void> _moChinhSuaThongTin() async {
+    final daCapNhat = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ThongTinCaNhanScreen(
+          hoTenBanDau: _hoTen,
+          emailBanDau: _email,
+          sdtBanDau: _sdt,
+          vaiTro: _vaiTro,
+          taoLuc: _taoLuc,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (daCapNhat == true) {
+      _taiThongTinTaiKhoan();
+    }
+  }
+
+  Future<void> _moDoiMatKhau() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const DoiMatKhauScreen()),
+    );
   }
 
   Future<void> _xuLyDangXuat() async {
@@ -287,6 +318,34 @@ class _AccountScreenState extends State<AccountScreen> {
                       Card(
                         child: Column(
                           children: [
+                            ListTile(
+                              leading: const Icon(
+                                Icons.manage_accounts_outlined,
+                                color: Colors.teal,
+                              ),
+                              title: const Text('Thông tin cá nhân'),
+                              subtitle: Text(
+                                'Chỉnh sửa tên, SĐT${_sdt.isNotEmpty ? " ($_sdt)" : ""}, email',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: _moChinhSuaThongTin,
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(
+                                Icons.lock_reset_outlined,
+                                color: Colors.teal,
+                              ),
+                              title: const Text('Đổi mật khẩu'),
+                              subtitle: const Text(
+                                'Cập nhật mật khẩu bảo vệ tài khoản',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: _moDoiMatKhau,
+                            ),
+                            const Divider(height: 1),
                             ListTile(
                               leading: const Icon(
                                 Icons.airplane_ticket_outlined,
