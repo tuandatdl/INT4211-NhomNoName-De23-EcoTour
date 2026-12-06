@@ -1,5 +1,6 @@
 package com.nhomnoname.ecotouradmin.ui.datcho;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -9,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.models.DatChoItem;
+import java.text.DecimalFormat;
 import java.util.List;
 
 public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoViewHolder> {
@@ -20,6 +22,7 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
 
     private final List<DatChoItem> danhSach;
     private final OnHuyClickListener listener;
+    private final DecimalFormat formatter = new DecimalFormat("#,###");
 
     public DatChoAdapter(List<DatChoItem> danhSach, OnHuyClickListener listener) {
         this.danhSach = danhSach;
@@ -37,12 +40,39 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
     public void onBindViewHolder(@NonNull DatChoViewHolder holder, int position) {
         DatChoItem item = danhSach.get(position);
         String tenTour = item.tenTour != null ? item.tenTour : ("Suất #" + item.suatId);
-        holder.tvMaVeVaTour.setText(item.maVe + " - " + tenTour);
-        holder.tvThongTinKhach.setText("Khách: " + (item.hoTenKhach != null ? item.hoTenKhach : ("ID " + item.khachId))
-                + " | NL: " + item.soNguoiLon + ", TE: " + item.soTreEm);
-        holder.tvTongTienTrangThai.setText("Tổng: " + item.tongTien + "đ | Hoàn: " + item.tienHoan + "đ | " + item.trangThai);
 
-        if ("DA_XAC_NHAN".equals(item.trangThai)) {
+        holder.tvMaVeBadge.setText("Mã vé: " + item.maVe);
+        holder.tvMaVeVaTour.setText(tenTour);
+        holder.tvThongTinKhach.setText("Khách: " + (item.hoTenKhach != null ? item.hoTenKhach : ("ID " + item.khachId))
+                + " • " + item.soNguoiLon + " NL, " + item.soTreEm + " TE");
+
+        String tongStr = formatter.format(item.tongTien) + " đ";
+        if (item.tienHoan > 0) {
+            holder.tvTongTienTrangThai.setText("Tổng: " + tongStr + " • Hoàn: " + formatter.format(item.tienHoan) + " đ");
+        } else {
+            holder.tvTongTienTrangThai.setText("Tổng thanh toán: " + tongStr);
+        }
+
+        if ("DA_CHECKIN".equals(item.trangThai)) {
+            holder.tvDatChoTrangThai.setText("ĐÃ CHECK-IN");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#1D4ED8"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DBEAFE"));
+        } else if ("DA_HUY".equals(item.trangThai)) {
+            holder.tvDatChoTrangThai.setText("ĐÃ HỦY");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#B91C1C"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#FEE2E2"));
+        } else if ("DA_DAT".equals(item.trangThai)) {
+            holder.tvDatChoTrangThai.setText("ĐÃ ĐẶT");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#15803D"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
+        } else {
+            holder.tvDatChoTrangThai.setText("ĐÃ XÁC NHẬN");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#15803D"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
+        }
+
+        boolean choPhepHuy = "DA_XAC_NHAN".equals(item.trangThai) || "DA_DAT".equals(item.trangThai);
+        if (choPhepHuy) {
             holder.btnHuyDon.setVisibility(View.VISIBLE);
             holder.btnHuyDon.setOnClickListener(v -> listener.onHuyClick(item));
         } else {
@@ -56,11 +86,13 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
     }
 
     static class DatChoViewHolder extends RecyclerView.ViewHolder {
-        TextView tvMaVeVaTour, tvThongTinKhach, tvTongTienTrangThai;
+        TextView tvMaVeBadge, tvDatChoTrangThai, tvMaVeVaTour, tvThongTinKhach, tvTongTienTrangThai;
         Button btnHuyDon;
 
         public DatChoViewHolder(@NonNull View itemView) {
             super(itemView);
+            tvMaVeBadge = itemView.findViewById(R.id.tvMaVeBadge);
+            tvDatChoTrangThai = itemView.findViewById(R.id.tvDatChoTrangThai);
             tvMaVeVaTour = itemView.findViewById(R.id.tvMaVeVaTour);
             tvThongTinKhach = itemView.findViewById(R.id.tvThongTinKhach);
             tvTongTienTrangThai = itemView.findViewById(R.id.tvTongTienTrangThai);
