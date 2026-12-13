@@ -17,4 +17,5 @@
     <color name="text_primary">#0F172A</color>
     <color name="text_secondary">#475569</color>
     <color name="text_muted">#64748B</color>
+    <color name="ic_launcher_bg">#0D4A2B</color>
 </resources>
