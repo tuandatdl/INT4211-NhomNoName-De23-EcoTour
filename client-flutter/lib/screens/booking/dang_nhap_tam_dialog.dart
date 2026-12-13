@@ -85,8 +85,13 @@ class _DangNhapTamDialogState extends State<_DangNhapTamDialog> {
                   labelText: 'Email',
                   prefixIcon: Icon(Icons.email_outlined),
                 ),
-                validator: (v) =>
-                    (v == null || !v.contains('@')) ? 'Email không hợp lệ' : null,
+                validator: (v) {
+                  final text = (v ?? '').trim();
+                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
+                    return 'Email không hợp lệ';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -106,7 +111,9 @@ class _DangNhapTamDialogState extends State<_DangNhapTamDialog> {
                   ),
                 ),
                 validator: (v) =>
-                    (v == null || v.isEmpty) ? 'Nhập mật khẩu' : null,
+                    (v == null || v.length < 6)
+                        ? 'Mật khẩu phải từ 6 ký tự trở lên'
+                        : null,
               ),
               const SizedBox(height: 10),
               Wrap(

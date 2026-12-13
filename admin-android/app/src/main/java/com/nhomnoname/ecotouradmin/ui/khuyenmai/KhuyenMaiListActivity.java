@@ -267,20 +267,57 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 return;
             }
 
+            Double giamToiDaVal = null;
+            if (laPhanTram && !giamMaxStr.isEmpty()) {
+                try {
+                    giamToiDaVal = Double.parseDouble(giamMaxStr);
+                    if (giamToiDaVal <= 0) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    edtGiamToiDa.setError("Mức giảm tối đa phải là số > 0");
+                    return;
+                }
+            }
+            double donToiThieuVal = 0;
+            if (!donMinStr.isEmpty()) {
+                try {
+                    donToiThieuVal = Double.parseDouble(donMinStr);
+                    if (donToiThieuVal < 0) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    edtDonToiThieu.setError("Đơn tối thiểu không được âm");
+                    return;
+                }
+            }
+            int soKhachMinVal = 1;
+            if (!khachMinStr.isEmpty()) {
+                try {
+                    soKhachMinVal = Integer.parseInt(khachMinStr);
+                    if (soKhachMinVal < 1) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    edtKhachToiThieu.setError("Số khách tối thiểu phải >= 1");
+                    return;
+                }
+            }
+            Integer gioiHanVal = null;
+            if (!gioiHanStr.isEmpty()) {
+                try {
+                    gioiHanVal = Integer.parseInt(gioiHanStr);
+                    if (gioiHanVal < 1) throw new NumberFormatException();
+                } catch (NumberFormatException e) {
+                    edtGioiHanLuot.setError("Giới hạn lượt phải >= 1");
+                    return;
+                }
+            }
+
             Map<String, Object> body = new HashMap<>();
             body.put("ma", ma);
             body.put("tieu_de", tieuDe);
             body.put("mo_ta", moTa.isEmpty() ? null : moTa);
             body.put("loai_giam", laPhanTram ? "PHAN_TRAM" : "CO_DINH");
             body.put("gia_tri", giaTri);
-            if (laPhanTram && !giamMaxStr.isEmpty()) {
-                body.put("giam_toi_da", Double.parseDouble(giamMaxStr));
-            } else {
-                body.put("giam_toi_da", null);
-            }
-            body.put("don_toi_thieu", donMinStr.isEmpty() ? 0 : Double.parseDouble(donMinStr));
-            body.put("so_khach_toi_thieu", khachMinStr.isEmpty() ? 1 : Math.max(1, Integer.parseInt(khachMinStr)));
-            body.put("gioi_han_luot", gioiHanStr.isEmpty() ? null : Integer.parseInt(gioiHanStr));
+            body.put("giam_toi_da", giamToiDaVal);
+            body.put("don_toi_thieu", donToiThieuVal);
+            body.put("so_khach_toi_thieu", soKhachMinVal);
+            body.put("gioi_han_luot", gioiHanVal);
             body.put("trang_thai", spnTrangThai.getSelectedItemPosition() == 1 ? "TAM_DUNG" : "HOAT_DONG");
 
             dialog.dismiss();

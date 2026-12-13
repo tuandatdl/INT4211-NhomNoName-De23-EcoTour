@@ -763,8 +763,8 @@ router.put('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, r
       });
     }
 
-    // Validate trạng thái hợp lệ
-    const trangThaiHopLe = ['MO_BAN', 'HET_CHO', 'KHOI_HANH', 'HOAN_TAT', 'DA_HUY'];
+    // Validate trạng thái hợp lệ (hỗ trợ cả NHAN_KHACH và MO_BAN)
+    const trangThaiHopLe = ['NHAN_KHACH', 'MO_BAN', 'HET_CHO', 'KHOI_HANH', 'HOAN_TAT', 'DA_HUY'];
     if (trang_thai && !trangThaiHopLe.includes(trang_thai)) {
       return res.status(400).json({
         thanhCong: false,

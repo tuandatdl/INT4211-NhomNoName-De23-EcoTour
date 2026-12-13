@@ -13,31 +13,40 @@ const router = express.Router();
 
 // POST /dat-cho - Diem nhan ky thuat De 23: Giao dich kiem tra va tru cho co khoa dong FOR UPDATE
 router.post('/', xacThuc, async (req, res) => {
-  await damBaoCauTrucKhuyenMai();
   const { suatId, dsHanhKhach = [], dsDichVu = [], maKhuyenMai } = req.body;
   const khachId = req.nguoiDung.id;
+  const suatIdNum = Number(suatId);
+  const namHienTai = new Date().getFullYear();
 
-  if (!suatId || !Array.isArray(dsHanhKhach) || dsHanhKhach.length === 0) {
+  if (!Number.isInteger(suatIdNum) || suatIdNum <= 0 || !Array.isArray(dsHanhKhach) || dsHanhKhach.length === 0) {
     return res.status(400).json({ loi: 'Thiếu mã suất khởi hành hoặc danh sách hành khách' });
   }
 
   for (const hk of dsHanhKhach) {
-    if (!hk.hoTen || !hk.namSinh || !['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
-      return res.status(400).json({ loi: 'Thông tin hành khách không hợp lệ (cần họ tên, năm sinh, loại vé)' });
+    const hoTen = typeof hk.hoTen === 'string' ? hk.hoTen.trim() : '';
+    const namSinh = Number(hk.namSinh);
+    const cccd = hk.cccd ? String(hk.cccd).trim() : '';
+    if (hoTen.length < 2 || !Number.isInteger(namSinh) || namSinh < 1920 || namSinh > namHienTai || !['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
+      return res.status(400).json({ loi: 'Thông tin hành khách không hợp lệ (họ tên >= 2 ký tự, năm sinh hợp lệ, loại vé NGUOI_LON/TRE_EM)' });
+    }
+    if (cccd && !/^\d{9,12}$/.test(cccd)) {
+      return res.status(400).json({ loi: 'Số CCCD/CMND hành khách phải gồm 9–12 chữ số' });
     }
   }
 
   try {
+    await damBaoCauTrucKhuyenMai();
     const ketQua = await trongGiaoDich(async (client) => {
       // 1. Khoa dong suat_khoi_hanh bang FOR UPDATE de chan 2 nguoi dat cung luc vuot so cho
       const suatRes = await client.query(
         `SELECT s.id, s.tour_id, s.ngay_di, s.so_cho, s.trang_thai,
+                (s.ngay_di < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) AS da_qua_ngay,
                 t.ten AS ten_tour, t.gia_nguoi_lon, t.gia_tre_em
          FROM suat_khoi_hanh s
          JOIN tour t ON t.id = s.tour_id
          WHERE s.id = $1
          FOR UPDATE OF s`,
-        [suatId]
+        [suatIdNum]
       );
 
       if (suatRes.rowCount === 0) {
@@ -49,6 +58,11 @@ router.post('/', xacThuc, async (req, res) => {
       const suat = suatRes.rows[0];
       if (suat.trang_thai !== 'NHAN_KHACH' && suat.trang_thai !== 'MO_BAN') {
         const err = new Error('Suất khởi hành này đã khóa hoặc ngừng nhận khách');
+        err.status = 409;
+        throw err;
+      }
+      if (suat.da_qua_ngay) {
+        const err = new Error('Suất khởi hành này đã quá ngày đi, không thể đặt thêm');
         err.status = 409;
         throw err;
       }
@@ -240,7 +254,10 @@ router.get('/cua-toi', xacThuc, async (req, res) => {
 
 // GET /dat-cho/:id/ve - Lay thong tin ve dien tu QR kem hanh khach, dich vu va diem danh
 router.get('/:id/ve', xacThuc, async (req, res) => {
-  const { id } = req.params;
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0 || String(id) !== String(req.params.id).trim()) {
+    return res.status(400).json({ loi: 'Mã đơn đặt chỗ không hợp lệ' });
+  }
 
   try {
     await damBaoCauTrucKhuyenMai();
@@ -309,7 +326,10 @@ router.get('/:id/ve', xacThuc, async (req, res) => {
 
 // PATCH /dat-cho/:id/huy - Huy dat tour va tu dong tinh tien hoan theo chinh sach
 router.patch('/:id/huy', xacThuc, async (req, res) => {
-  const { id } = req.params;
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0 || String(id) !== String(req.params.id).trim()) {
+    return res.status(400).json({ loi: 'Mã đơn đặt chỗ không hợp lệ' });
+  }
 
   try {
     const ketQua = await trongGiaoDich(async (client) => {

@@ -232,8 +232,26 @@ public class DanhMucListActivity extends AppCompatActivity {
             String anhUrl = edtAnhUrl.getText() != null ? edtAnhUrl.getText().toString().trim() : "";
 
             body.put("mo_ta", moTa.isEmpty() ? null : moTa);
-            if (!viDoStr.isEmpty()) body.put("vi_do", Double.parseDouble(viDoStr));
-            if (!kinhDoStr.isEmpty()) body.put("kinh_do", Double.parseDouble(kinhDoStr));
+            if (!viDoStr.isEmpty()) {
+                try {
+                    double viDo = Double.parseDouble(viDoStr);
+                    if (viDo < -90 || viDo > 90) throw new NumberFormatException();
+                    body.put("vi_do", viDo);
+                } catch (NumberFormatException e) {
+                    edtViDo.setError("Vĩ độ phải là số từ -90 đến 90");
+                    return;
+                }
+            }
+            if (!kinhDoStr.isEmpty()) {
+                try {
+                    double kinhDo = Double.parseDouble(kinhDoStr);
+                    if (kinhDo < -180 || kinhDo > 180) throw new NumberFormatException();
+                    body.put("kinh_do", kinhDo);
+                } catch (NumberFormatException e) {
+                    edtKinhDo.setError("Kinh độ phải là số từ -180 đến 180");
+                    return;
+                }
+            }
             body.put("anh_url", anhUrl.isEmpty() ? null : anhUrl);
 
             dialog.dismiss();
