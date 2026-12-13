@@ -87,8 +87,38 @@ public interface ApiService {
     @GET("danh-muc/hdv")
     Call<Map<String, Object>> layDanhSachHdv();
 
+    @POST("danh-muc/hdv")
+    Call<Map<String, Object>> themHdv(@Body Map<String, Object> body);
+
+    @PUT("danh-muc/hdv/{id}")
+    Call<Map<String, Object>> capNhatHdv(@Path("id") int id, @Body Map<String, Object> body);
+
+    @DELETE("danh-muc/hdv/{id}")
+    Call<Map<String, Object>> xoaHdv(@Path("id") int id);
+
     @GET("danh-muc/diem-den")
     Call<Map<String, Object>> layDanhSachDiemDen();
+
+    @POST("danh-muc/diem-den")
+    Call<Map<String, Object>> themDiemDen(@Body Map<String, Object> body);
+
+    @PUT("danh-muc/diem-den/{id}")
+    Call<Map<String, Object>> capNhatDiemDen(@Path("id") int id, @Body Map<String, Object> body);
+
+    @DELETE("danh-muc/diem-den/{id}")
+    Call<Map<String, Object>> xoaDiemDen(@Path("id") int id);
+
+    @GET("danh-muc/dich-vu-kem")
+    Call<Map<String, Object>> layDanhSachDichVuKem();
+
+    @POST("danh-muc/dich-vu-kem")
+    Call<Map<String, Object>> themDichVuKem(@Body Map<String, Object> body);
+
+    @PUT("danh-muc/dich-vu-kem/{id}")
+    Call<Map<String, Object>> capNhatDichVuKem(@Path("id") int id, @Body Map<String, Object> body);
+
+    @DELETE("danh-muc/dich-vu-kem/{id}")
+    Call<Map<String, Object>> xoaDichVuKem(@Path("id") int id);
 
     // Khuyến mãi ưu đãi
     @GET("khuyen-mai/quan-ly")
