@@ -5,6 +5,7 @@ const { xacThuc, choPhep } = require('../middleware/auth');
 const {
   chuanHoaMaKhuyenMai,
   tinhGiamGiaTuKhuyenMai,
+  kiemTraDieuKienHuyDon,
   damBaoCauTrucKhuyenMai
 } = require('../utils/nghiepVu');
 
@@ -300,7 +301,7 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
     const ketQua = await trongGiaoDich(async (client) => {
       // 1. Khoa dong don dat cho va lay thong tin khoi hanh
       const donRes = await client.query(
-        `SELECT dc.*, s.ngay_di, s.gio_tap_trung
+        `SELECT dc.*, s.ngay_di, s.gio_tap_trung, s.trang_thai AS trang_thai_suat
          FROM dat_cho dc
          JOIN suat_khoi_hanh s ON s.id = dc.suat_id
          WHERE dc.id = $1
@@ -325,15 +326,11 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
         throw err;
       }
 
-      // Kiem tra trang thai don
-      if (don.trang_thai === 'DA_HUY') {
-        const err = new Error('Đơn đặt chỗ này đã bị hủy trước đó');
-        err.status = 409;
-        throw err;
-      }
-      if (['HOAN_TAT', 'DA_HOAN_TAT', 'DA_CHECKIN'].includes(don.trang_thai)) {
-        const err = new Error(`Không thể hủy đơn đặt chỗ ở trạng thái ${don.trang_thai}`);
-        err.status = 409;
+      // Kiem tra trang thai don va trang thai suat khoi hanh
+      const checkHuy = kiemTraDieuKienHuyDon(don);
+      if (!checkHuy.hopLe) {
+        const err = new Error(checkHuy.loi);
+        err.status = checkHuy.status;
         throw err;
       }
 
