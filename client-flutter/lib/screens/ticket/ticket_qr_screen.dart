@@ -277,17 +277,24 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
                           'Số lượng khách',
                           '${ve.soNguoiLon} người lớn, ${ve.soTreEm} trẻ em',
                         ),
-                        if (ve.tienDichVu > 0) ...[
+                        if (ve.tienDichVu > 0 || ve.tienGiam > 0) ...[
                           _dongThongTin(
                             Icons.confirmation_number_outlined,
                             'Tiền vé tour',
                             dinhDangTienViet.format(ve.tienVe),
                           ),
-                          _dongThongTin(
-                            Icons.add_circle_outline,
-                            'Dịch vụ kèm theo',
-                            dinhDangTienViet.format(ve.tienDichVu),
-                          ),
+                          if (ve.tienDichVu > 0)
+                            _dongThongTin(
+                              Icons.add_circle_outline,
+                              'Dịch vụ kèm theo',
+                              dinhDangTienViet.format(ve.tienDichVu),
+                            ),
+                          if (ve.tienGiam > 0)
+                            _dongThongTin(
+                              Icons.local_offer_outlined,
+                              'Khuyến mãi${ve.maKhuyenMai != null ? " (${ve.maKhuyenMai})" : ""}',
+                              '-${dinhDangTienViet.format(ve.tienGiam)}',
+                            ),
                         ],
                         _dongThongTin(
                           Icons.payment,

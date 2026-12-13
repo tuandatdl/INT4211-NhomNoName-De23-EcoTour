@@ -431,6 +431,58 @@ class ApiService {
     return _layDanhSach(data).map((e) => DichVuKemModel.fromJson(e)).toList();
   }
 
+  // GET /khuyen-mai - Danh sách mã khuyến mãi đang còn hiệu lực từ CSDL
+  static Future<List<KhuyenMaiModel>> layDanhSachKhuyenMai() async {
+    final res = await http
+        .get(Uri.parse('$baseUrl/khuyen-mai'), headers: await _headers())
+        .timeout(_timeout);
+    if (res.statusCode == 404) {
+      // Dự phòng nếu backend chưa cập nhật endpoint /khuyen-mai
+      return List<KhuyenMaiModel>.from(dsKhuyenMaiEcoTour);
+    }
+    final data = _xuLyPhanHoi(res);
+    return _layDanhSach(data)
+        .map((e) => KhuyenMaiModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+  }
+
+  // POST /khuyen-mai/kiem-tra - Kiểm tra mã nhập tay trực tiếp với máy chủ
+  static Future<KhuyenMaiModel> kiemTraMaKhuyenMai({
+    required String maKhuyenMai,
+    required int tongGoc,
+    required int tongKhach,
+  }) async {
+    final code = maKhuyenMai.trim().toUpperCase();
+    final res = await http
+        .post(
+          Uri.parse('$baseUrl/khuyen-mai/kiem-tra'),
+          headers: await _headers(),
+          body: jsonEncode({
+            'maKhuyenMai': code,
+            'tongGoc': tongGoc,
+            'tongKhach': tongKhach,
+          }),
+        )
+        .timeout(_timeout);
+    if (res.statusCode == 404) {
+      final localKm = timKhuyenMaiTheoMa(code);
+      if (localKm == null) {
+        throw ApiException(400, 'Mã khuyến mãi "$code" không hợp lệ.');
+      }
+      final loi = localKm.kiemTraDieuKien(
+        tongGoc: tongGoc,
+        tongKhach: tongKhach,
+      );
+      if (loi != null) throw ApiException(400, loi);
+      return localKm;
+    }
+    final data = _xuLyPhanHoi(res);
+    final raw = data is Map && data['duLieu'] is Map
+        ? Map<String, dynamic>.from(data['duLieu'] as Map)
+        : Map<String, dynamic>.from(data as Map);
+    return KhuyenMaiModel.fromJson(raw);
+  }
+
   // POST /dat-cho - Máy chủ kiểm tra và trừ chỗ trong 1 transaction có FOR UPDATE.
   static Future<Map<String, dynamic>> taoDatCho({
     required int suatId,

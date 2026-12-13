@@ -178,7 +178,11 @@ class DatChoItemModel {
   final int tongTien;
   final int tienHoan;
   final String maVe;
-  final String trangThai; // 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'DA_HUY'
+  final String trangThai; // 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'HOAN_TAT', 'DA_HUY'
+  final String? trangThaiSuat;
+  final String? maKhuyenMai;
+  final int tienGiam;
+  final bool daDanhGia;
   final String? datLuc;
 
   DatChoItemModel({
@@ -197,6 +201,10 @@ class DatChoItemModel {
     required this.tienHoan,
     required this.maVe,
     required this.trangThai,
+    this.trangThaiSuat,
+    this.maKhuyenMai,
+    this.tienGiam = 0,
+    this.daDanhGia = false,
     this.datLuc,
   });
 
@@ -206,6 +214,17 @@ class DatChoItemModel {
   bool get coTheHuy => dangHieuLuc;
 
   bool get daHuy => trangThai == 'DA_HUY';
+
+  bool get daCheckIn => trangThai == 'DA_CHECKIN';
+
+  bool get daHoanTat =>
+      trangThai == 'HOAN_TAT' ||
+      trangThai == 'DA_HOAN_TAT' ||
+      trangThaiSuat == 'HOAN_TAT' ||
+      trangThaiSuat == 'DA_HOAN_TAT';
+
+  /// Chỉ cho phép đánh giá khi không bị hủy và đã check-in hoặc chuyến đi đã hoàn tất.
+  bool get coTheDanhGia => !daHuy && (daCheckIn || daHoanTat);
 
   factory DatChoItemModel.fromJson(Map<String, dynamic> json) {
     return DatChoItemModel(
@@ -224,6 +243,10 @@ class DatChoItemModel {
       tienHoan: soNguyen(json['tien_hoan']),
       maVe: json['ma_ve']?.toString() ?? '',
       trangThai: json['trang_thai']?.toString() ?? 'DA_XAC_NHAN',
+      trangThaiSuat: json['trang_thai_suat']?.toString(),
+      maKhuyenMai: json['ma_khuyen_mai']?.toString(),
+      tienGiam: soNguyen(json['tien_giam']),
+      daDanhGia: json['da_danh_gia'] == true,
       datLuc: json['dat_luc']?.toString(),
     );
   }
@@ -277,8 +300,11 @@ class VeChiTietModel {
   final int soNguoiLon;
   final int soTreEm;
   final int tongTien;
+  final String? maKhuyenMai;
+  final int tienGiam;
   final int tienHoan;
   final String trangThai;
+  final String? trangThaiSuat;
   final String? datLuc;
   final List<HanhKhachVeModel> dsHanhKhach;
   final List<DichVuKemModel> dsDichVu;
@@ -300,8 +326,11 @@ class VeChiTietModel {
     required this.soNguoiLon,
     required this.soTreEm,
     required this.tongTien,
+    this.maKhuyenMai,
+    this.tienGiam = 0,
     required this.tienHoan,
     required this.trangThai,
+    this.trangThaiSuat,
     this.datLuc,
     required this.dsHanhKhach,
     required this.dsDichVu,
@@ -310,7 +339,7 @@ class VeChiTietModel {
 
   /// Tổng tiền dịch vụ kèm, dùng để tách bảng kê (tổng tiền vẫn lấy từ máy chủ).
   int get tienDichVu => dsDichVu.fold(0, (s, dv) => s + dv.gia * dv.soLuong);
-  int get tienVe => tongTien - tienDichVu;
+  int get tienVe => tongTien + tienGiam - tienDichVu;
   bool get daHuy => trangThai == 'DA_HUY';
 
   factory VeChiTietModel.fromJson(Map<String, dynamic> json) {
@@ -341,8 +370,11 @@ class VeChiTietModel {
       soNguoiLon: soNguyen(json['so_nguoi_lon']),
       soTreEm: soNguyen(json['so_tre_em']),
       tongTien: soNguyen(json['tong_tien']),
+      maKhuyenMai: json['ma_khuyen_mai']?.toString(),
+      tienGiam: soNguyen(json['tien_giam']),
       tienHoan: soNguyen(json['tien_hoan']),
       trangThai: json['trang_thai']?.toString() ?? 'DA_XAC_NHAN',
+      trangThaiSuat: json['trang_thai_suat']?.toString(),
       datLuc: json['dat_luc']?.toString(),
       dsHanhKhach: dsHk,
       dsDichVu: dsDv,
@@ -353,6 +385,7 @@ class VeChiTietModel {
 
 /// Mã khuyến mãi / voucher ưu đãi khi đặt tour EcoTour.
 class KhuyenMaiModel {
+  final int id;
   final String ma;
   final String tieuDe;
   final String moTa;
@@ -361,8 +394,12 @@ class KhuyenMaiModel {
   final int giamCoDinh;
   final int donToiThieu;
   final int khachToiThieu;
+  final int? gioiHanLuot;
+  final int daSuDung;
+  final String trangThai;
 
   const KhuyenMaiModel({
+    this.id = 0,
     required this.ma,
     required this.tieuDe,
     required this.moTa,
@@ -371,9 +408,38 @@ class KhuyenMaiModel {
     this.giamCoDinh = 0,
     this.donToiThieu = 0,
     this.khachToiThieu = 1,
+    this.gioiHanLuot,
+    this.daSuDung = 0,
+    this.trangThai = 'HOAT_DONG',
   });
 
+  factory KhuyenMaiModel.fromJson(Map<String, dynamic> json) {
+    final loai = (json['loai_giam']?.toString() ?? 'CO_DINH').toUpperCase();
+    final giaTri = soNguyen(json['gia_tri']);
+    return KhuyenMaiModel(
+      id: soNguyen(json['id']),
+      ma: (json['ma']?.toString() ?? '').trim().toUpperCase(),
+      tieuDe: json['tieu_de']?.toString() ?? '',
+      moTa: json['mo_ta']?.toString() ?? '',
+      phanTramGiam: loai == 'PHAN_TRAM' ? giaTri : 0,
+      giamToiDa: soNguyen(json['giam_toi_da']),
+      giamCoDinh: loai == 'PHAN_TRAM' ? 0 : giaTri,
+      donToiThieu: soNguyen(json['don_toi_thieu']),
+      khachToiThieu: soNguyen(json['so_khach_toi_thieu'], 1),
+      gioiHanLuot:
+          json['gioi_han_luot'] == null ? null : soNguyen(json['gioi_han_luot']),
+      daSuDung: soNguyen(json['da_su_dung']),
+      trangThai: json['trang_thai']?.toString() ?? 'HOAT_DONG',
+    );
+  }
+
   String? kiemTraDieuKien({required int tongGoc, required int tongKhach}) {
+    if (trangThai != 'HOAT_DONG') {
+      return 'Mã $ma hiện đang tạm ngưng áp dụng';
+    }
+    if (gioiHanLuot != null && daSuDung >= gioiHanLuot!) {
+      return 'Mã $ma đã hết lượt sử dụng';
+    }
     if (tongKhach < khachToiThieu) {
       return 'Mã $ma áp dụng cho đoàn từ $khachToiThieu khách trở lên';
     }

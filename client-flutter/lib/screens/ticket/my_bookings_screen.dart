@@ -157,6 +157,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         return Colors.red;
       case 'DA_CHECKIN':
         return Colors.blue;
+      case 'HOAN_TAT':
+      case 'DA_HOAN_TAT':
+        return Colors.teal;
       default:
         return Colors.grey;
     }
@@ -171,6 +174,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         return 'ĐÃ HỦY';
       case 'DA_CHECKIN':
         return 'ĐÃ LÊN XE';
+      case 'HOAN_TAT':
+      case 'DA_HOAN_TAT':
+        return 'HOÀN TẤT';
       default:
         return trangThai;
     }
@@ -445,7 +451,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   }
 
   Widget _theDonDat(DatChoItemModel d) {
-    final daDanhGia = _daDanhGiaIds.contains(d.id);
+    final daDanhGia = d.daDanhGia || _daDanhGiaIds.contains(d.id);
     return Card(
       elevation: 1.8,
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -562,6 +568,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 Expanded(
                   child: Text(
                     'Tổng tiền: ${dinhDangTienViet.format(d.tongTien)}'
+                    '${d.tienGiam > 0 ? "  •  Giảm ${dinhDangTienViet.format(d.tienGiam)}${d.maKhuyenMai != null ? " (${d.maKhuyenMai})" : ""}" : ""}'
                     '${d.tienHoan > 0 ? "  •  Đã hoàn ${dinhDangTienViet.format(d.tienHoan)}" : ""}',
                     style: const TextStyle(
                       fontSize: 13,
@@ -583,7 +590,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  if (!d.daHuy)
+                  if (d.coTheDanhGia)
                     TextButton.icon(
                       onPressed: () => _moManHinhDanhGia(d),
                       style: TextButton.styleFrom(
@@ -601,6 +608,36 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       label: Text(
                         daDanhGia ? 'Sửa đánh giá' : 'Đánh giá',
                         style: const TextStyle(color: Colors.teal),
+                      ),
+                    )
+                  else if (!d.daHuy)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.lock_clock_outlined,
+                            size: 14,
+                            color: Colors.grey.shade600,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Đánh giá sau check-in',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   if (d.coTheHuy)

@@ -36,7 +36,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   String _tenTaiKhoanDangNhap = '';
   int _phienBanTruongDoan = 0;
 
-  // Khuyến mãi / mã ưu đãi khi đặt tour
+  // Khuyến mãi / mã ưu đãi khi đặt tour (tải động từ API /khuyen-mai)
+  List<KhuyenMaiModel> _dsKhuyenMai = [];
+  bool _dangTaiKm = true;
+  bool _dangKiemTraKm = false;
   KhuyenMaiModel? _khuyenMaiChon;
   String? _loiKm;
 
@@ -61,7 +64,25 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     super.initState();
     _dongBoDanhSachHanhKhach();
     _taiDichVuKem();
+    _taiDanhSachKhuyenMai();
     _taiTenTaiKhoan();
+  }
+
+  Future<void> _taiDanhSachKhuyenMai() async {
+    try {
+      final ds = await ApiService.layDanhSachKhuyenMai();
+      if (!mounted) return;
+      setState(() {
+        _dsKhuyenMai = ds;
+        _dangTaiKm = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _dsKhuyenMai = List<KhuyenMaiModel>.from(dsKhuyenMaiEcoTour);
+        _dangTaiKm = false;
+      });
+    }
   }
 
   Future<void> _taiTenTaiKhoan() async {
@@ -177,7 +198,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   int get _tongSauKhuyenMai =>
       (_tongTienTamTinh - _tienGiamTamTinh).clamp(0, _tongTienTamTinh);
 
-  void _apDungMaKmTuOInput() {
+  Future<void> _apDungMaKmTuOInput() async {
     final code = _maKmCtrl.text.trim().toUpperCase();
     if (code.isEmpty) {
       setState(() {
@@ -186,13 +207,46 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       });
       return;
     }
-    final km = timKhuyenMaiTheoMa(code);
+
+    KhuyenMaiModel? km;
+    for (final item in _dsKhuyenMai) {
+      if (item.ma == code) {
+        km = item;
+        break;
+      }
+    }
+
     if (km == null) {
       setState(() {
-        _loiKm = 'Mã "$code" không hợp lệ. Chọn ưu đãi bên dưới!';
+        _dangKiemTraKm = true;
+        _loiKm = null;
       });
+      try {
+        km = await ApiService.kiemTraMaKhuyenMai(
+          maKhuyenMai: code,
+          tongGoc: _tongTienTamTinh,
+          tongKhach: _soNguoiLon + _soTreEm,
+        );
+        if (!mounted) return;
+        setState(() {
+          _dangKiemTraKm = false;
+          _khuyenMaiChon = km;
+          _maKmCtrl.text = km!.ma;
+          _loiKm = null;
+          if (!_dsKhuyenMai.any((e) => e.ma == km!.ma)) {
+            _dsKhuyenMai = [km, ..._dsKhuyenMai];
+          }
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _dangKiemTraKm = false;
+          _loiKm = e.toString();
+        });
+      }
       return;
     }
+
     final loi = km.kiemTraDieuKien(
       tongGoc: _tongTienTamTinh,
       tongKhach: _soNguoiLon + _soTreEm,
@@ -202,7 +256,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
         _loiKm = loi;
       } else {
         _khuyenMaiChon = km;
-        _maKmCtrl.text = km.ma;
+        _maKmCtrl.text = km!.ma;
         _loiKm = null;
       }
     });
@@ -1064,7 +1118,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  onPressed: _apDungMaKmTuOInput,
+                  onPressed: _dangKiemTraKm ? null : _apDungMaKmTuOInput,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.teal,
                     foregroundColor: Colors.white,
@@ -1073,7 +1127,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                       vertical: 13,
                     ),
                   ),
-                  child: const Text('Áp dụng'),
+                  child: Text(_dangKiemTraKm ? 'Đang kiểm...' : 'Áp dụng'),
                 ),
               ],
             ),
@@ -1126,14 +1180,31 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 84,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: dsKhuyenMaiEcoTour.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 8),
-                itemBuilder: (context, idx) {
-                  final km = dsKhuyenMaiEcoTour[idx];
+            if (_dangTaiKm)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              )
+            else if (_dsKhuyenMai.isEmpty)
+              const Text(
+                'Hiện chưa có voucher ưu đãi mở tự động. Bạn vẫn có thể nhập mã riêng ở trên.',
+                style: TextStyle(fontSize: 12.5, color: Colors.black54),
+              )
+            else
+              SizedBox(
+                height: 84,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _dsKhuyenMai.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final km = _dsKhuyenMai[idx];
                   final dangChon = _khuyenMaiChon?.ma == km.ma;
                   final duDieuKien =
                       km.kiemTraDieuKien(
