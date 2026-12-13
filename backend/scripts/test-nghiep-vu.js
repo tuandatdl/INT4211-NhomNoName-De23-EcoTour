@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   tinhGiamGiaTuKhuyenMai,
   kiemTraDieuKienDanhGia,
+  kiemTraDieuKienHuyDon,
   KHUYEN_MAI_MAC_DINH
 } = require('../src/utils/nghiepVu');
 
@@ -116,6 +117,30 @@ test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () =>
   assert.equal(
     kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'HOAN_TAT' }, 10)
       .hopLe,
+    true
+  );
+});
+
+test('Chan huy don khi suat khoi hanh da khoi hanh hoac hoan tat', () => {
+  assert.equal(kiemTraDieuKienHuyDon(null).status, 404);
+  assert.equal(
+    kiemTraDieuKienHuyDon({ trang_thai: 'DA_HUY', trang_thai_suat: 'MO_BAN' }).status,
+    409
+  );
+  assert.equal(
+    kiemTraDieuKienHuyDon({ trang_thai: 'DA_CHECKIN', trang_thai_suat: 'KHOI_HANH' }).status,
+    409
+  );
+  assert.equal(
+    kiemTraDieuKienHuyDon({ trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'KHOI_HANH' }).hopLe,
+    false
+  );
+  assert.equal(
+    kiemTraDieuKienHuyDon({ trang_thai: 'DA_DAT', trang_thai_suat: 'HOAN_TAT' }).hopLe,
+    false
+  );
+  assert.equal(
+    kiemTraDieuKienHuyDon({ trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'MO_BAN' }).hopLe,
     true
   );
 });

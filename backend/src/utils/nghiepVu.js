@@ -152,6 +152,30 @@ function kiemTraDieuKienDanhGia(don, nguoiDungId) {
   return { hopLe: true };
 }
 
+/**
+ * Kiem tra dieu kien huy don dat cho:
+ * Khong cho phep huy neu don da huy/check-in/hoan tat HOAC suat khoi hanh da khoi hanh/hoan tat.
+ */
+function kiemTraDieuKienHuyDon(don) {
+  if (!don) {
+    return { hopLe: false, status: 404, loi: 'Không tìm thấy đơn đặt chỗ' };
+  }
+  if (don.trang_thai === 'DA_HUY') {
+    return { hopLe: false, status: 409, loi: 'Đơn đặt chỗ này đã bị hủy trước đó' };
+  }
+  if (['HOAN_TAT', 'DA_HOAN_TAT', 'DA_CHECKIN'].includes(don.trang_thai)) {
+    return { hopLe: false, status: 409, loi: `Không thể hủy đơn đặt chỗ ở trạng thái ${don.trang_thai}` };
+  }
+  if (['KHOI_HANH', 'HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai_suat)) {
+    return {
+      hopLe: false,
+      status: 409,
+      loi: 'Không thể hủy đơn vì chuyến đi đã khởi hành hoặc hoàn tất'
+    };
+  }
+  return { hopLe: true };
+}
+
 let khoiTaoKhuyenMaiPromise = null;
 
 /**
@@ -227,5 +251,6 @@ module.exports = {
   dinhDangTienVnd,
   tinhGiamGiaTuKhuyenMai,
   kiemTraDieuKienDanhGia,
+  kiemTraDieuKienHuyDon,
   damBaoCauTrucKhuyenMai
 };

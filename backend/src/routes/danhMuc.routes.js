@@ -8,8 +8,9 @@
  */
 
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const router = express.Router();
-const { truyVan } = require('../db');
+const { truyVan, trongGiaoDich } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 
 // =============================================================================
@@ -333,62 +334,90 @@ router.get('/hdv/:id', async (req, res) => {
  * Thêm hướng dẫn viên mới
  * POST /danh-muc/hdv
  * Quyền: QUAN_TRI, DIEU_HANH
- * Lưu ý: Cần có nguoi_dung_id hợp lệ (vai trò DIEU_HANH)
+ * Hỗ trợ 2 cách: truyền nguoi_dung_id có sẵn HOẶC truyền email (+ mat_khau tùy chọn) để tạo tài khoản DIEU_HANH + hồ sơ HDV.
  */
 router.post('/hdv', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
   try {
-    const { nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt } = req.body;
+    const { nguoi_dung_id, email, mat_khau, ho_ten, ngon_ngu, chung_chi, sdt } = req.body;
 
-    if (!nguoi_dung_id || !ho_ten) {
+    if (!ho_ten || (!nguoi_dung_id && !email)) {
       return res.status(400).json({
         thanhCong: false,
-        thongBao: 'Vui lòng cung cấp đầy đủ: nguoi_dung_id, ho_ten'
+        thongBao: 'Vui lòng cung cấp họ tên kèm email hoặc ID người dùng'
       });
     }
 
-    // Kiểm tra người dùng tồn tại và có vai trò DIEU_HANH
-    const kiemTraND = await truyVan(
-      'SELECT id, vai_tro FROM nguoi_dung WHERE id = $1',
-      [nguoi_dung_id]
-    );
-    if (kiemTraND.rows.length === 0) {
-      return res.status(404).json({
-        thanhCong: false,
-        thongBao: 'Không tìm thấy người dùng với ID đã cung cấp'
-      });
-    }
+    const ketQua = await trongGiaoDich(async (client) => {
+      let targetUserId = nguoi_dung_id ? parseInt(nguoi_dung_id, 10) : null;
 
-    // Kiểm tra đã có bản ghi HDV cho người dùng này chưa
-    const kiemTraHDV = await truyVan(
-      'SELECT id FROM huong_dan_vien WHERE nguoi_dung_id = $1',
-      [nguoi_dung_id]
-    );
-    if (kiemTraHDV.rows.length > 0) {
-      return res.status(409).json({
-        thanhCong: false,
-        thongBao: 'Người dùng này đã có hồ sơ hướng dẫn viên'
-      });
-    }
+      if (targetUserId) {
+        const kiemTraND = await client.query(
+          'SELECT id, vai_tro FROM nguoi_dung WHERE id = $1',
+          [targetUserId]
+        );
+        if (kiemTraND.rows.length === 0) {
+          const err = new Error('Không tìm thấy người dùng với ID đã cung cấp');
+          err.status = 404;
+          throw err;
+        }
+      } else {
+        const emailClean = String(email).trim().toLowerCase();
+        const ndRes = await client.query(
+          'SELECT id, vai_tro FROM nguoi_dung WHERE LOWER(email) = $1',
+          [emailClean]
+        );
+        if (ndRes.rows.length > 0) {
+          targetUserId = ndRes.rows[0].id;
+        } else {
+          const matKhauTam = String(mat_khau || '123456').trim() || '123456';
+          const hash = await bcrypt.hash(matKhauTam, 10);
+          const taoNd = await client.query(
+            `INSERT INTO nguoi_dung (email, mat_khau_hash, ho_ten, sdt, vai_tro)
+             VALUES ($1, $2, $3, $4, 'DIEU_HANH')
+             RETURNING id`,
+            [emailClean, hash, ho_ten.trim(), sdt ? String(sdt).trim() : null]
+          );
+          targetUserId = taoNd.rows[0].id;
+        }
+      }
 
-    const sql = `
-      INSERT INTO huong_dan_vien (nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt)
-      VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt
-    `;
-    const ketQua = await truyVan(sql, [
-      nguoi_dung_id,
-      ho_ten.trim(),
-      ngon_ngu || 'Tiếng Việt',
-      chung_chi || null,
-      sdt || null
-    ]);
+      const kiemTraHDV = await client.query(
+        'SELECT id FROM huong_dan_vien WHERE nguoi_dung_id = $1',
+        [targetUserId]
+      );
+      if (kiemTraHDV.rows.length > 0) {
+        const err = new Error('Tài khoản này đã có hồ sơ hướng dẫn viên');
+        err.status = 409;
+        throw err;
+      }
+
+      const hdvRes = await client.query(
+        `INSERT INTO huong_dan_vien (nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt)
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING id, nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt`,
+        [
+          targetUserId,
+          ho_ten.trim(),
+          (ngon_ngu && String(ngon_ngu).trim()) || 'Tiếng Việt',
+          (chung_chi && String(chung_chi).trim()) || null,
+          (sdt && String(sdt).trim()) || null
+        ]
+      );
+      return hdvRes.rows[0];
+    });
 
     res.status(201).json({
       thanhCong: true,
       thongBao: 'Thêm hướng dẫn viên mới thành công',
-      duLieu: ketQua.rows[0]
+      duLieu: ketQua
     });
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({
+        thanhCong: false,
+        thongBao: error.message
+      });
+    }
     console.error('Lỗi API POST /danh-muc/hdv:', error);
     res.status(500).json({
       thanhCong: false,
