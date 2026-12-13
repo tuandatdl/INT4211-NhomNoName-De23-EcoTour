@@ -333,18 +333,42 @@ router.get('/hdv/:id', async (req, res) => {
 /**
  * Thêm hướng dẫn viên mới
  * POST /danh-muc/hdv
- * Quyền: QUAN_TRI, DIEU_HANH
+ * Quyền: QUAN_TRI
  * Hỗ trợ 2 cách: truyền nguoi_dung_id có sẵn HOẶC truyền email (+ mat_khau tùy chọn) để tạo tài khoản DIEU_HANH + hồ sơ HDV.
  */
-router.post('/hdv', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+router.post('/hdv', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
   try {
     const { nguoi_dung_id, email, mat_khau, ho_ten, ngon_ngu, chung_chi, sdt } = req.body;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const sdtRegex = /^(0|\+84)[0-9]{9}$/;
+    const sdtClean = sdt !== undefined && sdt !== null ? String(sdt).trim().replace(/[\s.-]/g, '') : '';
 
-    if (!ho_ten || (!nguoi_dung_id && !email)) {
+    if (!ho_ten || String(ho_ten).trim().length < 2 || (!nguoi_dung_id && !email)) {
       return res.status(400).json({
         thanhCong: false,
-        thongBao: 'Vui lòng cung cấp họ tên kèm email hoặc ID người dùng'
+        thongBao: 'Vui lòng cung cấp họ tên (tối thiểu 2 ký tự) kèm email hoặc ID người dùng'
       });
+    }
+    if (!nguoi_dung_id && !emailRegex.test(String(email).trim().toLowerCase())) {
+      return res.status(400).json({
+        thanhCong: false,
+        thongBao: 'Địa chỉ email hướng dẫn viên không hợp lệ'
+      });
+    }
+    if (sdtClean.length > 0 && !sdtRegex.test(sdtClean)) {
+      return res.status(400).json({
+        thanhCong: false,
+        thongBao: 'Số điện thoại HDV không hợp lệ (VD: 0901234567 hoặc +84901234567)'
+      });
+    }
+    if (mat_khau !== undefined && mat_khau !== null && String(mat_khau).length > 0) {
+      const pw = String(mat_khau);
+      if (pw.length < 6 || /\s/.test(pw)) {
+        return res.status(400).json({
+          thanhCong: false,
+          thongBao: 'Mật khẩu tài khoản HDV phải từ 6 ký tự trở lên và không chứa khoảng trắng'
+        });
+      }
     }
 
     const ketQua = await trongGiaoDich(async (client) => {
@@ -375,7 +399,7 @@ router.post('/hdv', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) 
             `INSERT INTO nguoi_dung (email, mat_khau_hash, ho_ten, sdt, vai_tro)
              VALUES ($1, $2, $3, $4, 'DIEU_HANH')
              RETURNING id`,
-            [emailClean, hash, ho_ten.trim(), sdt ? String(sdt).trim() : null]
+            [emailClean, hash, ho_ten.trim(), sdtClean.length > 0 ? sdtClean : null]
           );
           targetUserId = taoNd.rows[0].id;
         }
@@ -400,7 +424,7 @@ router.post('/hdv', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) 
           ho_ten.trim(),
           (ngon_ngu && String(ngon_ngu).trim()) || 'Tiếng Việt',
           (chung_chi && String(chung_chi).trim()) || null,
-          (sdt && String(sdt).trim()) || null
+          (sdtClean.length > 0 ? sdtClean : null)
         ]
       );
       return hdvRes.rows[0];
@@ -430,12 +454,21 @@ router.post('/hdv', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) 
 /**
  * Cập nhật thông tin hướng dẫn viên
  * PUT /danh-muc/hdv/:id
- * Quyền: QUAN_TRI, DIEU_HANH
+ * Quyền: QUAN_TRI
  */
-router.put('/hdv/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+router.put('/hdv/:id', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { ho_ten, ngon_ngu, chung_chi, sdt } = req.body;
+    const sdtRegex = /^(0|\+84)[0-9]{9}$/;
+    const sdtClean = sdt !== undefined && sdt !== null ? String(sdt).trim().replace(/[\s.-]/g, '') : '';
+
+    if (sdtClean.length > 0 && !sdtRegex.test(sdtClean)) {
+      return res.status(400).json({
+        thanhCong: false,
+        thongBao: 'Số điện thoại HDV không hợp lệ (VD: 0901234567 hoặc +84901234567)'
+      });
+    }
 
     const kiemTra = await truyVan('SELECT id FROM huong_dan_vien WHERE id = $1', [id]);
     if (kiemTra.rows.length === 0) {
@@ -455,10 +488,10 @@ router.put('/hdv/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, re
       RETURNING id, nguoi_dung_id, ho_ten, ngon_ngu, chung_chi, sdt
     `;
     const ketQua = await truyVan(sql, [
-      ho_ten || null,
-      ngon_ngu || null,
-      chung_chi || null,
-      sdt || null,
+      ho_ten ? String(ho_ten).trim() : null,
+      ngon_ngu ? String(ngon_ngu).trim() : null,
+      chung_chi ? String(chung_chi).trim() : null,
+      sdtClean.length > 0 ? sdtClean : null,
       id
     ]);
 
@@ -480,10 +513,10 @@ router.put('/hdv/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, re
 /**
  * Xóa hướng dẫn viên
  * DELETE /danh-muc/hdv/:id
- * Quyền: QUAN_TRI, DIEU_HANH
+ * Quyền: QUAN_TRI
  * Lưu ý: Không xóa được nếu đang phụ trách suất khởi hành MO_BAN
  */
-router.delete('/hdv/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+router.delete('/hdv/:id', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
 

@@ -133,9 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                     validator: (v) {
                       final text = (v ?? '').trim();
-                      if (text.isEmpty ||
-                          !text.contains('@') ||
-                          !text.contains('.')) {
+                      if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
                         return 'Vui lòng nhập địa chỉ email hợp lệ';
                       }
                       return null;
@@ -148,12 +146,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
                       labelText: 'Số điện thoại',
+                      hintText: 'Ví dụ: 0901234567',
                       prefixIcon: Icon(Icons.phone_outlined),
                     ),
                     validator: (v) {
-                      final text = (v ?? '').trim();
-                      if (text.isNotEmpty && text.length < 9) {
-                        return 'Số điện thoại không hợp lệ';
+                      final text = (v ?? '').trim().replaceAll(RegExp(r'[\s.-]'), '');
+                      if (text.isNotEmpty &&
+                          !RegExp(r'^(0|\+84)[0-9]{9}$').hasMatch(text)) {
+                        return 'SĐT phải gồm 10 số bắt đầu bằng 0 hoặc +84';
                       }
                       return null;
                     },
@@ -174,9 +174,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             setState(() => _anMatKhau = !_anMatKhau),
                       ),
                     ),
-                    validator: (v) => (v == null || v.length < 6)
-                        ? 'Mật khẩu phải có ít nhất 6 ký tự'
-                        : null,
+                    validator: (v) {
+                      if (v == null || v.length < 6) {
+                        return 'Mật khẩu phải có ít nhất 6 ký tự';
+                      }
+                      if (RegExp(r'\s').hasMatch(v)) {
+                        return 'Mật khẩu không được chứa khoảng trắng';
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 14),
                   TextFormField(

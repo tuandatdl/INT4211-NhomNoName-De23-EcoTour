@@ -120,6 +120,9 @@ class _DoiMatKhauScreenState extends State<DoiMatKhauScreen> {
                           if (v == null || v.length < 6) {
                             return 'Mật khẩu mới phải có ít nhất 6 ký tự';
                           }
+                          if (RegExp(r'\s').hasMatch(v)) {
+                            return 'Mật khẩu mới không được chứa khoảng trắng';
+                          }
                           if (v == _cuCtrl.text) {
                             return 'Mật khẩu mới phải khác mật khẩu hiện tại';
                           }

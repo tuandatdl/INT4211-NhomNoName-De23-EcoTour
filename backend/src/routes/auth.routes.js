@@ -7,6 +7,19 @@ const { xacThuc } = require('../middleware/auth');
 const router = express.Router();
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SDT_VN_REGEX = /^(0|\+84)[0-9]{9}$/;
+
+function chuanHoaSdt(raw) {
+  if (raw === undefined || raw === null) return '';
+  return String(raw).trim().replace(/[\s.-]/g, '');
+}
+
+function kiemTraMatKhauHopLe(pw) {
+  const s = String(pw ?? '');
+  if (s.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
+  if (/\s/.test(s)) return 'Mật khẩu không được chứa khoảng trắng';
+  return null;
+}
 
 async function kiemTraMatKhau(matKhau, matKhauHash) {
   if (!matKhau || !matKhauHash) return false;
@@ -23,20 +36,34 @@ async function kiemTraMatKhau(matKhau, matKhauHash) {
 // POST /auth/dang-ky
 router.post('/dang-ky', async (req, res) => {
   const { email, matKhau, hoTen, sdt } = req.body;
-  if (!email || !matKhau || !hoTen) {
+  const emailClean = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  const hoTenClean = typeof hoTen === 'string' ? hoTen.trim() : '';
+  const sdtClean = chuanHoaSdt(sdt);
+
+  if (!emailClean || !matKhau || !hoTenClean) {
     return res.status(400).json({ loi: 'Thiếu email, mật khẩu hoặc họ tên' });
   }
-  if (String(matKhau).length < 6) {
-    return res.status(400).json({ loi: 'Mật khẩu phải có ít nhất 6 ký tự' });
+  if (hoTenClean.length < 2) {
+    return res.status(400).json({ loi: 'Họ và tên phải có ít nhất 2 ký tự' });
+  }
+  if (!EMAIL_REGEX.test(emailClean)) {
+    return res.status(400).json({ loi: 'Địa chỉ email không hợp lệ' });
+  }
+  if (sdtClean.length > 0 && !SDT_VN_REGEX.test(sdtClean)) {
+    return res.status(400).json({ loi: 'Số điện thoại không hợp lệ (VD: 0901234567 hoặc +84901234567)' });
+  }
+  const loiMatKhau = kiemTraMatKhauHopLe(matKhau);
+  if (loiMatKhau) {
+    return res.status(400).json({ loi: loiMatKhau });
   }
 
   try {
-    const hash = await bcrypt.hash(matKhau, 10);
+    const hash = await bcrypt.hash(String(matKhau), 10);
     const r = await truyVan(
       `INSERT INTO nguoi_dung (email, mat_khau_hash, ho_ten, sdt, vai_tro)
        VALUES ($1, $2, $3, $4, 'KHACH')
        RETURNING id, email, ho_ten, sdt, vai_tro, tao_luc`,
-      [email.trim().toLowerCase(), hash, hoTen.trim(), sdt || null]
+      [emailClean, hash, hoTenClean, sdtClean.length > 0 ? sdtClean : null]
     );
     return res.status(201).json(r.rows[0]);
   } catch (e) {
@@ -116,7 +143,7 @@ async function capNhatThongTinCaNhan(req, res) {
 
   const hoTen = typeof hoTenRaw === 'string' ? hoTenRaw.trim() : '';
   const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase() : '';
-  const sdt = typeof sdtRaw === 'string' ? sdtRaw.trim() : '';
+  const sdt = chuanHoaSdt(sdtRaw);
 
   if (hoTen.length < 2) {
     return res.status(400).json({ loi: 'Họ và tên phải có ít nhất 2 ký tự' });
@@ -124,8 +151,8 @@ async function capNhatThongTinCaNhan(req, res) {
   if (!EMAIL_REGEX.test(email)) {
     return res.status(400).json({ loi: 'Địa chỉ email không hợp lệ' });
   }
-  if (sdt.length > 0 && !/^[0-9+\-\s]{9,20}$/.test(sdt)) {
-    return res.status(400).json({ loi: 'Số điện thoại phải gồm 9–20 chữ số' });
+  if (sdt.length > 0 && !SDT_VN_REGEX.test(sdt)) {
+    return res.status(400).json({ loi: 'Số điện thoại không hợp lệ (VD: 0901234567 hoặc +84901234567)' });
   }
 
   try {
@@ -174,8 +201,9 @@ async function xuLyDoiMatKhau(req, res) {
   if (!matKhauCu || !matKhauMoi) {
     return res.status(400).json({ loi: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới' });
   }
-  if (String(matKhauMoi).length < 6) {
-    return res.status(400).json({ loi: 'Mật khẩu mới phải có ít nhất 6 ký tự' });
+  const loiMatKhauMoi = kiemTraMatKhauHopLe(matKhauMoi);
+  if (loiMatKhauMoi) {
+    return res.status(400).json({ loi: loiMatKhauMoi.replace('Mật khẩu', 'Mật khẩu mới') });
   }
   if (String(matKhauCu) === String(matKhauMoi)) {
     return res.status(400).json({ loi: 'Mật khẩu mới phải khác mật khẩu hiện tại' });

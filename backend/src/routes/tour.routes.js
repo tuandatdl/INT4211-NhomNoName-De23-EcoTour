@@ -136,9 +136,9 @@ router.get('/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) =
 /**
  * Thêm tour mới
  * POST /quan-ly/tour
- * Quyền: QUAN_TRI, DIEU_HANH
+ * Quyền: QUAN_TRI
  */
-router.post('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+router.post('/', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
   try {
     const { ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url } = req.body;
 
@@ -200,9 +200,9 @@ router.post('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => 
 /**
  * Cập nhật thông tin tour
  * PUT /quan-ly/tour/:id
- * Quyền: QUAN_TRI, DIEU_HANH
+ * Quyền: QUAN_TRI
  */
-router.put('/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+router.put('/:id', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
   try {
     const tourId = parseInt(req.params.id, 10);
     const { ten, mo_ta, so_ngay, gia_nguoi_lon, gia_tre_em, anh_url, trang_thai } = req.body;

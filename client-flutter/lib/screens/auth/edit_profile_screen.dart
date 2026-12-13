@@ -144,9 +144,7 @@ class _ThongTinCaNhanScreenState extends State<ThongTinCaNhanScreen> {
                         ),
                         validator: (v) {
                           final text = (v ?? '').trim();
-                          if (text.isEmpty ||
-                              !text.contains('@') ||
-                              !text.contains('.')) {
+                          if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(text)) {
                             return 'Vui lòng nhập địa chỉ email hợp lệ';
                           }
                           return null;
@@ -165,10 +163,10 @@ class _ThongTinCaNhanScreenState extends State<ThongTinCaNhanScreen> {
                           prefixIcon: Icon(Icons.phone_outlined),
                         ),
                         validator: (v) {
-                          final text = (v ?? '').trim();
+                          final text = (v ?? '').trim().replaceAll(RegExp(r'[\s.-]'), '');
                           if (text.isNotEmpty &&
-                              !RegExp(r'^[0-9+\-\s]{9,20}$').hasMatch(text)) {
-                            return 'Số điện thoại phải từ 9–20 ký tự số';
+                              !RegExp(r'^(0|\+84)[0-9]{9}$').hasMatch(text)) {
+                            return 'SĐT phải gồm 10 số bắt đầu bằng 0 hoặc +84';
                           }
                           return null;
                         },

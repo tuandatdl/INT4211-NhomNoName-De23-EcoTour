@@ -58,7 +58,8 @@ public class DatChoListActivity extends AppCompatActivity {
         chipGroupDatChoFilter = findViewById(R.id.chipGroupDatChoFilter);
 
         rvDatCho.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new DatChoAdapter(danhSach, this::hienHopThoaiXacNhanHuy);
+        boolean laQuanTri = "QUAN_TRI".equals(TokenStore.layVaiTro(this));
+        adapter = new DatChoAdapter(danhSach, laQuanTri, this::hienHopThoaiXacNhanHuy);
         rvDatCho.setAdapter(adapter);
 
         findViewById(R.id.btnBackDatCho).setOnClickListener(v -> finish());

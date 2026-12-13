@@ -197,12 +197,22 @@ public class HdvListActivity extends AppCompatActivity implements HdvAdapter.OnH
             String chungChi = edtChungChi.getText() != null ? edtChungChi.getText().toString().trim() : "";
             String sdt = edtSdt.getText() != null ? edtSdt.getText().toString().trim() : "";
 
-            if (hoTen.isEmpty()) {
-                edtHoTen.setError("Vui lòng nhập họ tên HDV");
+            String sdtClean = sdt.replaceAll("[\\s.-]", "");
+
+            if (hoTen.length() < 2) {
+                edtHoTen.setError("Họ tên HDV phải có ít nhất 2 ký tự");
                 return;
             }
-            if (suaHdv == null && (email.isEmpty() || !email.contains("@"))) {
-                edtEmail.setError("Vui lòng nhập email hợp lệ");
+            if (suaHdv == null && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                edtEmail.setError("Vui lòng nhập địa chỉ email hợp lệ");
+                return;
+            }
+            if (suaHdv == null && !matKhau.isEmpty() && (matKhau.length() < 6 || matKhau.matches(".*\\s.*"))) {
+                edtMatKhau.setError("Mật khẩu phải từ 6 ký tự và không chứa khoảng trắng");
+                return;
+            }
+            if (!sdtClean.isEmpty() && !sdtClean.matches("^(0|\\+84)[0-9]{9}$")) {
+                edtSdt.setError("SĐT không hợp lệ (VD: 0901234567 hoặc +84901234567)");
                 return;
             }
 
@@ -210,7 +220,7 @@ public class HdvListActivity extends AppCompatActivity implements HdvAdapter.OnH
             body.put("ho_ten", hoTen);
             body.put("ngon_ngu", ngonNgu.isEmpty() ? "Tiếng Việt" : ngonNgu);
             body.put("chung_chi", chungChi.isEmpty() ? null : chungChi);
-            body.put("sdt", sdt.isEmpty() ? null : sdt);
+            body.put("sdt", sdtClean.isEmpty() ? null : sdtClean);
             if (suaHdv == null) {
                 body.put("email", email);
                 body.put("mat_khau", matKhau.isEmpty() ? "123456" : matKhau);

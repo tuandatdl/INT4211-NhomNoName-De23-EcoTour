@@ -22,10 +22,12 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
 
     private final List<DatChoItem> danhSach;
     private final OnHuyClickListener listener;
+    private final boolean choPhepQuanTriHuy;
     private final DecimalFormat formatter = new DecimalFormat("#,###");
 
-    public DatChoAdapter(List<DatChoItem> danhSach, OnHuyClickListener listener) {
+    public DatChoAdapter(List<DatChoItem> danhSach, boolean choPhepQuanTriHuy, OnHuyClickListener listener) {
         this.danhSach = danhSach;
+        this.choPhepQuanTriHuy = choPhepQuanTriHuy;
         this.listener = listener;
     }
 
@@ -82,7 +84,8 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
             holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
         }
 
-        boolean choPhepHuy = ("DA_XAC_NHAN".equals(item.trangThai) || "DA_DAT".equals(item.trangThai))
+        boolean choPhepHuy = choPhepQuanTriHuy
+                && ("DA_XAC_NHAN".equals(item.trangThai) || "DA_DAT".equals(item.trangThai))
                 && !suatDaKetThuc;
         if (choPhepHuy) {
             holder.btnHuyDon.setVisibility(View.VISIBLE);
