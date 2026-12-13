@@ -491,27 +491,35 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _mauTrangThai(d.trangThai)
-                                  .withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: _mauTrangThai(d.trangThai),
-                              ),
-                            ),
-                            child: Text(
-                              _nhanTrangThai(d.trangThai),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _mauTrangThai(d.trangThai),
-                              ),
-                            ),
+                          Builder(
+                            builder: (_) {
+                              final trangThaiHienThi =
+                                  (!d.daHuy && !d.daCheckIn && d.daHoanTat)
+                                  ? 'HOAN_TAT'
+                                  : d.trangThai;
+                              return Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _mauTrangThai(trangThaiHienThi)
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: _mauTrangThai(trangThaiHienThi),
+                                  ),
+                                ),
+                                child: Text(
+                                  _nhanTrangThai(trangThaiHienThi),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: _mauTrangThai(trangThaiHienThi),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),

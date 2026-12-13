@@ -211,7 +211,8 @@ class DatChoItemModel {
   // Backend dùng 'DA_DAT' (dữ liệu seed) và 'DA_XAC_NHAN' (đơn tạo qua POST /dat-cho)
   bool get dangHieuLuc => trangThai == 'DA_DAT' || trangThai == 'DA_XAC_NHAN';
 
-  bool get coTheHuy => dangHieuLuc;
+  bool get coTheHuy =>
+      dangHieuLuc && trangThaiSuat != 'KHOI_HANH' && !daHoanTat;
 
   bool get daHuy => trangThai == 'DA_HUY';
 
