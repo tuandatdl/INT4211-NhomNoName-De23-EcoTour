@@ -221,6 +221,7 @@ public class DanhMucListActivity extends AppCompatActivity {
             String ten = edtTen.getText() != null ? edtTen.getText().toString().trim() : "";
             if (ten.isEmpty()) {
                 edtTen.setError("Vui lòng nhập tên điểm đến");
+                edtTen.requestFocus();
                 return;
             }
             Map<String, Object> body = new HashMap<>();
@@ -239,6 +240,7 @@ public class DanhMucListActivity extends AppCompatActivity {
                     body.put("vi_do", viDo);
                 } catch (NumberFormatException e) {
                     edtViDo.setError("Vĩ độ phải là số từ -90 đến 90");
+                    edtViDo.requestFocus();
                     return;
                 }
             }
@@ -249,6 +251,7 @@ public class DanhMucListActivity extends AppCompatActivity {
                     body.put("kinh_do", kinhDo);
                 } catch (NumberFormatException e) {
                     edtKinhDo.setError("Kinh độ phải là số từ -180 đến 180");
+                    edtKinhDo.requestFocus();
                     return;
                 }
             }
@@ -285,6 +288,7 @@ public class DanhMucListActivity extends AppCompatActivity {
             String donVi = edtDonVi.getText() != null ? edtDonVi.getText().toString().trim() : "người";
             if (ten.isEmpty()) {
                 edtTen.setError("Vui lòng nhập tên dịch vụ");
+                edtTen.requestFocus();
                 return;
             }
             double gia;
@@ -293,6 +297,7 @@ public class DanhMucListActivity extends AppCompatActivity {
                 if (gia < 0) throw new NumberFormatException();
             } catch (NumberFormatException e) {
                 edtGia.setError("Giá dịch vụ không hợp lệ");
+                edtGia.requestFocus();
                 return;
             }
 

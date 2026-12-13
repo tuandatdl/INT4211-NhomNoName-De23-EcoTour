@@ -201,18 +201,22 @@ public class HdvListActivity extends AppCompatActivity implements HdvAdapter.OnH
 
             if (hoTen.length() < 2) {
                 edtHoTen.setError("Họ tên HDV phải có ít nhất 2 ký tự");
+                edtHoTen.requestFocus();
                 return;
             }
             if (suaHdv == null && !email.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
                 edtEmail.setError("Vui lòng nhập địa chỉ email hợp lệ");
+                edtEmail.requestFocus();
                 return;
             }
             if (suaHdv == null && !matKhau.isEmpty() && (matKhau.length() < 6 || matKhau.matches(".*\\s.*"))) {
                 edtMatKhau.setError("Mật khẩu phải từ 6 ký tự và không chứa khoảng trắng");
+                edtMatKhau.requestFocus();
                 return;
             }
             if (!sdtClean.isEmpty() && !sdtClean.matches("^(0|\\+84)[0-9]{9}$")) {
                 edtSdt.setError("SĐT không hợp lệ (VD: 0901234567 hoặc +84901234567)");
+                edtSdt.requestFocus();
                 return;
             }
 

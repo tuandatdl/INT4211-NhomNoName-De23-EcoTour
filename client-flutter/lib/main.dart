@@ -8,6 +8,7 @@ import 'screens/ticket/my_bookings_screen.dart';
 import 'screens/tour/tour_list_screen.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const EcoTourClientApp());
 }
 

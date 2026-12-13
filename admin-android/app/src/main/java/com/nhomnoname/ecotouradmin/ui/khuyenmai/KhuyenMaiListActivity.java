@@ -248,10 +248,12 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
 
             if (ma.length() < 3) {
                 edtMa.setError("Mã phải từ 3 ký tự trở lên");
+                edtMa.requestFocus();
                 return;
             }
             if (tieuDe.isEmpty()) {
                 edtTieuDe.setError("Vui lòng nhập tiêu đề");
+                edtTieuDe.requestFocus();
                 return;
             }
             double giaTri;
@@ -259,11 +261,13 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 giaTri = Double.parseDouble(giaTriStr);
             } catch (NumberFormatException e) {
                 edtGiaTri.setError("Giá trị giảm không hợp lệ");
+                edtGiaTri.requestFocus();
                 return;
             }
             boolean laPhanTram = spnLoaiGiam.getSelectedItemPosition() == 1;
             if (giaTri <= 0 || (laPhanTram && giaTri > 100)) {
                 edtGiaTri.setError(laPhanTram ? "Phần trăm từ 1 đến 100" : "Số tiền giảm phải > 0");
+                edtGiaTri.requestFocus();
                 return;
             }
 
@@ -274,6 +278,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                     if (giamToiDaVal <= 0) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
                     edtGiamToiDa.setError("Mức giảm tối đa phải là số > 0");
+                    edtGiamToiDa.requestFocus();
                     return;
                 }
             }
@@ -284,6 +289,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                     if (donToiThieuVal < 0) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
                     edtDonToiThieu.setError("Đơn tối thiểu không được âm");
+                    edtDonToiThieu.requestFocus();
                     return;
                 }
             }
@@ -294,6 +300,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                     if (soKhachMinVal < 1) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
                     edtKhachToiThieu.setError("Số khách tối thiểu phải >= 1");
+                    edtKhachToiThieu.requestFocus();
                     return;
                 }
             }
@@ -304,6 +311,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                     if (gioiHanVal < 1) throw new NumberFormatException();
                 } catch (NumberFormatException e) {
                     edtGioiHanLuot.setError("Giới hạn lượt phải >= 1");
+                    edtGioiHanLuot.requestFocus();
                     return;
                 }
             }

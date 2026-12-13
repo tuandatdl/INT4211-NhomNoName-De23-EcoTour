@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../model/tour_model.dart';
 import '../../services/api_service.dart';
@@ -32,11 +33,38 @@ class _TourListScreenState extends State<TourListScreen> {
   bool _moBoLocNangCao = false;
   bool _daDangNhap = false;
 
+  static const String _prefSapXepKey = 'ecotour_sap_xep_tour';
+
   @override
   void initState() {
     super.initState();
     _tuongLaiTour = _taiTuMayChu();
     _kiemTraDangNhap();
+    _khoiPhucTuyChonSapXep();
+  }
+
+  Future<void> _khoiPhucTuyChonSapXep() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_prefSapXepKey);
+      const hopLe = {'MAC_DINH', 'GIA_TANG', 'GIA_GIAM', 'SAO_CAO'};
+      if (saved != null && hopLe.contains(saved) && saved != _sapXepChon) {
+        if (!mounted) return;
+        _sapXepChon = saved;
+        if (_tatCaTourCache != null) {
+          _apDungBoLoc();
+        } else {
+          setState(() {});
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _luuTuyChonSapXep(String giaTri) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefSapXepKey, giaTri);
+    } catch (_) {}
   }
 
   Future<void> _kiemTraDangNhap() async {
@@ -172,6 +200,7 @@ class _TourListScreenState extends State<TourListScreen> {
     _soNgayChon = null;
     _mucGiaChon = 'TAT_CA';
     _sapXepChon = 'MAC_DINH';
+    _luuTuyChonSapXep('MAC_DINH');
     _apDungBoLoc();
   }
 
@@ -499,6 +528,7 @@ class _TourListScreenState extends State<TourListScreen> {
                             onChanged: (v) {
                               if (v != null) {
                                 _sapXepChon = v;
+                                _luuTuyChonSapXep(v);
                                 _apDungBoLoc();
                               }
                             },

@@ -14,7 +14,7 @@
 | 2 | Đăng nhập Supabase Dashboard kiểm tra project chưa bị Pause (ngủ sau 7 ngày không hoạt động) | Nguyễn Nhật Duy | [ ] |
 | 3 | Xác nhận CSDL có đầy đủ **13 bảng**, **15 tour**, dữ liệu mẫu tiếng Việt có dấu đầy đủ (200+ bản ghi) | Nguyễn Nhật Duy | [ ] |
 | 4 | Chuẩn bị **2 thiết bị**: Máy 1 cài `EcoTour-Admin-NhomNoName.apk` (Android Java), Máy 2 cài `EcoTour-Client-NhomNoName.apk` (Flutter) | Cả nhóm | [ ] |
-| 5 | Xác nhận cả 2 app đều là bản **Release đã ký** (`versionCode = 2`), icon riêng, không chạy từ chế độ Debug | Đỗ Lê Tuấn Đạt | [ ] |
+| 5 | Xác nhận cả 2 app đều là bản **Release đã ký** (`versionCode = 3`, `v1.2`), icon riêng, không chạy từ chế độ Debug | Đỗ Lê Tuấn Đạt | [ ] |
 | 6 | Ghi sẵn tài khoản demo chuẩn để nhập nhanh:<br>• Admin: `admin@ecotour.vn` / `123456`<br>• Điều hành: `hdv@ecotour.vn` / `123456`<br>• Khách: `khach2@gmail.com` / `123456` | Bùi Quang Duy | [ ] |
 | 7 | Chuẩn bị mạng **4G phát từ điện thoại** dự phòng, đã test gọi API thành công trước giờ vào phòng | Phan Thị Anh Thư | [ ] |
 | 8 | Mở sẵn 3 tab trình duyệt: Slide trình bày, Repo GitHub (`Insights → Contributors`), Supabase Table Editor (`nguoi_dung`, `dat_cho`) | Đỗ Lê Tuấn Đạt | [ ] |
@@ -50,7 +50,7 @@
 
 | Câu hỏi của hội đồng | Mở tệp / màn hình nào để chứng minh ngay |
 | :--- | :--- |
-| **Mật khẩu lưu thế nào?** | Mở bảng `nguoi_dung` trên **Supabase Table Editor** → cho thấy cột `mat_khau_hash` chứa chuỗi băm `$2b$10$...` (bcrypt), không lưu mật khẩu thường; đối chiếu `backend/src/routes/auth.routes.js`. |
+| **Mật khẩu & JWT Token lưu thế nào?** | Mật khẩu băm bằng **bcrypt** ở backend (mở bảng `nguoi_dung` trên Supabase). JWT Token trên cả 2 app đều được mã hóa **AES-256-GCM bằng AndroidKeyStore** (không lưu bản rõ trong `SharedPreferences`): mở `admin-android/.../TokenStore.java` và `client-flutter/.../MainActivity.kt` + `secure_token_storage.dart`. |
 | **Gõ dấu nháy đơn `'` vào ô tìm kiếm thì sao?** | Gõ trực tiếp `'` vào ô tìm kiếm Tour (app không lỗi, trả kết quả bình thường) và mở `backend/src/routes/tour.routes.js` chỉ truy vấn tham số hóa `$1, $2` (tuyệt đối không nối chuỗi SQL). |
 | **Ai được gọi API xóa / quản trị?** | Mở `backend/src/middleware/auth.js` (`xacThuc`, `choPhep('QUAN_TRI')`) và `backend/src/routes/tour.routes.js` — chứng minh phân quyền chặn cứng ở **Backend** (`403 Forbidden`), không chỉ ẩn nút trên UI. |
 | **Làm sao chống bán vượt số chỗ khi nhiều người đặt cùng lúc?** | Mở `backend/src/routes/datCho.routes.js` chỉ khối `BEGIN` → `SELECT ... FROM suat_khoi_hanh WHERE id = $1 FOR UPDATE OF s` → kiểm tra `so_cho_con_lai` → `COMMIT` / `ROLLBACK` (`409 Conflict`). |

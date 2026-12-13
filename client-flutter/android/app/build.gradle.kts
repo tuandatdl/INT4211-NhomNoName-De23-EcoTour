@@ -26,7 +26,7 @@ android {
 
     defaultConfig {
         applicationId = "com.nhomnoname.ecotour_client"
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(24, flutter.minSdkVersion)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

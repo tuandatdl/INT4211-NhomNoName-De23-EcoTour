@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/tour_model.dart';
 import '../models/booking_model.dart';
+import 'secure_token_storage.dart';
 
 /// Lỗi riêng của tầng mạng (mất mạng, quá hạn chờ, lỗi kết nối HTTP).
 /// Ném thông điệp tiếng Việt thân thiện thay vì để SocketException lọt ra giao diện.
@@ -50,8 +51,7 @@ class ApiService {
   static const Duration _timeout = Duration(seconds: 90);
 
   static Future<Map<String, String>> _headers() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token') ?? '';
+    final token = await SecureTokenStorage.docToken();
     return {
       'Content-Type': 'application/json',
       if (token.isNotEmpty) 'Authorization': 'Bearer $token',
@@ -166,9 +166,8 @@ class ApiService {
     );
 
     final data = _xuLyPhanHoi(res);
-    final prefs = await SharedPreferences.getInstance();
     final token = (data is Map ? data['token']?.toString() : null) ?? '';
-    await prefs.setString('token', token);
+    await SecureTokenStorage.luuToken(token);
 
     if (data is Map && data['nguoiDung'] is Map) {
       await _luuThongTinNguoiDung(
@@ -235,8 +234,8 @@ class ApiService {
   }
 
   static Future<bool> daDangNhap() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getString('token') ?? '').isNotEmpty;
+    final token = await SecureTokenStorage.docToken();
+    return token.isNotEmpty;
   }
 
   static Future<String> layTenNguoiDung() async {
@@ -341,8 +340,8 @@ class ApiService {
   }
 
   static Future<void> dangXuat() async {
+    await SecureTokenStorage.xoaToken();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('token');
     await prefs.remove('ho_ten');
     await prefs.remove('email');
     await prefs.remove('sdt');
