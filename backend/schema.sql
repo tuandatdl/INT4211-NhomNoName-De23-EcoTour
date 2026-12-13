@@ -10,6 +10,7 @@ DROP TABLE IF EXISTS dat_dich_vu CASCADE;
 DROP TABLE IF EXISTS dich_vu_kem CASCADE;
 DROP TABLE IF EXISTS hanh_khach CASCADE;
 DROP TABLE IF EXISTS dat_cho CASCADE;
+DROP TABLE IF EXISTS khuyen_mai CASCADE;
 DROP TABLE IF EXISTS chinh_sach_huy CASCADE;
 DROP TABLE IF EXISTS suat_khoi_hanh CASCADE;
 DROP TABLE IF EXISTS huong_dan_vien CASCADE;
@@ -98,9 +99,11 @@ CREATE TABLE dat_cho (
     so_nguoi_lon INT NOT NULL DEFAULT 1 CHECK (so_nguoi_lon >= 0),
     so_tre_em INT NOT NULL DEFAULT 0 CHECK (so_tre_em >= 0),
     tong_tien NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (tong_tien >= 0),
+    ma_khuyen_mai VARCHAR(50),
+    tien_giam NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (tien_giam >= 0),
     tien_hoan NUMERIC(12, 2) DEFAULT 0 CHECK (tien_hoan >= 0),
     ma_ve VARCHAR(50) NOT NULL UNIQUE,
-    trang_thai VARCHAR(50) NOT NULL DEFAULT 'DA_DAT', -- 'DA_DAT', 'DA_CHECKIN', 'DA_HUY'
+    trang_thai VARCHAR(50) NOT NULL DEFAULT 'DA_DAT', -- 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'HOAN_TAT', 'DA_HUY'
     dat_luc TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT check_tong_khach CHECK (so_nguoi_lon + so_tre_em > 0)
 );
@@ -159,6 +162,25 @@ CREATE TABLE danh_gia (
     tao_luc TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+-- BẢNG 14: Mã khuyến mãi ưu đãi đặt tour
+CREATE TABLE khuyen_mai (
+    id SERIAL PRIMARY KEY,
+    ma VARCHAR(50) NOT NULL UNIQUE,
+    tieu_de VARCHAR(255) NOT NULL,
+    mo_ta TEXT,
+    loai_giam VARCHAR(20) NOT NULL CHECK (loai_giam IN ('PHAN_TRAM', 'CO_DINH')),
+    gia_tri NUMERIC(12, 2) NOT NULL CHECK (gia_tri > 0),
+    giam_toi_da NUMERIC(12, 2) CHECK (giam_toi_da IS NULL OR giam_toi_da >= 0),
+    don_toi_thieu NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (don_toi_thieu >= 0),
+    so_khach_toi_thieu INT NOT NULL DEFAULT 1 CHECK (so_khach_toi_thieu >= 1),
+    gioi_han_luot INT CHECK (gioi_han_luot IS NULL OR gioi_han_luot > 0),
+    da_su_dung INT NOT NULL DEFAULT 0 CHECK (da_su_dung >= 0),
+    bat_dau_luc TIMESTAMPTZ,
+    ket_thuc_luc TIMESTAMPTZ,
+    trang_thai VARCHAR(30) NOT NULL DEFAULT 'HOAT_DONG' CHECK (trang_thai IN ('HOAT_DONG', 'TAM_DUNG')),
+    tao_luc TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- =============================================================================
 -- Tạo chỉ mục (Index) hỗ trợ truy vấn tối ưu
 -- =============================================================================
@@ -169,3 +191,4 @@ CREATE INDEX idx_dat_cho_khach ON dat_cho(khach_id);
 CREATE INDEX idx_dat_cho_ma_ve ON dat_cho(ma_ve);
 CREATE INDEX idx_hanh_khach_dat_cho ON hanh_khach(dat_cho_id);
 CREATE INDEX idx_lich_trinh_tour ON lich_trinh(tour_id, ngay_thu, thu_tu);
+CREATE INDEX idx_khuyen_mai_trang_thai ON khuyen_mai(trang_thai);

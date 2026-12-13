@@ -411,3 +411,16 @@ SELECT setval('hanh_khach_id_seq', (SELECT MAX(id) FROM hanh_khach));
 SELECT setval('dat_dich_vu_id_seq', (SELECT MAX(id) FROM dat_dich_vu));
 SELECT setval('diem_danh_tour_id_seq', (SELECT COALESCE(MAX(id), 1) FROM diem_danh_tour));
 SELECT setval('danh_gia_id_seq', (SELECT COALESCE(MAX(id), 1) FROM danh_gia));
+
+-- =============================================================================
+-- Dữ liệu mẫu mã khuyến mãi đặt tour sinh thái
+-- =============================================================================
+INSERT INTO khuyen_mai (
+    ma, tieu_de, mo_ta, loai_giam, gia_tri, giam_toi_da,
+    don_toi_thieu, so_khach_toi_thieu, gioi_han_luot, trang_thai
+) VALUES
+    ('ECOTOUR10', 'Giảm 10% tối đa 150.000đ', 'Ưu đãi dành cho mọi tour sinh thái Cần Giờ - Vũng Tàu', 'PHAN_TRAM', 10, 150000, 0, 1, 200, 'HOAT_DONG'),
+    ('XANH50', 'Giảm ngay 50.000đ', 'Áp dụng cho đơn đặt chỗ từ 400.000đ trở lên', 'CO_DINH', 50000, NULL, 400000, 1, 150, 'HOAT_DONG'),
+    ('NHOM4', 'Ưu đãi nhóm 100.000đ', 'Áp dụng cho đoàn đi từ 4 hành khách trở lên', 'CO_DINH', 100000, NULL, 0, 4, 100, 'HOAT_DONG'),
+    ('LIENTUYEN100', 'Giảm 120.000đ tour Liên tuyến', 'Áp dụng cho đơn đặt từ 1.200.000đ trở lên', 'CO_DINH', 120000, NULL, 1200000, 1, 80, 'HOAT_DONG')
+ON CONFLICT (ma) DO NOTHING;

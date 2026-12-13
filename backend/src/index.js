@@ -10,6 +10,8 @@ const { xuLyDiemDanhTour } = require('./routes/datCho.routes');
 const baoCaoRoutes = require('./routes/baoCao.routes');
 const tourRoutes = require('./routes/tour.routes');
 const danhMucRoutes = require('./routes/danhMuc.routes');
+const khuyenMaiRoutes = require('./routes/khuyenMai.routes');
+const { kiemTraDieuKienDanhGia, damBaoCauTrucKhuyenMai } = require('./utils/nghiepVu');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -37,7 +39,8 @@ app.get('/', (req, res) => {
       '/huong-dan-vien',
       '/danh-muc/diem-den',
       '/danh-muc/hdv',
-      '/danh-muc/dich-vu-kem'
+      '/danh-muc/dich-vu-kem',
+      '/khuyen-mai'
     ],
     thoiGian: new Date().toISOString()
   });
@@ -59,6 +62,7 @@ app.get('/health', (req, res) => {
 app.use('/auth', authRoutes);
 app.use('/dat-cho', datChoRoutes);
 app.use('/bao-cao', baoCaoRoutes);
+app.use('/khuyen-mai', khuyenMaiRoutes);
 
 // Endpoint POST /diem-danh-tour theo đúng bảng đặc tả API đề bài
 app.post('/diem-danh-tour', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), xuLyDiemDanhTour);
@@ -279,17 +283,30 @@ app.get('/tour/:id/suat', async (req, res) => {
 });
 
 // POST /danh-gia - Gửi đánh giá sao cho tour và hướng dẫn viên
+// Chỉ cho phép khi đơn đã check-in (DA_CHECKIN) hoặc chuyến đi đã hoàn tất (HOAN_TAT)
 app.post('/danh-gia', xacThuc, async (req, res) => {
   const { datChoId, soSaoTour, soSaoHdv, diemTour, diemHdv, noiDung, nhanXet, anhUrl } = req.body;
-  const saoTour = soSaoTour ?? diemTour;
-  const saoHdv = soSaoHdv ?? diemHdv ?? saoTour;
+  const saoTour = Number(soSaoTour ?? diemTour);
+  const saoHdv = Number(soSaoHdv ?? diemHdv ?? saoTour);
   const ghiChu = noiDung ?? nhanXet ?? null;
 
-  if (!datChoId || !saoTour || !saoHdv) {
-    return res.status(400).json({ loi: 'Vui lòng cung cấp đầy đủ datChoId, soSaoTour và soSaoHdv' });
+  if (!datChoId || !Number.isInteger(saoTour) || !Number.isInteger(saoHdv) || saoTour < 1 || saoTour > 5 || saoHdv < 1 || saoHdv > 5) {
+    return res.status(400).json({ loi: 'Vui lòng cung cấp đầy đủ datChoId và số sao từ 1 đến 5' });
   }
 
   try {
+    const donRes = await truyVan(
+      `SELECT dc.id, dc.khach_id, dc.trang_thai, s.trang_thai AS trang_thai_suat
+       FROM dat_cho dc
+       JOIN suat_khoi_hanh s ON s.id = dc.suat_id
+       WHERE dc.id = $1`,
+      [datChoId]
+    );
+    const check = kiemTraDieuKienDanhGia(donRes.rows[0], req.nguoiDung.id);
+    if (!check.hopLe) {
+      return res.status(check.status).json({ loi: check.loi });
+    }
+
     const r = await truyVan(
       `INSERT INTO danh_gia (dat_cho_id, so_sao_tour, so_sao_hdv, noi_dung, anh_url, tao_luc)
        VALUES ($1, $2, $3, $4, $5, NOW())
@@ -299,7 +316,7 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
            noi_dung = EXCLUDED.noi_dung,
            anh_url = EXCLUDED.anh_url
        RETURNING *`,
-      [datChoId, Number(saoTour), Number(saoHdv), ghiChu, anhUrl || null]
+      [datChoId, saoTour, saoHdv, ghiChu, anhUrl || null]
     );
     return res.status(201).json(r.rows[0]);
   } catch (e) {
@@ -311,6 +328,10 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
 // 5. KHỞI CHẠY MÁY CHỦ
 // =============================================================================
 if (process.env.NODE_ENV !== 'test') {
+  damBaoCauTrucKhuyenMai()
+    .then(() => console.log('[ECOTOUR-BACKEND] Đã đồng bộ bảng khuyen_mai và cột khuyến mãi trên dat_cho'))
+    .catch((err) => console.error('[ECOTOUR-BACKEND] Lỗi khởi tạo cấu trúc khuyến mãi:', err.message));
+
   app.listen(PORT, () => {
     console.log(`[ECOTOUR-BACKEND] Server đang chạy tại cổng http://localhost:${PORT}`);
     console.log(`[ECOTOUR-BACKEND] Endpoint kiểm tra: http://localhost:${PORT}/health`);
