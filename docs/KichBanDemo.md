@@ -10,15 +10,19 @@
 
 | # | Việc cần kiểm tra | Ai phụ trách | Xong? |
 | :---: | :--- | :--- | :---: |
-| 1 | Đánh thức Backend Render trước giờ bảo vệ **5 phút** (`GET https://ecotour-nhomnoname-api.onrender.com/health` trả `200 OK`) | Đỗ Lê Tuấn Đạt | [ ] |
-| 2 | Đăng nhập Supabase Dashboard kiểm tra project chưa bị Pause (ngủ sau 7 ngày không hoạt động) | Nguyễn Nhật Duy | [ ] |
-| 3 | Xác nhận CSDL có đầy đủ **13 bảng**, **15 tour**, dữ liệu mẫu tiếng Việt có dấu đầy đủ (200+ bản ghi) | Nguyễn Nhật Duy | [ ] |
-| 4 | Chuẩn bị **2 thiết bị**: Máy 1 cài `EcoTour-Admin-NhomNoName.apk` (Android Java), Máy 2 cài `EcoTour-Client-NhomNoName.apk` (Flutter) | Cả nhóm | [ ] |
-| 5 | Xác nhận cả 2 app đều là bản **Release đã ký** (`versionCode = 3`, `v1.2`), icon riêng, không chạy từ chế độ Debug | Đỗ Lê Tuấn Đạt | [ ] |
-| 6 | Ghi sẵn tài khoản demo chuẩn để nhập nhanh:<br>• Admin: `admin@ecotour.vn` / `123456`<br>• Điều hành: `hdv@ecotour.vn` / `123456`<br>• Khách: `khach2@gmail.com` / `123456` | Bùi Quang Duy | [ ] |
+| 1 | Đánh thức Backend Render trước giờ bảo vệ **5 phút** (`GET https://ecotour-nhomnoname-api.onrender.com/health` trả `200 OK`) | Đỗ Lê Tuấn Đạt | [x] |
+| 2 | Đăng nhập Supabase Dashboard kiểm tra project chưa bị Pause (ngủ sau 7 ngày không hoạt động) | Nguyễn Nhật Duy | [x] |
+| 3 | Xác nhận CSDL có đầy đủ **13 bảng**, **17 tour**, **209+ đơn**, dữ liệu mẫu tiếng Việt có dấu đầy đủ | Nguyễn Nhật Duy | [x] |
+| 4 | Chuẩn bị **2 thiết bị**: Máy 1 cài `EcoTour-Admin-NhomNoName.apk` (Android Java), Máy 2 cài `EcoTour-Client-NhomNoName.apk` (Flutter) *(khi chạy trên 2 máy thật kiểm tra gỡ bản debug cũ trước khi cài)* | Cả nhóm | [ ] |
+| 5 | Xác nhận cả 2 app đều là bản **Release đã ký** (`versionCode = 3`, `v1.2`), icon riêng, không chạy từ chế độ Debug | Đỗ Lê Tuấn Đạt | [x] |
+| 6 | Ghi sẵn tài khoản demo chuẩn để nhập nhanh:<br>• Admin: `admin@ecotour.vn` / `123456`<br>• Điều hành: `hdv@ecotour.vn` / `123456`<br>• Khách: `khach2@gmail.com` / `123456` | Bùi Quang Duy | [x] |
 | 7 | Chuẩn bị mạng **4G phát từ điện thoại** dự phòng, đã test gọi API thành công trước giờ vào phòng | Phan Thị Anh Thư | [ ] |
-| 8 | Mở sẵn 3 tab trình duyệt: Slide trình bày, Repo GitHub (`Insights → Contributors`), Supabase Table Editor (`nguoi_dung`, `dat_cho`) | Đỗ Lê Tuấn Đạt | [ ] |
+| 8 | Mở sẵn Slide, GitHub, Supabase & bộ ảnh chụp dự phòng tại `~/Downloads/EcoTour-Demo-DuPhong/` (**19 ảnh** đủ mọi bước demo + Chế độ máy bay) | Đỗ Lê Tuấn Đạt | [x] |
 | 9 | Bật **Do Not Disturb (Không làm phiền)** trên máy chiếu và cả 2 điện thoại demo | Cả nhóm | [ ] |
+
+### Nhật ký chạy thử bấm giờ trên bản Release (`v1.2`, `Pixel_8`)
+- **Lượt 1 (Full E2E + Chụp ảnh dự phòng):** Khởi động Backend Render (`0.11s`–`0.72s`, HTTP `200 OK`) → duyệt 7 màn hình Admin → đặt tour áp `ECOTOUR10` trên Client (`550.000đ → 495.000đ`, sinh QR `VE-CGVT-62EE61F5`) → điểm danh QR bên Admin (`201 OK` lần 1, chặn trùng `409` lần 2) → làm mới vé Client đổi sang *"Đoàn đã điểm danh đủ"* → bật Chế độ máy bay kiểm tra giữ danh sách + `SnackBar` đỏ. Tất cả **19 ảnh dự phòng** lưu tại `~/Downloads/EcoTour-Demo-DuPhong/`.
+- **Lượt 2 (Chạy rà tốc độ thao tác & Logcat):** Backend `/health` (`0.19s`), `/tour` (`0.59s`), Admin cold-start + Tour + Đặt chỗ (**10s**), Client cold-start + Chi tiết + Chọn suất (**10s**), **0 crash/FATAL** trong Logcat. Thời gian thao tác kỹ thuật thực tế ~1–2 phút, dư thời gian thoải mái cho 4 bạn thuyết trình trong khung **12 phút**.
 
 ---
 
