@@ -46,5 +46,4 @@
     public void *(android.view.View);
 }
 
-# Xuat ban do giai ma stack trace release
--printmapping mapping.txt
+# Luu y: AGP tu dong xuat ban do giai ma tai app/build/outputs/mapping/release/mapping.txt

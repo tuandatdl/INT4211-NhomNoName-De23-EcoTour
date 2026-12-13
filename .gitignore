@@ -30,6 +30,7 @@ local.properties
 *.ap_
 *.dex
 *.iml
+mapping.txt
 
 # --- IDE & Hệ điều hành ---
 .idea/
