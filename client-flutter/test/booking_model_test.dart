@@ -167,6 +167,26 @@ void main() {
       'trang_thai_suat': 'MO_BAN',
     });
     expect(donMoiDat.coTheDanhGia, false);
+    expect(donMoiDat.coTheHuy, true);
+
+    final donKhoiHanh = DatChoItemModel.fromJson({
+      'id': 11,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-11',
+      'trang_thai': 'DA_XAC_NHAN',
+      'trang_thai_suat': 'KHOI_HANH',
+    });
+    expect(donKhoiHanh.coTheHuy, false);
+    expect(donKhoiHanh.coTheDanhGia, false);
 
     final donDaCheckIn = DatChoItemModel.fromJson({
       'id': 2,
@@ -203,6 +223,7 @@ void main() {
       'trang_thai_suat': 'HOAN_TAT',
     });
     expect(donSuatHoanTat.coTheDanhGia, true);
+    expect(donSuatHoanTat.coTheHuy, false);
 
     final donDaHuy = DatChoItemModel.fromJson({
       'id': 4,
