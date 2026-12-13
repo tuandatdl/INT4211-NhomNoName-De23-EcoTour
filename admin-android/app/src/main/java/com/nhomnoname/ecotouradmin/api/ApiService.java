@@ -89,4 +89,20 @@ public interface ApiService {
 
     @GET("danh-muc/diem-den")
     Call<Map<String, Object>> layDanhSachDiemDen();
+
+    // Khuyến mãi ưu đãi
+    @GET("khuyen-mai/quan-ly")
+    Call<Map<String, Object>> layDanhSachKhuyenMaiQuanLy(
+            @Query("trang_thai") String trangThai,
+            @Query("tu_khoa") String tuKhoa
+    );
+
+    @POST("khuyen-mai")
+    Call<Map<String, Object>> themKhuyenMai(@Body Map<String, Object> body);
+
+    @PUT("khuyen-mai/{id}")
+    Call<Map<String, Object>> capNhatKhuyenMai(@Path("id") int id, @Body Map<String, Object> body);
+
+    @DELETE("khuyen-mai/{id}")
+    Call<Map<String, Object>> xoaKhuyenMai(@Path("id") int id);
 }

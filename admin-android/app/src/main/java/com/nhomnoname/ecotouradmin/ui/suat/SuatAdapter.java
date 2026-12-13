@@ -17,6 +17,7 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
     public static final String TAG = "NhomNoName_Log";
 
     public interface OnSuatActionListener {
+        void onChangeStatusSuat(SuatKhoiHanh suat);
         void onDeleteSuat(SuatKhoiHanh suat);
     }
 
@@ -57,6 +58,14 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             holder.tvSuatTrangThai.setText("HẾT CHỖ");
             holder.tvSuatTrangThai.setTextColor(Color.parseColor("#B45309"));
             holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#FEF3C7"));
+        } else if ("KHOI_HANH".equalsIgnoreCase(suat.trangThai)) {
+            holder.tvSuatTrangThai.setText("KHỞI HÀNH");
+            holder.tvSuatTrangThai.setTextColor(Color.parseColor("#1D4ED8"));
+            holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#DBEAFE"));
+        } else if ("HOAN_TAT".equalsIgnoreCase(suat.trangThai)) {
+            holder.tvSuatTrangThai.setText("HOÀN TẤT");
+            holder.tvSuatTrangThai.setTextColor(Color.parseColor("#0F766E"));
+            holder.tvSuatTrangThai.setBackgroundColor(Color.parseColor("#CCFBF1"));
         } else {
             holder.tvSuatTrangThai.setText("ĐÃ HỦY");
             holder.tvSuatTrangThai.setTextColor(Color.parseColor("#B91C1C"));
@@ -84,6 +93,9 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             holder.tvSuatChoTrong.setTextColor(Color.parseColor("#DC2626"));
         }
 
+        holder.btnChangeStatusSuat.setOnClickListener(v -> {
+            if (listener != null) listener.onChangeStatusSuat(suat);
+        });
         holder.btnDeleteSuat.setOnClickListener(v -> {
             if (listener != null) listener.onDeleteSuat(suat);
         });
@@ -107,7 +119,7 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
     public static class SuatViewHolder extends RecyclerView.ViewHolder {
         TextView tvSuatNgayDi, tvSuatTrangThai, tvSuatDiemTapTrung, tvSuatPhuongTien, tvSuatHdv, tvSuatChoTrong;
         ProgressBar progressSuatCapacity;
-        Button btnDeleteSuat;
+        Button btnChangeStatusSuat, btnDeleteSuat;
 
         public SuatViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -118,6 +130,7 @@ public class SuatAdapter extends RecyclerView.Adapter<SuatAdapter.SuatViewHolder
             tvSuatHdv = itemView.findViewById(R.id.tvSuatHdv);
             tvSuatChoTrong = itemView.findViewById(R.id.tvSuatChoTrong);
             progressSuatCapacity = itemView.findViewById(R.id.progressSuatCapacity);
+            btnChangeStatusSuat = itemView.findViewById(R.id.btnChangeStatusSuat);
             btnDeleteSuat = itemView.findViewById(R.id.btnDeleteSuat);
         }
     }
