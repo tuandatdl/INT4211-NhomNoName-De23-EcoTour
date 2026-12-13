@@ -1,0 +1,121 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  tinhGiamGiaTuKhuyenMai,
+  kiemTraDieuKienDanhGia,
+  KHUYEN_MAI_MAC_DINH
+} = require('../src/utils/nghiepVu');
+
+test('Tinh giam gia phan tram co muc tran toi da', () => {
+  const eco10 = KHUYEN_MAI_MAC_DINH.find((k) => k.ma === 'ECOTOUR10');
+  const kq1 = tinhGiamGiaTuKhuyenMai(eco10, { tongGoc: 1000000, tongKhach: 2 });
+  assert.equal(kq1.tienGiam, 100000);
+  assert.equal(kq1.tongSauGiam, 900000);
+
+  const kq2 = tinhGiamGiaTuKhuyenMai(eco10, { tongGoc: 3000000, tongKhach: 4 });
+  assert.equal(kq2.tienGiam, 150000);
+  assert.equal(kq2.tongSauGiam, 2850000);
+});
+
+test('Kiem tra dieu kien don toi thieu va so khach toi thieu', () => {
+  const xanh50 = KHUYEN_MAI_MAC_DINH.find((k) => k.ma === 'XANH50');
+  assert.throws(
+    () => tinhGiamGiaTuKhuyenMai(xanh50, { tongGoc: 350000, tongKhach: 1 }),
+    /400\.000đ/
+  );
+  assert.equal(
+    tinhGiamGiaTuKhuyenMai(xanh50, { tongGoc: 400000, tongKhach: 1 }).tienGiam,
+    50000
+  );
+
+  const nhom4 = KHUYEN_MAI_MAC_DINH.find((k) => k.ma === 'NHOM4');
+  assert.throws(
+    () => tinhGiamGiaTuKhuyenMai(nhom4, { tongGoc: 2000000, tongKhach: 3 }),
+    /4 khách/
+  );
+  assert.equal(
+    tinhGiamGiaTuKhuyenMai(nhom4, { tongGoc: 2000000, tongKhach: 4 }).tienGiam,
+    100000
+  );
+});
+
+test('Tu choi ma khuyen mai tam dung, het luot hoac het han', () => {
+  assert.throws(
+    () =>
+      tinhGiamGiaTuKhuyenMai(
+        { ma: 'PAUSE', loai_giam: 'CO_DINH', gia_tri: 50000, trang_thai: 'TAM_DUNG' },
+        { tongGoc: 500000, tongKhach: 2 }
+      ),
+    /tạm ngưng/
+  );
+  assert.throws(
+    () =>
+      tinhGiamGiaTuKhuyenMai(
+        {
+          ma: 'LIMIT1',
+          loai_giam: 'CO_DINH',
+          gia_tri: 50000,
+          trang_thai: 'HOAT_DONG',
+          gioi_han_luot: 5,
+          da_su_dung: 5
+        },
+        { tongGoc: 500000, tongKhach: 2 }
+      ),
+    /hết lượt/
+  );
+  assert.throws(
+    () =>
+      tinhGiamGiaTuKhuyenMai(
+        {
+          ma: 'EXPIRED',
+          loai_giam: 'CO_DINH',
+          gia_tri: 50000,
+          trang_thai: 'HOAT_DONG',
+          ket_thuc_luc: '2025-01-01T00:00:00Z'
+        },
+        { tongGoc: 500000, tongKhach: 2, now: new Date('2026-01-01T00:00:00Z') }
+      ),
+    /hết hạn/
+  );
+});
+
+test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () => {
+  // Khong ton tai -> 404
+  assert.equal(kiemTraDieuKienDanhGia(null, 10).status, 404);
+
+  // Khong phai chu don -> 403
+  assert.equal(
+    kiemTraDieuKienDanhGia({ khach_id: 99, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'MO_BAN' }, 10)
+      .status,
+    403
+  );
+
+  // Don da huy -> 400
+  assert.equal(
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_HUY', trang_thai_suat: 'HOAN_TAT' }, 10)
+      .status,
+    400
+  );
+
+  // Don moi dat / da xac nhan nhung chua check-in va suat chua hoan tat -> 400
+  const chuaCheckIn = kiemTraDieuKienDanhGia(
+    { khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'MO_BAN' },
+    10
+  );
+  assert.equal(chuaCheckIn.hopLe, false);
+  assert.equal(chuaCheckIn.status, 400);
+
+  // Da check-in -> hop le
+  assert.equal(
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'KHOI_HANH' }, 10)
+      .hopLe,
+    true
+  );
+
+  // Suat da hoan tat du chua check-in -> hop le
+  assert.equal(
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'HOAN_TAT' }, 10)
+      .hopLe,
+    true
+  );
+});

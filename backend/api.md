@@ -266,3 +266,23 @@
 }
 ```
 
+---
+
+## 5. QUẢN LÝ KHUYẾN MÃI (`/khuyen-mai`) & QUY TẮC ĐÁNH GIÁ (`/danh-gia`)
+
+### 5.1. API Khuyến mãi
+| Phương thức | Endpoint | Yêu cầu xác thực | Mô tả |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/khuyen-mai` | Công khai | Danh sách mã khuyến mãi đang hoạt động và còn hiệu lực (dùng cho app khách hàng Flutter) |
+| `POST` | `/khuyen-mai/kiem-tra` | Công khai | Kiểm tra mã khuyến mãi & tính thử `tien_giam`, `tong_sau_giam` |
+| `GET` | `/khuyen-mai/quan-ly` | `QUAN_TRI`, `DIEU_HANH` | Lấy toàn bộ mã khuyến mãi (kèm bộ lọc `trang_thai`, `tu_khoa`) |
+| `POST` | `/khuyen-mai` | `QUAN_TRI`, `DIEU_HANH` | Tạo mới mã khuyến mãi |
+| `PUT` | `/khuyen-mai/:id` | `QUAN_TRI`, `DIEU_HANH` | Cập nhật thông tin, điều kiện hoặc trạng thái (`HOAT_DONG` / `TAM_DUNG`) |
+| `DELETE` | `/khuyen-mai/:id` | `QUAN_TRI`, `DIEU_HANH` | Xóa mã (nếu đã có lượt dùng thì tự chuyển sang `TAM_DUNG`) |
+
+### 5.2. Điều kiện gửi đánh giá (`POST /danh-gia`)
+- Yêu cầu JWT và đơn đặt chỗ phải thuộc về tài khoản đang đăng nhập (`khach_id = req.nguoiDung.id`).
+- Đơn không ở trạng thái `DA_HUY`, đồng thời phải thỏa **ít nhất một** điều kiện:
+  - Đơn đặt chỗ đã điểm danh QR (`trang_thai IN ('DA_CHECKIN', 'HOAN_TAT', 'DA_HOAN_TAT')`), hoặc
+  - Suất khởi hành tương ứng đã hoàn tất (`suat_khoi_hanh.trang_thai = 'HOAN_TAT'`).
+

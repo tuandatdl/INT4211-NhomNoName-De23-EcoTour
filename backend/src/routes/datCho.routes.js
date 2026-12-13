@@ -2,53 +2,17 @@ const express = require('express');
 const crypto = require('crypto');
 const { truyVan, trongGiaoDich } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
+const {
+  chuanHoaMaKhuyenMai,
+  tinhGiamGiaTuKhuyenMai,
+  damBaoCauTrucKhuyenMai
+} = require('../utils/nghiepVu');
 
 const router = express.Router();
 
-function tinhTienGiamKhuyenMai(maKhuyenMai, { tongGoc, tongKhach }) {
-  const code = typeof maKhuyenMai === 'string' ? maKhuyenMai.trim().toUpperCase() : '';
-  if (!code) return { ma: null, tienGiam: 0 };
-
-  let tienGiam = 0;
-  switch (code) {
-    case 'ECOTOUR10':
-      tienGiam = Math.min(Math.round(tongGoc * 0.1), 150000);
-      break;
-    case 'XANH50':
-      if (tongGoc < 400000) {
-        const err = new Error('Mã XANH50 chỉ áp dụng cho đơn từ 400.000đ trở lên');
-        err.status = 400;
-        throw err;
-      }
-      tienGiam = 50000;
-      break;
-    case 'NHOM4':
-      if (tongKhach < 4) {
-        const err = new Error('Mã NHOM4 chỉ áp dụng cho đoàn từ 4 khách trở lên');
-        err.status = 400;
-        throw err;
-      }
-      tienGiam = 100000;
-      break;
-    case 'LIENTUYEN100':
-      if (tongGoc < 1200000) {
-        const err = new Error('Mã LIENTUYEN100 chỉ áp dụng cho đơn từ 1.200.000đ trở lên');
-        err.status = 400;
-        throw err;
-      }
-      tienGiam = 120000;
-      break;
-    default: {
-      const err = new Error(`Mã khuyến mãi "${code}" không tồn tại hoặc đã hết hạn`);
-      err.status = 400;
-      throw err;
-    }
-  }
-  return { ma: code, tienGiam: Math.min(tienGiam, tongGoc) };
-}
-
 // POST /dat-cho - Diem nhan ky thuat De 23: Giao dich kiem tra va tru cho co khoa dong FOR UPDATE
 router.post('/', xacThuc, async (req, res) => {
+  await damBaoCauTrucKhuyenMai();
   const { suatId, dsHanhKhach = [], dsDichVu = [], maKhuyenMai } = req.body;
   const khachId = req.nguoiDung.id;
 
@@ -123,17 +87,39 @@ router.post('/', xacThuc, async (req, res) => {
         tienDichVu += dvRes.rows[0].gia * Number(dv.soLuong);
       }
 
-      // 4. May chu tu tinh tong tien don dat cho, ap dung khuyen mai (neu co) va sinh ma ve QR
+      // 4. May chu tu tinh tong tien don dat cho, ap dung khuyen mai tu CSDL (neu co) va sinh ma ve QR
       const tongGoc = (soNguoiLon * suat.gia_nguoi_lon) + (soTreEm * suat.gia_tre_em) + tienDichVu;
-      const km = tinhTienGiamKhuyenMai(maKhuyenMai, { tongGoc, tongKhach: tongKhachDoan });
+      let km = { ma: null, tienGiam: 0 };
+      const maCode = chuanHoaMaKhuyenMai(maKhuyenMai);
+      if (maCode) {
+        const kmRes = await client.query(
+          'SELECT * FROM khuyen_mai WHERE UPPER(ma) = $1 FOR UPDATE',
+          [maCode]
+        );
+        if (kmRes.rowCount === 0) {
+          const err = new Error(`Mã khuyến mãi "${maCode}" không tồn tại hoặc đã hết hạn`);
+          err.status = 400;
+          throw err;
+        }
+        const kmRow = kmRes.rows[0];
+        km = tinhGiamGiaTuKhuyenMai(kmRow, { tongGoc, tongKhach: tongKhachDoan });
+        await client.query(
+          'UPDATE khuyen_mai SET da_su_dung = da_su_dung + 1 WHERE id = $1',
+          [kmRow.id]
+        );
+      }
+
       const tongTien = Math.max(0, tongGoc - km.tienGiam);
       const maVe = 'VE-CGVT-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 
       const datChoRes = await client.query(
-        `INSERT INTO dat_cho (suat_id, khach_id, so_nguoi_lon, so_tre_em, tong_tien, tien_hoan, ma_ve, trang_thai)
-         VALUES ($1, $2, $3, $4, $5, 0, $6, 'DA_XAC_NHAN')
+        `INSERT INTO dat_cho (
+           suat_id, khach_id, so_nguoi_lon, so_tre_em, tong_tien,
+           ma_khuyen_mai, tien_giam, tien_hoan, ma_ve, trang_thai
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 0, $8, 'DA_XAC_NHAN')
          RETURNING *`,
-        [suatId, khachId, soNguoiLon, soTreEm, tongTien, maVe]
+        [suatId, khachId, soNguoiLon, soTreEm, tongTien, km.ma, km.tienGiam, maVe]
       );
       const donDat = datChoRes.rows[0];
 
@@ -180,12 +166,14 @@ router.post('/', xacThuc, async (req, res) => {
 
 // GET /dat-cho - Lay danh sach don dat cho (QUAN_TRI, DIEU_HANH)
 router.get('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
+  await damBaoCauTrucKhuyenMai();
   const { suatId, trangThai } = req.query;
   let sql = `
     SELECT dc.id, dc.suat_id, dc.khach_id, dc.so_nguoi_lon, dc.so_tre_em, dc.tong_tien,
-           dc.tien_hoan, dc.ma_ve, dc.trang_thai, dc.dat_luc,
+           dc.ma_khuyen_mai, dc.tien_giam, dc.tien_hoan, dc.ma_ve, dc.trang_thai, dc.dat_luc,
            nd.ho_ten AS ho_ten_khach, nd.sdt AS sdt_khach, nd.email AS email_khach,
-           t.ten AS ten_tour, s.ngay_di, s.gio_tap_trung, s.diem_tap_trung
+           t.ten AS ten_tour, s.ngay_di, s.gio_tap_trung, s.diem_tap_trung,
+           s.trang_thai AS trang_thai_suat
     FROM dat_cho dc
     JOIN nguoi_dung nd ON nd.id = dc.khach_id
     JOIN suat_khoi_hanh s ON s.id = dc.suat_id
@@ -214,11 +202,14 @@ router.get('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
 // GET /dat-cho/cua-toi - Lay danh sach don dat cho cua chinh khach hang dang dang nhap
 router.get('/cua-toi', xacThuc, async (req, res) => {
   try {
+    await damBaoCauTrucKhuyenMai();
     const sql = `
       SELECT dc.id, dc.suat_id, dc.so_nguoi_lon, dc.so_tre_em, dc.tong_tien,
-             dc.tien_hoan, dc.ma_ve, dc.trang_thai, dc.dat_luc,
+             dc.ma_khuyen_mai, dc.tien_giam, dc.tien_hoan, dc.ma_ve, dc.trang_thai, dc.dat_luc,
              t.id AS tour_id, t.ten AS ten_tour, t.anh_url AS anh_tour,
-             s.ngay_di, s.gio_tap_trung, s.diem_tap_trung, s.phuong_tien
+             s.ngay_di, s.gio_tap_trung, s.diem_tap_trung, s.phuong_tien,
+             s.trang_thai AS trang_thai_suat,
+             EXISTS (SELECT 1 FROM danh_gia dg WHERE dg.dat_cho_id = dc.id) AS da_danh_gia
       FROM dat_cho dc
       JOIN suat_khoi_hanh s ON s.id = dc.suat_id
       JOIN tour t ON t.id = s.tour_id
@@ -237,12 +228,16 @@ router.get('/:id/ve', xacThuc, async (req, res) => {
   const { id } = req.params;
 
   try {
+    await damBaoCauTrucKhuyenMai();
     const dcRes = await truyVan(
       `SELECT dc.id, dc.suat_id, dc.khach_id, dc.so_nguoi_lon, dc.so_tre_em,
-              dc.tong_tien, dc.tien_hoan, dc.ma_ve, dc.trang_thai, dc.dat_luc,
+              dc.tong_tien, dc.ma_khuyen_mai, dc.tien_giam, dc.tien_hoan,
+              dc.ma_ve, dc.trang_thai, dc.dat_luc,
               nd.ho_ten AS ho_ten_khach, nd.sdt AS sdt_khach,
               t.ten AS ten_tour, t.so_ngay,
               s.ngay_di, s.gio_tap_trung, s.diem_tap_trung, s.phuong_tien,
+              s.trang_thai AS trang_thai_suat,
+              EXISTS (SELECT 1 FROM danh_gia dg WHERE dg.dat_cho_id = dc.id) AS da_danh_gia,
               hdv.ho_ten AS ho_ten_hdv, hdv.sdt AS sdt_hdv
        FROM dat_cho dc
        JOIN nguoi_dung nd ON nd.id = dc.khach_id
@@ -378,6 +373,15 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
          RETURNING *`,
         [tienHoan, id]
       );
+
+      if (don.ma_khuyen_mai) {
+        await client.query(
+          `UPDATE khuyen_mai
+           SET da_su_dung = GREATEST(0, da_su_dung - 1)
+           WHERE UPPER(ma) = UPPER($1)`,
+          [don.ma_khuyen_mai]
+        );
+      }
 
       return {
         ...updateRes.rows[0],
