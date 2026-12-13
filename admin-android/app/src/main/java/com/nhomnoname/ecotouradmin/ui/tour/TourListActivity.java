@@ -21,6 +21,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.Tour;
 import com.nhomnoname.ecotouradmin.ui.suat.SuatListActivity;
 import java.util.ArrayList;
@@ -140,7 +141,8 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
 
                 rvTourList.setVisibility(View.GONE);
                 layoutErrorTour.setVisibility(View.VISIBLE);
-                tvErrorTourMsg.setText("Máy chủ phản hồi mã lỗi: " + response.code());
+                if (ApiHelper.xuLyNeuHetPhien(TourListActivity.this, response)) return;
+                tvErrorTourMsg.setText(ApiHelper.parseLoi(response, "Máy chủ phản hồi lỗi"));
                 tvTourCountSub.setText("Không tải được dữ liệu");
             }
 
@@ -235,7 +237,8 @@ public class TourListActivity extends AppCompatActivity implements TourAdapter.O
                     Snackbar.make(rootTourList, thongBao, Snackbar.LENGTH_LONG).show();
                     taiDanhSachTour();
                 } else {
-                    Toast.makeText(TourListActivity.this, "Không thể xóa tour. Mã lỗi: " + response.code(), Toast.LENGTH_LONG).show();
+                    if (ApiHelper.xuLyNeuHetPhien(TourListActivity.this, response)) return;
+                    Toast.makeText(TourListActivity.this, ApiHelper.parseLoi(response, "Không thể xóa tour"), Toast.LENGTH_LONG).show();
                 }
             }
 

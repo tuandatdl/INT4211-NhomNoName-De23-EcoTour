@@ -18,7 +18,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.HuongDanVien;
+import com.nhomnoname.ecotouradmin.models.SuatKhoiHanh;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.HashMap;
@@ -47,10 +49,11 @@ public class SuatFormActivity extends AppCompatActivity {
     private Button btnSaveSuat;
 
     private int tourId = 1;
+    private SuatKhoiHanh editingSuat = null;
     private final List<HuongDanVien> danhSachHdv = new ArrayList<>();
     private final List<String> tenHdvList = new ArrayList<>();
     private ArrayAdapter<String> hdvSpinnerAdapter;
-    private int restoredHdvIndex = 0;
+    private int restoredHdvIndex = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,9 +62,15 @@ public class SuatFormActivity extends AppCompatActivity {
 
         tourId = getIntent().getIntExtra("EXTRA_TOUR_ID", 1);
         String tenTour = getIntent().getStringExtra("EXTRA_TOUR_TEN");
+        editingSuat = (SuatKhoiHanh) getIntent().getSerializableExtra("EXTRA_SUAT");
 
         tvFormSuatTitle = findViewById(R.id.tvFormSuatTitle);
-        if (tenTour != null) {
+        btnSaveSuat = findViewById(R.id.btnSaveSuat);
+        if (editingSuat != null) {
+            tourId = editingSuat.tourId > 0 ? editingSuat.tourId : tourId;
+            tvFormSuatTitle.setText("Cập Nhật Suất #" + editingSuat.id);
+            btnSaveSuat.setText("CẬP NHẬT SUẤT");
+        } else if (tenTour != null) {
             tvFormSuatTitle.setText("Thêm Suất Cho: " + tenTour);
         }
 
@@ -72,7 +81,6 @@ public class SuatFormActivity extends AppCompatActivity {
         edtSoCho = findViewById(R.id.edtSoCho);
         spnHdv = findViewById(R.id.spnHdv);
         progressSaveSuat = findViewById(R.id.progressSaveSuat);
-        btnSaveSuat = findViewById(R.id.btnSaveSuat);
         findViewById(R.id.btnBackSuatForm).setOnClickListener(v -> finish());
 
         // Khởi tạo Adapter Spinner HDV
@@ -86,7 +94,7 @@ public class SuatFormActivity extends AppCompatActivity {
         // TimePicker dialog
         edtGioTapTrung.setOnClickListener(v -> hienTimePicker());
 
-        // Khôi phục dữ liệu khi xoay màn hình
+        // Khôi phục dữ liệu khi xoay màn hình hoặc điền sẵn dữ liệu khi sửa
         if (savedInstanceState != null) {
             Log.d(TAG, "Khoi phuc du lieu da nhap trong SuatFormActivity khi xoay man hinh");
             edtNgayDi.setText(savedInstanceState.getString(KEY_NGAY, ""));
@@ -94,7 +102,14 @@ public class SuatFormActivity extends AppCompatActivity {
             edtDiemTapTrung.setText(savedInstanceState.getString(KEY_DIEM, ""));
             edtPhuongTien.setText(savedInstanceState.getString(KEY_PHUONG_TIEN, ""));
             edtSoCho.setText(savedInstanceState.getString(KEY_SO_CHO, "30"));
-            restoredHdvIndex = savedInstanceState.getInt(KEY_HDV_INDEX, 0);
+            restoredHdvIndex = savedInstanceState.getInt(KEY_HDV_INDEX, -1);
+        } else if (editingSuat != null) {
+            String ngayRaw = editingSuat.ngayDi != null ? editingSuat.ngayDi : "";
+            edtNgayDi.setText(ngayRaw.length() >= 10 ? ngayRaw.substring(0, 10) : ngayRaw);
+            edtGioTapTrung.setText(editingSuat.gioTapTrung != null ? editingSuat.gioTapTrung : "");
+            edtDiemTapTrung.setText(editingSuat.diemTapTrung != null ? editingSuat.diemTapTrung : "");
+            edtPhuongTien.setText(editingSuat.phuongTien != null ? editingSuat.phuongTien : "");
+            edtSoCho.setText(String.valueOf(editingSuat.soCho > 0 ? editingSuat.soCho : 30));
         }
 
         btnSaveSuat.setOnClickListener(v -> xuLyLuuSuat());
@@ -123,7 +138,9 @@ public class SuatFormActivity extends AppCompatActivity {
             String ngayChon = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month + 1, dayOfMonth);
             edtNgayDi.setText(ngayChon);
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-        dialog.getDatePicker().setMinDate(System.currentTimeMillis());
+        if (editingSuat == null) {
+            dialog.getDatePicker().setMinDate(System.currentTimeMillis());
+        }
         dialog.show();
     }
 
@@ -158,8 +175,15 @@ public class SuatFormActivity extends AppCompatActivity {
                         }
                         hdvSpinnerAdapter.notifyDataSetChanged();
 
-                        if (restoredHdvIndex < tenHdvList.size()) {
+                        if (restoredHdvIndex >= 0 && restoredHdvIndex < tenHdvList.size()) {
                             spnHdv.setSelection(restoredHdvIndex);
+                        } else if (editingSuat != null && editingSuat.hdvId != null) {
+                            for (int i = 0; i < danhSachHdv.size(); i++) {
+                                if (danhSachHdv.get(i).id == editingSuat.hdvId) {
+                                    spnHdv.setSelection(i + 1);
+                                    break;
+                                }
+                            }
                         }
                     }
                 }
@@ -228,21 +252,26 @@ public class SuatFormActivity extends AppCompatActivity {
         progressSaveSuat.setVisibility(View.VISIBLE);
         btnSaveSuat.setEnabled(false);
 
-        ApiClient.get(this).themSuatChoTour(tourId, body).enqueue(new Callback<Map<String, Object>>() {
+        Callback<Map<String, Object>> cb = new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 progressSaveSuat.setVisibility(View.GONE);
                 btnSaveSuat.setEnabled(true);
 
                 if (response.isSuccessful()) {
-                    Toast.makeText(SuatFormActivity.this, "Tạo suất khởi hành thành công!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(
+                            SuatFormActivity.this,
+                            editingSuat == null ? "Tạo suất khởi hành thành công!" : "Cập nhật suất khởi hành thành công!",
+                            Toast.LENGTH_SHORT
+                    ).show();
                     finish();
                 } else {
-                    String loiMsg = "Lỗi tạo suất. Mã: " + response.code();
-                    if (response.code() == 409) {
-                        loiMsg = "HDV này đã bị trùng lịch dẫn tour trong ngày đã chọn!";
-                    }
-                    Toast.makeText(SuatFormActivity.this, loiMsg, Toast.LENGTH_LONG).show();
+                    if (ApiHelper.xuLyNeuHetPhien(SuatFormActivity.this, response)) return;
+                    Toast.makeText(
+                            SuatFormActivity.this,
+                            ApiHelper.parseLoi(response, "Không thể lưu suất khởi hành"),
+                            Toast.LENGTH_LONG
+                    ).show();
                 }
             }
 
@@ -252,7 +281,13 @@ public class SuatFormActivity extends AppCompatActivity {
                 btnSaveSuat.setEnabled(true);
                 Toast.makeText(SuatFormActivity.this, "Lỗi kết nối: " + t.getMessage(), Toast.LENGTH_LONG).show();
             }
-        });
+        };
+
+        if (editingSuat == null) {
+            ApiClient.get(this).themSuatChoTour(tourId, body).enqueue(cb);
+        } else {
+            ApiClient.get(this).capNhatSuat(editingSuat.id, body).enqueue(cb);
+        }
     }
 }
 

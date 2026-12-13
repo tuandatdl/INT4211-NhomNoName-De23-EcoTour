@@ -3,6 +3,7 @@ package com.nhomnoname.ecotouradmin.ui.danhmuc;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -14,10 +15,17 @@ import java.util.Locale;
 public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
     public static final String TAG = "NhomNoName_Log";
 
-    private final List<HuongDanVien> danhSachHdv;
+    public interface OnHdvActionListener {
+        void onEditHdv(HuongDanVien hdv);
+        void onDeleteHdv(HuongDanVien hdv);
+    }
 
-    public HdvAdapter(List<HuongDanVien> danhSachHdv) {
+    private final List<HuongDanVien> danhSachHdv;
+    private final OnHdvActionListener listener;
+
+    public HdvAdapter(List<HuongDanVien> danhSachHdv, OnHdvActionListener listener) {
         this.danhSachHdv = danhSachHdv;
+        this.listener = listener;
     }
 
     @NonNull
@@ -38,6 +46,13 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
         holder.tvHdvCert.setText("Chứng chỉ: " + (hdv.chungChi != null ? hdv.chungChi : "Thẻ HDV chính thức"));
         holder.tvHdvPhone.setText("SĐT: " + (hdv.sdt != null ? hdv.sdt : "Chưa cập nhật"));
         holder.tvHdvSuatCount.setText("Phụ trách: " + hdv.soSuatPhuTrach + " suất");
+
+        holder.btnEditHdv.setOnClickListener(v -> {
+            if (listener != null) listener.onEditHdv(hdv);
+        });
+        holder.btnDeleteHdv.setOnClickListener(v -> {
+            if (listener != null) listener.onDeleteHdv(hdv);
+        });
     }
 
     private String layChuCaiDau(String ten) {
@@ -54,6 +69,7 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
 
     public static class HdvViewHolder extends RecyclerView.ViewHolder {
         TextView tvHdvAvatar, tvHdvName, tvHdvRating, tvHdvLanguages, tvHdvCert, tvHdvPhone, tvHdvSuatCount;
+        Button btnEditHdv, btnDeleteHdv;
 
         public HdvViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -64,6 +80,8 @@ public class HdvAdapter extends RecyclerView.Adapter<HdvAdapter.HdvViewHolder> {
             tvHdvCert = itemView.findViewById(R.id.tvHdvCert);
             tvHdvPhone = itemView.findViewById(R.id.tvHdvPhone);
             tvHdvSuatCount = itemView.findViewById(R.id.tvHdvSuatCount);
+            btnEditHdv = itemView.findViewById(R.id.btnEditHdv);
+            btnDeleteHdv = itemView.findViewById(R.id.btnDeleteHdv);
         }
     }
 }

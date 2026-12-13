@@ -15,6 +15,7 @@ import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import java.util.HashMap;
 import java.util.Map;
 import retrofit2.Call;
@@ -109,8 +110,10 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
                     Log.i(TAG, "Diem danh QR thanh cong cho ma ve: " + maVe);
                     Toast.makeText(QuetQrDiemDanhActivity.this, "Điểm danh đoàn khách thành công!", Toast.LENGTH_SHORT).show();
                 } else {
-                    tvKetQuaDiemDanh.setText("Vé không hợp lệ, đã bị hủy hoặc đã điểm danh (Mã lỗi: " + res.code() + ")");
-                    Toast.makeText(QuetQrDiemDanhActivity.this, "Không thể điểm danh mã vé này", Toast.LENGTH_SHORT).show();
+                    if (ApiHelper.xuLyNeuHetPhien(QuetQrDiemDanhActivity.this, res)) return;
+                    String loiChiTiet = ApiHelper.parseLoi(res, "Vé không hợp lệ, đã bị hủy hoặc không thể điểm danh");
+                    tvKetQuaDiemDanh.setText("KHÔNG THỂ ĐIỂM DANH:\n• " + loiChiTiet);
+                    Toast.makeText(QuetQrDiemDanhActivity.this, loiChiTiet, Toast.LENGTH_LONG).show();
                 }
             }
 

@@ -12,6 +12,7 @@ import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.api.TokenStore;
 import com.nhomnoname.ecotouradmin.models.DatChoItem;
 import com.nhomnoname.ecotouradmin.ui.baocao.BaoCaoChartActivity;
+import com.nhomnoname.ecotouradmin.ui.danhmuc.DanhMucListActivity;
 import com.nhomnoname.ecotouradmin.ui.danhmuc.HdvListActivity;
 import com.nhomnoname.ecotouradmin.ui.datcho.DatChoListActivity;
 import com.nhomnoname.ecotouradmin.ui.datcho.QuetQrDiemDanhActivity;
@@ -63,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
         View btnQuanLyHdv = findViewById(R.id.btnQuanLyHdv);
         View btnQuanLyDatCho = findViewById(R.id.btnQuanLyDatCho);
         View btnQuanLyKhuyenMai = findViewById(R.id.btnQuanLyKhuyenMai);
+        View btnQuanLyDanhMuc = findViewById(R.id.btnQuanLyDanhMuc);
         View btnQuetQr = findViewById(R.id.btnQuetQr);
         View btnBaoCao = findViewById(R.id.btnBaoCao);
         View cardQuickQr = findViewById(R.id.cardQuickQr);
@@ -82,6 +84,9 @@ public class MainActivity extends AppCompatActivity {
         btnQuanLyKhuyenMai.setOnClickListener(v ->
                 startActivity(new Intent(MainActivity.this, KhuyenMaiListActivity.class)));
 
+        btnQuanLyDanhMuc.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, DanhMucListActivity.class)));
+
         View.OnClickListener moQuetQr = v ->
                 startActivity(new Intent(MainActivity.this, QuetQrDiemDanhActivity.class));
         btnQuetQr.setOnClickListener(moQuetQr);
@@ -98,6 +103,7 @@ public class MainActivity extends AppCompatActivity {
         btnQuanLySuat.setVisibility((laQuanTri || laDieuHanh) ? View.VISIBLE : View.GONE);
         btnQuanLyHdv.setVisibility(laQuanTri ? View.VISIBLE : View.GONE);
         btnQuanLyKhuyenMai.setVisibility((laQuanTri || laDieuHanh) ? View.VISIBLE : View.GONE);
+        btnQuanLyDanhMuc.setVisibility((laQuanTri || laDieuHanh) ? View.VISIBLE : View.GONE);
         btnBaoCao.setVisibility(laQuanTri ? View.VISIBLE : View.GONE);
 
         findViewById(R.id.btnRefreshDashboard).setOnClickListener(v -> taiThongKeNhanh());

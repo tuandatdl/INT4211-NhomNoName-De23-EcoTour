@@ -20,6 +20,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.SuatKhoiHanh;
 import com.nhomnoname.ecotouradmin.models.Tour;
 import java.util.ArrayList;
@@ -196,7 +197,8 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
 
                 rvSuatList.setVisibility(View.GONE);
                 layoutErrorSuat.setVisibility(View.VISIBLE);
-                tvErrorSuatMsg.setText("Không tải được danh sách suất (Mã: " + response.code() + ")");
+                if (ApiHelper.xuLyNeuHetPhien(SuatListActivity.this, response)) return;
+                tvErrorSuatMsg.setText(ApiHelper.parseLoi(response, "Không tải được danh sách suất"));
             }
 
             @Override
@@ -208,6 +210,15 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
                 Log.e(TAG, "Loi tai suat khoi hanh", t);
             }
         });
+    }
+
+    @Override
+    public void onEditSuat(SuatKhoiHanh suat) {
+        Intent intent = new Intent(SuatListActivity.this, SuatFormActivity.class);
+        intent.putExtra("EXTRA_TOUR_ID", suat.tourId > 0 ? suat.tourId : tourId);
+        intent.putExtra("EXTRA_TOUR_TEN", tenTour);
+        intent.putExtra("EXTRA_SUAT", suat);
+        startActivity(intent);
     }
 
     @Override

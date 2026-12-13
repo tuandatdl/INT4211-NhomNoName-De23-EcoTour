@@ -16,6 +16,7 @@ public class DatChoItem {
     @SerializedName("tien_hoan") public int tienHoan;
     @SerializedName("ma_ve") public String maVe;
     @SerializedName("trang_thai") public String trangThai;
+    @SerializedName("trang_thai_suat") public String trangThaiSuat;
     @SerializedName("dat_luc") public String datLuc;
     @SerializedName("ho_ten_khach") public String hoTenKhach;
     @SerializedName("ten_tour") public String tenTour;

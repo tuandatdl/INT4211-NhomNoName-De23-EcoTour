@@ -56,6 +56,10 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
             holder.tvTongTienTrangThai.setText("Tổng thanh toán: " + tongStr + kmInfo);
         }
 
+        boolean suatDaKetThuc = "KHOI_HANH".equals(item.trangThaiSuat)
+                || "HOAN_TAT".equals(item.trangThaiSuat)
+                || "DA_HOAN_TAT".equals(item.trangThaiSuat);
+
         if ("DA_CHECKIN".equals(item.trangThai)) {
             holder.tvDatChoTrangThai.setText("ĐÃ CHECK-IN");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#1D4ED8"));
@@ -64,6 +68,10 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
             holder.tvDatChoTrangThai.setText("ĐÃ HỦY");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#B91C1C"));
             holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#FEE2E2"));
+        } else if ("HOAN_TAT".equals(item.trangThai) || "HOAN_TAT".equals(item.trangThaiSuat) || "DA_HOAN_TAT".equals(item.trangThaiSuat)) {
+            holder.tvDatChoTrangThai.setText("HOÀN TẤT");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#0F766E"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#CCFBF1"));
         } else if ("DA_DAT".equals(item.trangThai)) {
             holder.tvDatChoTrangThai.setText("ĐÃ ĐẶT");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#15803D"));
@@ -74,7 +82,8 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
             holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DCFCE7"));
         }
 
-        boolean choPhepHuy = "DA_XAC_NHAN".equals(item.trangThai) || "DA_DAT".equals(item.trangThai);
+        boolean choPhepHuy = ("DA_XAC_NHAN".equals(item.trangThai) || "DA_DAT".equals(item.trangThai))
+                && !suatDaKetThuc;
         if (choPhepHuy) {
             holder.btnHuyDon.setVisibility(View.VISIBLE);
             holder.btnHuyDon.setOnClickListener(v -> listener.onHuyClick(item));

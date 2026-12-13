@@ -26,6 +26,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.KhuyenMai;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -126,7 +127,8 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 }
                 rvKmList.setVisibility(View.GONE);
                 layoutErrorKm.setVisibility(View.VISIBLE);
-                tvErrorKmMsg.setText("Không tải được khuyến mãi (Mã: " + response.code() + ")");
+                if (ApiHelper.xuLyNeuHetPhien(KhuyenMaiListActivity.this, response)) return;
+                tvErrorKmMsg.setText(ApiHelper.parseLoi(response, "Không tải được khuyến mãi"));
             }
 
             @Override
@@ -301,8 +303,8 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                     Snackbar.make(rootKmList, msg, Snackbar.LENGTH_SHORT).show();
                     taiDanhSachKm();
                 } else {
-                    String err = docThongBaoLoi(res);
-                    Toast.makeText(KhuyenMaiListActivity.this, err, Toast.LENGTH_LONG).show();
+                    if (ApiHelper.xuLyNeuHetPhien(KhuyenMaiListActivity.this, res)) return;
+                    Toast.makeText(KhuyenMaiListActivity.this, ApiHelper.parseLoi(res, "Lưu khuyến mãi thất bại"), Toast.LENGTH_LONG).show();
                 }
             }
 
@@ -360,7 +362,8 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                                 Snackbar.make(rootKmList, msg, Snackbar.LENGTH_LONG).show();
                                 taiDanhSachKm();
                             } else {
-                                Toast.makeText(KhuyenMaiListActivity.this, docThongBaoLoi(res), Toast.LENGTH_LONG).show();
+                                if (ApiHelper.xuLyNeuHetPhien(KhuyenMaiListActivity.this, res)) return;
+                                Toast.makeText(KhuyenMaiListActivity.this, ApiHelper.parseLoi(res, "Không thể xóa mã"), Toast.LENGTH_LONG).show();
                             }
                         }
 
@@ -373,17 +376,5 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 })
                 .setNegativeButton("Quay lại", null)
                 .show();
-    }
-
-    private String docThongBaoLoi(Response<?> res) {
-        try {
-            if (res.errorBody() != null) {
-                String raw = res.errorBody().string();
-                Map<?, ?> m = new Gson().fromJson(raw, Map.class);
-                if (m != null && m.get("thongBao") != null) return m.get("thongBao").toString();
-                if (m != null && m.get("loi") != null) return m.get("loi").toString();
-            }
-        } catch (Exception ignored) {}
-        return "Thao tác thất bại (Mã: " + res.code() + ")";
     }
 }

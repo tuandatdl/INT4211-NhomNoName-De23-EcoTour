@@ -16,6 +16,7 @@ import com.github.mikephil.charting.data.BarEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,7 +74,8 @@ public class BaoCaoChartActivity extends AppCompatActivity {
                     }
                     veBieuDo(data);
                 } else {
-                    Toast.makeText(BaoCaoChartActivity.this, "Không tải được báo cáo: " + res.code(), Toast.LENGTH_SHORT).show();
+                    if (ApiHelper.xuLyNeuHetPhien(BaoCaoChartActivity.this, res)) return;
+                    Toast.makeText(BaoCaoChartActivity.this, ApiHelper.parseLoi(res, "Không tải được báo cáo"), Toast.LENGTH_SHORT).show();
                 }
             }
 
