@@ -117,15 +117,20 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
-                  'CÁC SUẤT KHỞI HÀNH',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.6,
-                    fontSize: 12.5,
-                    color: Colors.black54,
+                const Expanded(
+                  child: Text(
+                    'CÁC SUẤT KHỞI HÀNH',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.6,
+                      fontSize: 12.5,
+                      color: Colors.black54,
+                    ),
                   ),
                 ),
+                const SizedBox(width: 8),
                 FilterChip(
                   label: const Text('Chỉ hiện còn chỗ', style: TextStyle(fontSize: 12)),
                   selected: _chiHienConCho,
@@ -269,52 +274,63 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.calendar_today,
-                                            size: 18,
-                                            color: Colors.teal,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            ngayHienThi(s.ngayDi),
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15.5,
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.calendar_today,
+                                              size: 18,
+                                              color: Colors.teal,
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 8),
+                                            Flexible(
+                                              child: Text(
+                                                ngayHienThi(s.ngayDi),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: hetCho
-                                              ? Colors.red.shade100
-                                              : (sapHet
-                                                    ? Colors.orange.shade100
-                                                    : Colors.green.shade100),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          hetCho
-                                              ? (s.trangThai == 'DA_HUY'
-                                                    ? 'ĐÃ HỦY'
-                                                    : 'HẾT CHỖ')
-                                              : (sapHet
-                                                    ? 'Chỉ còn ${s.soChoConLai} chỗ!'
-                                                    : 'Còn ${s.soChoConLai}/${s.soCho} chỗ'),
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
                                             color: hetCho
-                                                ? Colors.red.shade800
+                                                ? Colors.red.shade100
                                                 : (sapHet
-                                                      ? Colors.orange.shade900
-                                                      : Colors.green.shade900),
+                                                      ? Colors.orange.shade100
+                                                      : Colors.green.shade100),
+                                            borderRadius: BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            hetCho
+                                                ? (s.trangThai == 'DA_HUY'
+                                                      ? 'ĐÃ HỦY'
+                                                      : 'HẾT CHỖ')
+                                                : (sapHet
+                                                      ? 'Chỉ còn ${s.soChoConLai} chỗ!'
+                                                      : 'Còn ${s.soChoConLai}/${s.soCho} chỗ'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: hetCho
+                                                  ? Colors.red.shade800
+                                                  : (sapHet
+                                                        ? Colors.orange.shade900
+                                                        : Colors.green.shade900),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -345,13 +361,17 @@ class _SuatPickerScreenState extends State<SuatPickerScreen> {
                                         color: Colors.black54,
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        'Tập trung: ${s.gioTapTrung}',
-                                        style: const TextStyle(
-                                          color: Colors.black87,
+                                      Flexible(
+                                        child: Text(
+                                          'Tập trung: ${s.gioTapTrung}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                          ),
                                         ),
                                       ),
-                                      const SizedBox(width: 14),
+                                      const SizedBox(width: 10),
                                       const Icon(
                                         Icons.directions_bus,
                                         size: 16,

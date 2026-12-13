@@ -93,12 +93,14 @@ class ChinhSachHoanHuyBox extends StatelessWidget {
             children: [
               Icon(Icons.policy_outlined, size: 17, color: Colors.teal.shade800),
               const SizedBox(width: 6),
-              Text(
-                'Chính sách hoàn hủy tự động',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: gonNhe ? 12.5 : 13.5,
-                  color: Colors.teal.shade900,
+              Expanded(
+                child: Text(
+                  'Chính sách hoàn hủy tự động',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: gonNhe ? 12.5 : 13.5,
+                    color: Colors.teal.shade900,
+                  ),
                 ),
               ),
             ],

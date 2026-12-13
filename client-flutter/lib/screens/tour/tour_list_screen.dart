@@ -795,12 +795,17 @@ class _TourListScreenState extends State<TourListScreen> {
                     ),
                   ),
                   const Divider(height: 18),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
+                  SizedBox(
+                    width: double.infinity,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               dinhDangTienViet.format(t.giaNguoiLon),
@@ -823,61 +828,60 @@ class _TourListScreenState extends State<TourListScreen> {
                             ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          OutlinedButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => TourDetailScreen(tour: t),
-                                ),
-                              );
-                            },
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              visualDensity: VisualDensity.compact,
-                              foregroundColor: Colors.teal,
-                            ),
-                            child: const Text('Lịch trình'),
-                          ),
-                          const SizedBox(width: 6),
-                          ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => SuatPickerScreen(
-                                    tourId: t.id,
-                                    tenTour: t.ten,
-                                    giaNguoiLon: t.giaNguoiLon,
-                                    giaTreEm: t.giaTreEm,
-                                    soNgay: t.soNgay,
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            OutlinedButton(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => TourDetailScreen(tour: t),
                                   ),
+                                );
+                              },
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
                                 ),
-                              );
-                            },
-                            icon: const Icon(Icons.event_available, size: 15),
-                            label: const Text('Đặt tour'),
-                            style: ElevatedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 8,
+                                visualDensity: VisualDensity.compact,
+                                foregroundColor: Colors.teal,
                               ),
-                              backgroundColor: Colors.teal,
-                              foregroundColor: Colors.white,
-                              visualDensity: VisualDensity.compact,
+                              child: const Text('Lịch trình'),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                            ElevatedButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => SuatPickerScreen(
+                                      tourId: t.id,
+                                      tenTour: t.ten,
+                                      giaNguoiLon: t.giaNguoiLon,
+                                      giaTreEm: t.giaTreEm,
+                                      soNgay: t.soNgay,
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.event_available, size: 15),
+                              label: const Text('Đặt tour'),
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 11,
+                                  vertical: 8,
+                                ),
+                                backgroundColor: Colors.teal,
+                                foregroundColor: Colors.white,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

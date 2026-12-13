@@ -156,12 +156,16 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  'MÃ VÉ: ${ve.maVe}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.1,
-                                    color: Colors.teal,
+                                Flexible(
+                                  child: Text(
+                                    'MÃ VÉ: ${ve.maVe}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.1,
+                                      color: Colors.teal,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 6),

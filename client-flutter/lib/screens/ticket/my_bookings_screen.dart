@@ -548,9 +548,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   color: Colors.black54,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})',
-                  style: const TextStyle(fontSize: 13),
+                Expanded(
+                  child: Text(
+                    'Ngày đi: ${ngayHienThi(d.ngayDi)} (${d.gioTapTrung})',
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
               ],
             ),
@@ -563,9 +565,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   color: Colors.black54,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Khách: ${d.soNguoiLon} người lớn${d.soTreEm > 0 ? ", ${d.soTreEm} trẻ em" : ""}',
-                  style: const TextStyle(fontSize: 13),
+                Expanded(
+                  child: Text(
+                    'Khách: ${d.soNguoiLon} người lớn${d.soTreEm > 0 ? ", ${d.soTreEm} trẻ em" : ""}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ),
               ],
             ),

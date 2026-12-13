@@ -18,7 +18,11 @@ async function trongGiaoDich(callback) {
     await client.query('COMMIT');
     return ketQua;
   } catch (e) {
-    await client.query('ROLLBACK');
+    try {
+      await client.query('ROLLBACK');
+    } catch (_) {
+      // Bo qua loi rollback khi ket noi bi ngat de giu nguyen loi goc
+    }
     throw e;
   } finally {
     client.release();

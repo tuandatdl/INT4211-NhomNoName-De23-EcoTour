@@ -143,6 +143,10 @@ app.get('/tour', async (req, res) => {
 // GET /tour/:id - Chi tiết 1 tour công khai
 app.get('/tour/:id', async (req, res) => {
   try {
+    const tourId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(tourId) || tourId <= 0 || String(tourId) !== String(req.params.id).trim()) {
+      return res.status(400).json({ loi: 'Mã tour không hợp lệ' });
+    }
     const sql = `
       SELECT t.id, t.ten, t.mo_ta, t.so_ngay, t.gia_nguoi_lon, t.gia_tre_em, t.anh_url, t.trang_thai,
              COALESCE(ROUND(AVG(dg.so_sao_tour), 1), 5.0) AS danh_gia_sao,
@@ -154,7 +158,7 @@ app.get('/tour/:id', async (req, res) => {
       WHERE t.id = $1
       GROUP BY t.id
     `;
-    const r = await truyVan(sql, [req.params.id]);
+    const r = await truyVan(sql, [tourId]);
     if (r.rowCount === 0) {
       return res.status(404).json({ loi: 'Không tìm thấy tour du lịch' });
     }
@@ -167,7 +171,7 @@ app.get('/tour/:id', async (req, res) => {
          JOIN diem_den dd ON lt.diem_den_id = dd.id
          WHERE lt.tour_id = $1
          ORDER BY dd.id ASC`,
-        [req.params.id]
+        [tourId]
       ),
       truyVan(
         `SELECT
@@ -175,7 +179,7 @@ app.get('/tour/:id', async (req, res) => {
            COALESCE(ARRAY_AGG(DISTINCT diem_tap_trung) FILTER (WHERE diem_tap_trung IS NOT NULL), '{}') AS cac_diem_don
          FROM suat_khoi_hanh
          WHERE tour_id = $1 AND trang_thai != 'DA_HUY'`,
-        [req.params.id]
+        [tourId]
       )
     ]);
 
@@ -194,6 +198,9 @@ app.get('/tour/:id', async (req, res) => {
 app.get('/tour/:id/danh-gia', async (req, res) => {
   try {
     const tourId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(tourId) || tourId <= 0 || String(tourId) !== String(req.params.id).trim()) {
+      return res.status(400).json({ loi: 'Mã tour không hợp lệ' });
+    }
     const sql = `
       SELECT dg.id,
              dg.dat_cho_id,
@@ -243,6 +250,10 @@ app.get('/tour/:id/danh-gia', async (req, res) => {
 // GET /tour/:id/lich-trinh - Lịch trình chi tiết của tour theo thứ tự ngày và giờ
 app.get('/tour/:id/lich-trinh', async (req, res) => {
   try {
+    const tourId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(tourId) || tourId <= 0 || String(tourId) !== String(req.params.id).trim()) {
+      return res.status(400).json({ loi: 'Mã tour không hợp lệ' });
+    }
     const sql = `
       SELECT lt.id, lt.tour_id, lt.ngay_thu, lt.thu_tu, lt.gio, lt.hoat_dong, lt.diem_den_id,
              dd.ten AS ten_diem_den, dd.khu_vuc AS khu_vuc_diem_den,
@@ -252,7 +263,7 @@ app.get('/tour/:id/lich-trinh', async (req, res) => {
       WHERE lt.tour_id = $1
       ORDER BY lt.ngay_thu ASC, lt.thu_tu ASC
     `;
-    const r = await truyVan(sql, [req.params.id]);
+    const r = await truyVan(sql, [tourId]);
     return res.status(200).json(r.rows);
   } catch (e) {
     return res.status(500).json({ loi: 'Lỗi máy chủ khi lấy lịch trình tour' });
@@ -262,6 +273,10 @@ app.get('/tour/:id/lich-trinh', async (req, res) => {
 // GET /tour/:id/suat - Danh sách suất khởi hành kèm tính toán so_cho_con_lai
 app.get('/tour/:id/suat', async (req, res) => {
   try {
+    const tourId = parseInt(req.params.id, 10);
+    if (!Number.isInteger(tourId) || tourId <= 0 || String(tourId) !== String(req.params.id).trim()) {
+      return res.status(400).json({ loi: 'Mã tour không hợp lệ' });
+    }
     const sql = `
       SELECT s.id, s.tour_id, s.ngay_di, s.gio_tap_trung, s.diem_tap_trung,
              s.phuong_tien, s.so_cho, s.hdv_id,
@@ -275,7 +290,7 @@ app.get('/tour/:id/suat', async (req, res) => {
       GROUP BY s.id, h.ho_ten, h.sdt
       ORDER BY s.ngay_di ASC, s.gio_tap_trung ASC
     `;
-    const r = await truyVan(sql, [req.params.id]);
+    const r = await truyVan(sql, [tourId]);
     return res.status(200).json(r.rows);
   } catch (e) {
     return res.status(500).json({ loi: 'Lỗi máy chủ khi lấy danh sách suất khởi hành' });

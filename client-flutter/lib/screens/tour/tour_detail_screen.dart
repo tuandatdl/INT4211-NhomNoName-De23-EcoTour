@@ -169,65 +169,78 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.teal.shade800
-                                      .withValues(alpha: 0.92),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.place,
-                                      size: 14,
-                                      color: Colors.white,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      t.khuVuc,
-                                      style: const TextStyle(
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.teal.shade800
+                                        .withValues(alpha: 0.92),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.place,
+                                        size: 14,
                                         color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          t.khuVuc,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.72),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(
-                                      Icons.star,
-                                      size: 15,
-                                      color: Colors.amber,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      t.soLuotDanhGia > 0
-                                          ? '${t.danhGiaSao.toStringAsFixed(1)} (${t.soLuotDanhGia} đánh giá)'
-                                          : '${t.danhGiaSao.toStringAsFixed(1)} • Mới',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.star,
+                                        size: 15,
+                                        color: Colors.amber,
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          t.soLuotDanhGia > 0
+                                              ? '${t.danhGiaSao.toStringAsFixed(1)} (${t.soLuotDanhGia} đánh giá)'
+                                              : '${t.danhGiaSao.toStringAsFixed(1)} • Mới',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -407,8 +420,10 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                         ),
                         Text(
                           dinhDangTienViet.format(t.giaNguoiLon),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 18,
+                            fontSize: 17,
                             fontWeight: FontWeight.bold,
                             color: Colors.redAccent,
                           ),
@@ -416,19 +431,24 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                       ],
                     ),
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () => _moChonSuat(t),
-                    icon: const Icon(Icons.event_available),
-                    label: const Text(
-                      'CHỌN SUẤT & ĐẶT NGAY',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 13,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _moChonSuat(t),
+                      icon: const Icon(Icons.event_available, size: 18),
+                      label: const Text(
+                        'CHỌN SUẤT & ĐẶT',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -460,12 +480,14 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
                 color: Colors.teal.shade800,
               ),
               const SizedBox(width: 6),
-              Text(
-                'Bảng giá vé sinh thái niêm yết',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.teal.shade900,
-                  fontSize: 14,
+              Expanded(
+                child: Text(
+                  'Bảng giá vé sinh thái niêm yết',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal.shade900,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ],
@@ -474,13 +496,17 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('• Người lớn (từ 12 tuổi):'),
-              Text(
-                '${dinhDangTienViet.format(t.giaNguoiLon)} / khách',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.redAccent,
-                  fontSize: 15,
+              const Expanded(child: Text('• Người lớn (từ 12 tuổi):')),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${dinhDangTienViet.format(t.giaNguoiLon)} / khách',
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.redAccent,
+                    fontSize: 15,
+                  ),
                 ),
               ),
             ],
@@ -489,13 +515,17 @@ class _TourDetailScreenState extends State<TourDetailScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('• Trẻ em (dưới 12 tuổi):'),
-              Text(
-                '${dinhDangTienViet.format(t.giaTreEm)} / bé',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: Colors.teal.shade800,
-                  fontSize: 14.5,
+              const Expanded(child: Text('• Trẻ em (dưới 12 tuổi):')),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${dinhDangTienViet.format(t.giaTreEm)} / bé',
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.teal.shade800,
+                    fontSize: 14.5,
+                  ),
                 ),
               ),
             ],

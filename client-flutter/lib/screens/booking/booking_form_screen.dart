@@ -463,9 +463,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         color: Colors.teal,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'Khởi hành: ${ngayHienThi(widget.suat.ngayDi)} lúc ${widget.suat.gioTapTrung}',
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                      Expanded(
+                        child: Text(
+                          'Khởi hành: ${ngayHienThi(widget.suat.ngayDi)} lúc ${widget.suat.gioTapTrung}',
+                          style: const TextStyle(fontWeight: FontWeight.w500),
+                        ),
                       ),
                     ],
                   ),
@@ -519,21 +521,23 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Người lớn (từ 12 tuổi)',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              dinhDangTienViet.format(widget.giaNguoiLon),
-                              style: const TextStyle(
-                                color: Colors.teal,
-                                fontSize: 13,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Người lớn (từ 12 tuổi)',
+                                style: TextStyle(fontWeight: FontWeight.w600),
                               ),
-                            ),
-                          ],
+                              Text(
+                                dinhDangTienViet.format(widget.giaNguoiLon),
+                                style: const TextStyle(
+                                  color: Colors.teal,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         Row(
                           children: [
@@ -577,21 +581,23 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Trẻ em (dưới 12 tuổi)',
-                              style: TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            Text(
-                              dinhDangTienViet.format(widget.giaTreEm),
-                              style: const TextStyle(
-                                color: Colors.teal,
-                                fontSize: 13,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Trẻ em (dưới 12 tuổi)',
+                                style: TextStyle(fontWeight: FontWeight.w600),
                               ),
-                            ),
-                          ],
+                              Text(
+                                dinhDangTienViet.format(widget.giaTreEm),
+                                style: const TextStyle(
+                                  color: Colors.teal,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         Row(
                           children: [
