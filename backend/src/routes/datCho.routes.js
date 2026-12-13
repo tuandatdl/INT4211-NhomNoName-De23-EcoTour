@@ -72,24 +72,39 @@ router.post('/', xacThuc, async (req, res) => {
         throw err;
       }
 
-      // 3. May chu tu tinh tien dich vu kem theo tu CSDL
-      let tienDichVu = 0;
+      // 3. May chu tu tinh tien dich vu kem theo tu CSDL (gop trung ID neu co)
+      const dvMap = new Map();
       for (const dv of dsDichVu) {
-        if (!dv.dichVuId || !dv.soLuong || dv.soLuong <= 0) continue;
-        const dvRes = await client.query(
-          'SELECT id, gia FROM dich_vu_kem WHERE id = $1',
-          [dv.dichVuId]
-        );
-        if (dvRes.rowCount === 0) {
-          const err = new Error(`Dịch vụ kèm ID ${dv.dichVuId} không tồn tại`);
+        const dvId = Number(dv.dichVuId);
+        const soLuong = Number(dv.soLuong);
+        if (!dvId || !Number.isFinite(soLuong) || soLuong <= 0) continue;
+        if (!Number.isInteger(soLuong)) {
+          const err = new Error('Số lượng dịch vụ kèm phải là số nguyên dương');
           err.status = 400;
           throw err;
         }
-        tienDichVu += dvRes.rows[0].gia * Number(dv.soLuong);
+        dvMap.set(dvId, (dvMap.get(dvId) || 0) + soLuong);
+      }
+
+      let tienDichVu = 0;
+      for (const [dvId, soLuong] of dvMap.entries()) {
+        const dvRes = await client.query(
+          'SELECT id, gia FROM dich_vu_kem WHERE id = $1',
+          [dvId]
+        );
+        if (dvRes.rowCount === 0) {
+          const err = new Error(`Dịch vụ kèm ID ${dvId} không tồn tại`);
+          err.status = 400;
+          throw err;
+        }
+        tienDichVu += Number(dvRes.rows[0].gia) * soLuong;
       }
 
       // 4. May chu tu tinh tong tien don dat cho, ap dung khuyen mai tu CSDL (neu co) va sinh ma ve QR
-      const tongGoc = (soNguoiLon * suat.gia_nguoi_lon) + (soTreEm * suat.gia_tre_em) + tienDichVu;
+      const tongGoc =
+        (soNguoiLon * Number(suat.gia_nguoi_lon)) +
+        (soTreEm * Number(suat.gia_tre_em)) +
+        tienDichVu;
       let km = { ma: null, tienGiam: 0 };
       const maCode = chuanHoaMaKhuyenMai(maKhuyenMai);
       if (maCode) {
@@ -137,14 +152,13 @@ router.post('/', xacThuc, async (req, res) => {
       }
 
       // 6. Luu chi tiet dich vu kem theo
-      for (const dv of dsDichVu) {
-        if (!dv.dichVuId || !dv.soLuong || dv.soLuong <= 0) continue;
+      for (const [dvId, soLuong] of dvMap.entries()) {
         await client.query(
           `INSERT INTO dat_dich_vu (dat_cho_id, dich_vu_id, so_luong)
            VALUES ($1, $2, $3)
            ON CONFLICT (dat_cho_id, dich_vu_id)
            DO UPDATE SET so_luong = EXCLUDED.so_luong`,
-          [donDat.id, dv.dichVuId, Number(dv.soLuong)]
+          [donDat.id, dvId, soLuong]
         );
       }
 
@@ -301,7 +315,8 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
     const ketQua = await trongGiaoDich(async (client) => {
       // 1. Khoa dong don dat cho va lay thong tin khoi hanh
       const donRes = await client.query(
-        `SELECT dc.*, s.ngay_di, s.gio_tap_trung, s.trang_thai AS trang_thai_suat
+        `SELECT dc.*, TO_CHAR(s.ngay_di, 'YYYY-MM-DD') AS ngay_di_str,
+                s.ngay_di, s.gio_tap_trung, s.trang_thai AS trang_thai_suat
          FROM dat_cho dc
          JOIN suat_khoi_hanh s ON s.id = dc.suat_id
          WHERE dc.id = $1
@@ -334,13 +349,13 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
         throw err;
       }
 
-      // 3. Tinh so gio con lai tu hien tai den luc khoi hanh
+      // 3. Tinh so gio con lai tu hien tai den luc khoi hanh (theo gio Viet Nam UTC+7)
       const gioBatDau = (don.gio_tap_trung || '07:00').split('-')[0].trim();
       const gioClean = gioBatDau.length === 5 ? `${gioBatDau}:00` : gioBatDau;
 
       const timeDiffRes = await client.query(
-        `SELECT EXTRACT(EPOCH FROM (($1::date + $2::time) - CURRENT_TIMESTAMP)) / 3600 AS so_gio_con_lai`,
-        [don.ngay_di, gioClean]
+        `SELECT EXTRACT(EPOCH FROM ((($1::date + $2::time) AT TIME ZONE 'Asia/Ho_Chi_Minh') - CURRENT_TIMESTAMP)) / 3600 AS so_gio_con_lai`,
+        [don.ngay_di_str, gioClean]
       );
       const soGioConLai = parseFloat(timeDiffRes.rows[0].so_gio_con_lai);
 
@@ -404,108 +419,143 @@ async function xuLyDiemDanhTour(req, res) {
   }
 
   try {
-    let sql = `
-      SELECT dc.id, dc.suat_id, dc.khach_id, dc.ma_ve, dc.trang_thai,
-             nd.ho_ten AS ho_ten_khach, nd.sdt AS sdt_khach,
-             t.ten AS ten_tour, s.ngay_di, s.gio_tap_trung, s.diem_tap_trung
-      FROM dat_cho dc
-      JOIN nguoi_dung nd ON nd.id = dc.khach_id
-      JOIN suat_khoi_hanh s ON s.id = dc.suat_id
-      JOIN tour t ON t.id = s.tour_id
-      WHERE 1=1
-    `;
-    const params = [];
-    if (maVe) {
-      params.push(maVe.trim());
-      sql += ` AND dc.ma_ve = $${params.length}`;
-    } else {
-      params.push(Number(datChoId));
-      sql += ` AND dc.id = $${params.length}`;
-    }
-
-    const dcRes = await truyVan(sql, params);
-    if (dcRes.rowCount === 0) {
-      return res.status(404).json({ loi: 'Vé hoặc đơn đặt chỗ không tồn tại trong hệ thống' });
-    }
-
-    const donDat = dcRes.rows[0];
-    if (donDat.trang_thai === 'DA_HUY') {
-      return res.status(409).json({ loi: 'Vé này đã bị hủy, không thể lên xe/tau' });
-    }
-
-    // Lay danh sach hanh khach cua don
-    const hkRes = await truyVan(
-      `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
-              dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
-       FROM hanh_khach hk
-       LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
-       WHERE hk.dat_cho_id = $1
-       ORDER BY hk.id ASC`,
-      [donDat.id]
-    );
-
-    if (hkRes.rowCount === 0) {
-      return res.status(400).json({ loi: 'Đơn đặt chỗ không có dữ liệu hành khách' });
-    }
-
-    const danhSachHanhKhach = hkRes.rows;
-    let hanhKhachCanDiemDanh = [];
-
-    if (hanhKhachId) {
-      const timHk = danhSachHanhKhach.find((h) => h.id === Number(hanhKhachId));
-      if (!timHk) {
-        return res.status(404).json({ loi: `Không tìm thấy hành khách ID ${hanhKhachId} trong đoàn này` });
+    const ketQua = await trongGiaoDich(async (client) => {
+      let sql = `
+        SELECT dc.id, dc.suat_id, dc.khach_id, dc.ma_ve, dc.trang_thai,
+               nd.ho_ten AS ho_ten_khach, nd.sdt AS sdt_khach,
+               t.ten AS ten_tour, s.ngay_di, s.gio_tap_trung, s.diem_tap_trung,
+               s.trang_thai AS trang_thai_suat
+        FROM dat_cho dc
+        JOIN nguoi_dung nd ON nd.id = dc.khach_id
+        JOIN suat_khoi_hanh s ON s.id = dc.suat_id
+        JOIN tour t ON t.id = s.tour_id
+        WHERE 1=1
+      `;
+      const params = [];
+      if (maVe) {
+        params.push(String(maVe).trim());
+        sql += ` AND dc.ma_ve = $${params.length}`;
+      } else {
+        params.push(Number(datChoId));
+        sql += ` AND dc.id = $${params.length}`;
       }
-      if (timHk.diem_danh_id) {
-        return res.status(200).json({
-          thongBao: 'Hành khách này đã được điểm danh trước đó',
-          donDat,
-          hanhKhach: danhSachHanhKhach
-        });
-      }
-      hanhKhachCanDiemDanh.push(timHk);
-    } else {
-      // Quet theo maVe doan: diem danh cho tat ca hanh khach chua duoc diem danh
-      hanhKhachCanDiemDanh = danhSachHanhKhach.filter((h) => !h.diem_danh_id);
-    }
+      sql += ' FOR UPDATE OF dc';
 
-    // Ghi nhan diem danh vao bang diem_danh_tour
-    for (const hk of hanhKhachCanDiemDanh) {
-      await truyVan(
-        `INSERT INTO diem_danh_tour (dat_cho_id, hanh_khach_id, thoi_diem, nguoi_quet_id)
-         VALUES ($1, $2, NOW(), $3)`,
-        [donDat.id, hk.id, nguoiQuetId]
+      const dcRes = await client.query(sql, params);
+      if (dcRes.rowCount === 0) {
+        const err = new Error('Vé hoặc đơn đặt chỗ không tồn tại trong hệ thống');
+        err.status = 404;
+        throw err;
+      }
+
+      const donDat = dcRes.rows[0];
+      if (donDat.trang_thai === 'DA_HUY') {
+        const err = new Error('Vé này đã bị hủy, không thể lên xe/tàu');
+        err.status = 409;
+        throw err;
+      }
+      if (donDat.trang_thai_suat === 'DA_HUY') {
+        const err = new Error('Suất khởi hành của vé này đã bị hủy');
+        err.status = 409;
+        throw err;
+      }
+
+      // Lay danh sach hanh khach cua don
+      const hkRes = await client.query(
+        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
+                dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
+         FROM hanh_khach hk
+         LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
+         WHERE hk.dat_cho_id = $1
+         ORDER BY hk.id ASC`,
+        [donDat.id]
       );
-    }
 
-    // Cap nhat trang thai don dat cho thanh DA_CHECKIN neu chua cap nhat
-    if (donDat.trang_thai !== 'DA_CHECKIN') {
-      await truyVan("UPDATE dat_cho SET trang_thai = 'DA_CHECKIN' WHERE id = $1", [donDat.id]);
-    }
+      if (hkRes.rowCount === 0) {
+        const err = new Error('Đơn đặt chỗ không có dữ liệu hành khách');
+        err.status = 400;
+        throw err;
+      }
 
-    // Lay lai danh sach hanh khach cap nhat
-    const hkCapNhatRes = await truyVan(
-      `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
-              dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
-       FROM hanh_khach hk
-       LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
-       WHERE hk.dat_cho_id = $1
-       ORDER BY hk.id ASC`,
-      [donDat.id]
-    );
+      const danhSachHanhKhach = hkRes.rows;
+      let hanhKhachCanDiemDanh = [];
 
-    return res.status(201).json({
-      thongBao: `Điểm danh thành công cho ${hanhKhachCanDiemDanh.length} hành khách`,
-      soKhachVuaDiemDanh: hanhKhachCanDiemDanh.length,
-      tongKhachTrongDoan: danhSachHanhKhach.length,
-      donDat: {
-        ...donDat,
-        trang_thai: 'DA_CHECKIN'
-      },
-      danhSachHanhKhach: hkCapNhatRes.rows
+      if (hanhKhachId) {
+        const timHk = danhSachHanhKhach.find((h) => h.id === Number(hanhKhachId));
+        if (!timHk) {
+          const err = new Error(`Không tìm thấy hành khách ID ${hanhKhachId} trong đoàn này`);
+          err.status = 404;
+          throw err;
+        }
+        if (timHk.diem_danh_id) {
+          return {
+            statusCode: 409,
+            body: {
+              loi: 'Hành khách này đã được điểm danh trước đó, không thể quét trùng lặp',
+              donDat,
+              hanhKhach: danhSachHanhKhach
+            }
+          };
+        }
+        hanhKhachCanDiemDanh.push(timHk);
+      } else {
+        // Quet theo maVe doan: diem danh cho tat ca hanh khach chua duoc diem danh
+        hanhKhachCanDiemDanh = danhSachHanhKhach.filter((h) => !h.diem_danh_id);
+        if (donDat.trang_thai === 'DA_CHECKIN' || hanhKhachCanDiemDanh.length === 0) {
+          return {
+            statusCode: 409,
+            body: {
+              loi: `Vé ${donDat.ma_ve} đã được điểm danh trước đó, không thể quét trùng lặp`,
+              donDat,
+              danhSachHanhKhach
+            }
+          };
+        }
+      }
+
+      // Ghi nhan diem danh vao bang diem_danh_tour
+      for (const hk of hanhKhachCanDiemDanh) {
+        await client.query(
+          `INSERT INTO diem_danh_tour (dat_cho_id, hanh_khach_id, thoi_diem, nguoi_quet_id)
+           VALUES ($1, $2, NOW(), $3)`,
+          [donDat.id, hk.id, nguoiQuetId]
+        );
+      }
+
+      // Cap nhat trang thai don dat cho thanh DA_CHECKIN
+      if (donDat.trang_thai !== 'DA_CHECKIN') {
+        await client.query("UPDATE dat_cho SET trang_thai = 'DA_CHECKIN' WHERE id = $1", [donDat.id]);
+      }
+
+      // Lay lai danh sach hanh khach cap nhat
+      const hkCapNhatRes = await client.query(
+        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
+                dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
+         FROM hanh_khach hk
+         LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
+         WHERE hk.dat_cho_id = $1
+         ORDER BY hk.id ASC`,
+        [donDat.id]
+      );
+
+      return {
+        statusCode: 201,
+        body: {
+          thongBao: `Điểm danh thành công cho ${hanhKhachCanDiemDanh.length} hành khách`,
+          soKhachVuaDiemDanh: hanhKhachCanDiemDanh.length,
+          tongKhachTrongDoan: danhSachHanhKhach.length,
+          donDat: {
+            ...donDat,
+            trang_thai: 'DA_CHECKIN'
+          },
+          danhSachHanhKhach: hkCapNhatRes.rows
+        }
+      };
     });
+
+    return res.status(ketQua.statusCode).json(ketQua.body);
   } catch (e) {
-    return res.status(500).json({ loi: e.message || 'Lỗi máy chủ khi quét QR điểm danh' });
+    return res.status(e.status || 500).json({ loi: e.message || 'Lỗi máy chủ khi quét QR điểm danh' });
   }
 }
 

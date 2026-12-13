@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ecotour_client/model/tour_model.dart';
 import 'package:ecotour_client/models/booking_model.dart';
@@ -25,7 +26,9 @@ void main() {
 
   test('Lịch trình chi tiết Tour: parse đúng các mốc giờ và điểm đến', () {
     final ds = (m['lich_trinh'] as List)
-        .map((e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => LichTrinhModel.fromJson(Map<String, dynamic>.from(e as Map)),
+        )
         .toList();
     expect(ds.length, 3);
     expect(ds.first.gio.isNotEmpty, true);
@@ -39,13 +42,18 @@ void main() {
     expect(ds.first.conNhanKhach, true);
   });
 
-  test('Đơn của tôi: parse tiền dạng chuỗi và trạng thái DA_DAT/DA_CHECKIN/DA_HUY', () {
-    final ds = (m['don'] as List).map((e) => DatChoItemModel.fromJson(e)).toList();
-    expect(ds.isNotEmpty, true);
-    expect(ds.any((d) => d.tongTien == 2840000), true);
-    expect(ds.firstWhere((d) => d.trangThai == 'DA_DAT').coTheHuy, true);
-    expect(ds.firstWhere((d) => d.trangThai == 'DA_CHECKIN').coTheHuy, false);
-  });
+  test(
+    'Đơn của tôi: parse tiền dạng chuỗi và trạng thái DA_DAT/DA_CHECKIN/DA_HUY',
+    () {
+      final ds = (m['don'] as List)
+          .map((e) => DatChoItemModel.fromJson(e))
+          .toList();
+      expect(ds.isNotEmpty, true);
+      expect(ds.any((d) => d.tongTien == 2840000), true);
+      expect(ds.firstWhere((d) => d.trangThai == 'DA_DAT').coTheHuy, true);
+      expect(ds.firstWhere((d) => d.trangThai == 'DA_CHECKIN').coTheHuy, false);
+    },
+  );
 
   test('Vé chi tiết: hành khách, điểm danh, dịch vụ kèm', () {
     final v = VeChiTietModel.fromJson(Map<String, dynamic>.from(m['ve']));
@@ -116,9 +124,10 @@ void main() {
           'so_sao_tour': 5,
           'so_sao_hdv': 5,
           'noi_dung': 'Tour xuất sắc!',
-          'anh_url': 'https://images.unsplash.com/photo-1511497584788-87676104235f',
+          'anh_url':
+              'https://images.unsplash.com/photo-1511497584788-87676104235f',
           'ten_khach': 'Nguyễn Văn A',
-        }
+        },
       ],
     });
     expect(dgTongHop.tongLuot, 1);
@@ -129,7 +138,10 @@ void main() {
     expect(km10.tinhTienGiam(tongGoc: 1000000, tongKhach: 2), 100000);
     expect(km10.tinhTienGiam(tongGoc: 2000000, tongKhach: 2), 150000);
     final kmNhom4 = timKhuyenMaiTheoMa('NHOM4')!;
-    expect(kmNhom4.kiemTraDieuKien(tongGoc: 1000000, tongKhach: 2) != null, true);
+    expect(
+      kmNhom4.kiemTraDieuKien(tongGoc: 1000000, tongKhach: 2) != null,
+      true,
+    );
     expect(kmNhom4.tinhTienGiam(tongGoc: 1000000, tongKhach: 4), 100000);
 
     final kmApi = KhuyenMaiModel.fromJson({
@@ -205,6 +217,25 @@ void main() {
       'trang_thai_suat': 'KHOI_HANH',
     });
     expect(donDaCheckIn.coTheDanhGia, true);
+
+    final donDaDanhGia = DatChoItemModel.fromJson({
+      'id': 22,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': '1000000.00',
+      'tien_hoan': '0.00',
+      'ma_ve': 'VE-22',
+      'trang_thai': 'DA_CHECKIN',
+      'trang_thai_suat': 'KHOI_HANH',
+      'da_danh_gia': true,
+    });
+    expect(donDaDanhGia.coTheDanhGia, false);
 
     final donSuatHoanTat = DatChoItemModel.fromJson({
       'id': 3,

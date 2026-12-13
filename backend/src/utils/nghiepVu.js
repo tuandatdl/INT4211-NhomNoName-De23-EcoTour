@@ -126,9 +126,10 @@ function tinhGiamGiaTuKhuyenMai(km, { tongGoc, tongKhach, now = new Date() }) {
 
 /**
  * Kiem tra quyen va trang thai don dat cho truoc khi cho phep gui danh gia.
- * Chi cho phep danh gia sau khi da check-in hoac suat/chuyen di da hoan tat.
+ * Chi cho phep danh gia sau khi da check-in hoac suat/chuyen di da hoan tat, va moi don chi danh gia 1 lan.
  */
-function kiemTraDieuKienDanhGia(don, nguoiDungId) {
+function kiemTraDieuKienDanhGia(don, nguoiDungId, options = {}) {
+  const { daDanhGia = false } = options;
   if (!don) {
     return { hopLe: false, status: 404, loi: 'Không tìm thấy đơn đặt chỗ để đánh giá' };
   }
@@ -137,6 +138,9 @@ function kiemTraDieuKienDanhGia(don, nguoiDungId) {
   }
   if (don.trang_thai === 'DA_HUY') {
     return { hopLe: false, status: 400, loi: 'Không thể đánh giá đơn đặt chỗ đã hủy' };
+  }
+  if (daDanhGia) {
+    return { hopLe: false, status: 409, loi: 'Đơn đặt chỗ này đã được đánh giá trước đó' };
   }
 
   const trangThaiDonHopLe = ['DA_CHECKIN', 'HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai);

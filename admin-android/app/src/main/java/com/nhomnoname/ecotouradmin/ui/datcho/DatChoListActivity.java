@@ -18,6 +18,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.api.TokenStore;
 import com.nhomnoname.ecotouradmin.models.DatChoItem;
 import com.nhomnoname.ecotouradmin.ui.auth.LoginActivity;
@@ -169,7 +170,8 @@ public class DatChoListActivity extends AppCompatActivity {
                     Snackbar.make(rootView, "Đã hủy đơn và cập nhật tiền hoàn thành công!", Snackbar.LENGTH_LONG).show();
                     taiDanhSachDatCho();
                 } else {
-                    Toast.makeText(DatChoListActivity.this, "Không thể hủy đơn: " + res.code(), Toast.LENGTH_SHORT).show();
+                    if (ApiHelper.xuLyNeuHetPhien(DatChoListActivity.this, res)) return;
+                    Toast.makeText(DatChoListActivity.this, ApiHelper.parseLoi(res, "Không thể hủy đơn"), Toast.LENGTH_LONG).show();
                 }
             }
 

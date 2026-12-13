@@ -104,7 +104,7 @@ app.get('/tour', async (req, res) => {
              COUNT(DISTINCT dg.id)::int AS so_luot_danh_gia
       FROM tour t
       LEFT JOIN suat_khoi_hanh s ON t.id = s.tour_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id
+      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
       LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       WHERE t.trang_thai = 'HOAT_DONG'
     `;
@@ -149,7 +149,7 @@ app.get('/tour/:id', async (req, res) => {
              COUNT(DISTINCT dg.id)::int AS so_luot_danh_gia
       FROM tour t
       LEFT JOIN suat_khoi_hanh s ON t.id = s.tour_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id
+      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
       LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       WHERE t.id = $1
       GROUP BY t.id
@@ -210,7 +210,7 @@ app.get('/tour/:id/danh-gia', async (req, res) => {
       JOIN suat_khoi_hanh s ON dc.suat_id = s.id
       JOIN nguoi_dung nd ON dc.khach_id = nd.id
       LEFT JOIN huong_dan_vien hdv ON s.hdv_id = hdv.id
-      WHERE s.tour_id = $1
+      WHERE s.tour_id = $1 AND dc.trang_thai != 'DA_HUY'
       ORDER BY dg.tao_luc DESC, dg.id DESC
     `;
     const r = await truyVan(sql, [tourId]);
@@ -296,13 +296,17 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
 
   try {
     const donRes = await truyVan(
-      `SELECT dc.id, dc.khach_id, dc.trang_thai, s.trang_thai AS trang_thai_suat
+      `SELECT dc.id, dc.khach_id, dc.trang_thai, s.trang_thai AS trang_thai_suat,
+              EXISTS (SELECT 1 FROM danh_gia dg WHERE dg.dat_cho_id = dc.id) AS da_danh_gia
        FROM dat_cho dc
        JOIN suat_khoi_hanh s ON s.id = dc.suat_id
        WHERE dc.id = $1`,
       [datChoId]
     );
-    const check = kiemTraDieuKienDanhGia(donRes.rows[0], req.nguoiDung.id);
+    const don = donRes.rows[0];
+    const check = kiemTraDieuKienDanhGia(don, req.nguoiDung.id, {
+      daDanhGia: Boolean(don && don.da_danh_gia)
+    });
     if (!check.hopLe) {
       return res.status(check.status).json({ loi: check.loi });
     }
@@ -310,16 +314,14 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
     const r = await truyVan(
       `INSERT INTO danh_gia (dat_cho_id, so_sao_tour, so_sao_hdv, noi_dung, anh_url, tao_luc)
        VALUES ($1, $2, $3, $4, $5, NOW())
-       ON CONFLICT (dat_cho_id) DO UPDATE
-       SET so_sao_tour = EXCLUDED.so_sao_tour,
-           so_sao_hdv = EXCLUDED.so_sao_hdv,
-           noi_dung = EXCLUDED.noi_dung,
-           anh_url = EXCLUDED.anh_url
        RETURNING *`,
       [datChoId, saoTour, saoHdv, ghiChu, anhUrl || null]
     );
     return res.status(201).json(r.rows[0]);
   } catch (e) {
+    if (e.code === '23505') {
+      return res.status(409).json({ loi: 'Đơn đặt chỗ này đã được đánh giá trước đó' });
+    }
     return res.status(500).json({ loi: 'Lỗi máy chủ khi gửi đánh giá' });
   }
 });

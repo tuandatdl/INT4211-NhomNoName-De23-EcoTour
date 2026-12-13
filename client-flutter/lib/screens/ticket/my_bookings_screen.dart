@@ -232,8 +232,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         builder: (context, snapshot) {
           final tatCaDon = snapshot.data ?? [];
           final soHieuLuc = tatCaDon.where((d) => d.dangHieuLuc).length;
-          final soCheckIn =
-              tatCaDon.where((d) => d.trangThai == 'DA_CHECKIN').length;
+          final soCheckIn = tatCaDon
+              .where((d) => d.trangThai == 'DA_CHECKIN')
+              .length;
           final soDaHuy = tatCaDon.where((d) => d.daHuy).length;
 
           return Column(
@@ -241,8 +242,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               // Thanh lọc nhanh kèm số lượng từng trạng thái
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.teal.shade50,
                   border: Border(
@@ -311,9 +314,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   ),
                 ),
 
-              Expanded(
-                child: _xayDungNoiDungDanhSach(snapshot, tatCaDon),
-              ),
+              Expanded(child: _xayDungNoiDungDanhSach(snapshot, tatCaDon)),
             ],
           );
         },
@@ -598,7 +599,34 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
-                  if (d.coTheDanhGia)
+                  if (daDanhGia)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.teal.shade200),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.star, size: 15, color: Colors.amber),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Đã đánh giá',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.teal.shade800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (d.coTheDanhGia)
                     TextButton.icon(
                       onPressed: () => _moManHinhDanhGia(d),
                       style: TextButton.styleFrom(
@@ -608,14 +636,14 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
-                      icon: Icon(
-                        daDanhGia ? Icons.star : Icons.star_outline,
+                      icon: const Icon(
+                        Icons.star_outline,
                         size: 16,
                         color: Colors.amber,
                       ),
-                      label: Text(
-                        daDanhGia ? 'Sửa đánh giá' : 'Đánh giá',
-                        style: const TextStyle(color: Colors.teal),
+                      label: const Text(
+                        'Đánh giá',
+                        style: TextStyle(color: Colors.teal),
                       ),
                     )
                   else if (!d.daHuy)
@@ -706,16 +734,15 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     );
   }
 
-  void _moVeQr(DatChoItemModel d) {
-    Navigator.push(
+  Future<void> _moVeQr(DatChoItemModel d) async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => TicketQrScreen(
-          datChoId: d.id,
-          maVe: d.maVe,
-          tenTour: d.tenTour,
-        ),
+        builder: (_) =>
+            TicketQrScreen(datChoId: d.id, maVe: d.maVe, tenTour: d.tenTour),
       ),
     );
+    if (!mounted) return;
+    _taiDanhSachDon();
   }
 }

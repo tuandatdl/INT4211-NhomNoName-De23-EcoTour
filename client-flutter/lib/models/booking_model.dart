@@ -148,9 +148,7 @@ class DichVuKemModel {
       return true;
     }
     if (dv.contains('bbq') &&
-        (soNgay >= 2 ||
-            tour.contains('hải sản') ||
-            tour.contains('cần giờ'))) {
+        (soNgay >= 2 || tour.contains('hải sản') || tour.contains('cần giờ'))) {
       return true;
     }
     if (dv.contains('xe đạp') &&
@@ -178,7 +176,8 @@ class DatChoItemModel {
   final int tongTien;
   final int tienHoan;
   final String maVe;
-  final String trangThai; // 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'HOAN_TAT', 'DA_HUY'
+  final String
+  trangThai; // 'DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN', 'HOAN_TAT', 'DA_HUY'
   final String? trangThaiSuat;
   final String? maKhuyenMai;
   final int tienGiam;
@@ -224,8 +223,8 @@ class DatChoItemModel {
       trangThaiSuat == 'HOAN_TAT' ||
       trangThaiSuat == 'DA_HOAN_TAT';
 
-  /// Chỉ cho phép đánh giá khi không bị hủy và đã check-in hoặc chuyến đi đã hoàn tất.
-  bool get coTheDanhGia => !daHuy && (daCheckIn || daHoanTat);
+  /// Chỉ cho phép đánh giá một lần khi không bị hủy và đã check-in hoặc chuyến đi đã hoàn tất.
+  bool get coTheDanhGia => !daHuy && !daDanhGia && (daCheckIn || daHoanTat);
 
   factory DatChoItemModel.fromJson(Map<String, dynamic> json) {
     return DatChoItemModel(
@@ -427,8 +426,9 @@ class KhuyenMaiModel {
       giamCoDinh: loai == 'PHAN_TRAM' ? 0 : giaTri,
       donToiThieu: soNguyen(json['don_toi_thieu']),
       khachToiThieu: soNguyen(json['so_khach_toi_thieu'], 1),
-      gioiHanLuot:
-          json['gioi_han_luot'] == null ? null : soNguyen(json['gioi_han_luot']),
+      gioiHanLuot: json['gioi_han_luot'] == null
+          ? null
+          : soNguyen(json['gioi_han_luot']),
       daSuDung: soNguyen(json['da_su_dung']),
       trangThai: json['trang_thai']?.toString() ?? 'HOAT_DONG',
     );

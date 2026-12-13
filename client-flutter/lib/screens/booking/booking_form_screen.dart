@@ -131,8 +131,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
 
   /// Giữ lại thông tin đã nhập khi tăng/giảm số khách, chỉ thêm/bớt ô ở cuối mỗi nhóm.
   void _dongBoDanhSachHanhKhach() {
-    final nguoiLonCu =
-        _dsHanhKhach.where((k) => k.loaiVe == 'NGUOI_LON').toList();
+    final nguoiLonCu = _dsHanhKhach
+        .where((k) => k.loaiVe == 'NGUOI_LON')
+        .toList();
     final treEmCu = _dsHanhKhach.where((k) => k.loaiVe == 'TRE_EM').toList();
 
     final List<HanhKhachModel> moi = [];
@@ -152,12 +153,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       moi.add(
         i < treEmCu.length
             ? treEmCu[i]
-            : HanhKhachModel(
-                hoTen: '',
-                namSinh: 0,
-                cccd: '',
-                loaiVe: 'TRE_EM',
-              ),
+            : HanhKhachModel(hoTen: '', namSinh: 0, cccd: '', loaiVe: 'TRE_EM'),
       );
     }
     _dsHanhKhach = moi;
@@ -208,58 +204,36 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       return;
     }
 
-    KhuyenMaiModel? km;
-    for (final item in _dsKhuyenMai) {
-      if (item.ma == code) {
-        km = item;
-        break;
-      }
-    }
-
-    if (km == null) {
-      setState(() {
-        _dangKiemTraKm = true;
-        _loiKm = null;
-      });
-      try {
-        km = await ApiService.kiemTraMaKhuyenMai(
-          maKhuyenMai: code,
-          tongGoc: _tongTienTamTinh,
-          tongKhach: _soNguoiLon + _soTreEm,
-        );
-        if (!mounted) return;
-        setState(() {
-          _dangKiemTraKm = false;
-          _khuyenMaiChon = km;
-          _maKmCtrl.text = km!.ma;
-          _loiKm = null;
-          if (!_dsKhuyenMai.any((e) => e.ma == km!.ma)) {
-            _dsKhuyenMai = [km, ..._dsKhuyenMai];
-          }
-        });
-      } catch (e) {
-        if (!mounted) return;
-        setState(() {
-          _dangKiemTraKm = false;
-          _loiKm = e.toString();
-        });
-      }
-      return;
-    }
-
-    final loi = km.kiemTraDieuKien(
-      tongGoc: _tongTienTamTinh,
-      tongKhach: _soNguoiLon + _soTreEm,
-    );
     setState(() {
-      if (loi != null) {
-        _loiKm = loi;
-      } else {
-        _khuyenMaiChon = km;
-        _maKmCtrl.text = km!.ma;
-        _loiKm = null;
-      }
+      _dangKiemTraKm = true;
+      _loiKm = null;
     });
+    try {
+      final km = await ApiService.kiemTraMaKhuyenMai(
+        maKhuyenMai: code,
+        tongGoc: _tongTienTamTinh,
+        tongKhach: _soNguoiLon + _soTreEm,
+      );
+      if (!mounted) return;
+      setState(() {
+        _dangKiemTraKm = false;
+        _khuyenMaiChon = km;
+        _maKmCtrl.text = km.ma;
+        _loiKm = null;
+        final idx = _dsKhuyenMai.indexWhere((e) => e.ma == km.ma);
+        if (idx >= 0) {
+          _dsKhuyenMai[idx] = km;
+        } else {
+          _dsKhuyenMai = [km, ..._dsKhuyenMai];
+        }
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _dangKiemTraKm = false;
+        _loiKm = e.toString();
+      });
+    }
   }
 
   void _chonHoacBoVoucher(KhuyenMaiModel km) {
@@ -455,9 +429,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     final conChoHopLe = _gioiHanKhachDoan > 0 && tongKhach <= _gioiHanKhachDoan;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Đặt Tour & Hành Khách'),
-      ),
+      appBar: AppBar(title: const Text('Đặt Tour & Hành Khách')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -485,7 +457,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.calendar_today, size: 15, color: Colors.teal),
+                      const Icon(
+                        Icons.calendar_today,
+                        size: 15,
+                        color: Colors.teal,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'Khởi hành: ${ngayHienThi(widget.suat.ngayDi)} lúc ${widget.suat.gioTapTrung}',
@@ -497,12 +473,19 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(Icons.location_on, size: 15, color: Colors.redAccent),
+                      const Icon(
+                        Icons.location_on,
+                        size: 15,
+                        color: Colors.redAccent,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           widget.suat.diemTapTrung,
-                          style: const TextStyle(fontSize: 13, color: Colors.black54),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.black54,
+                          ),
                         ),
                       ),
                     ],
@@ -512,7 +495,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                     'Số chỗ còn nhận: $_gioiHanKhachDoan / ${widget.suat.soCho} chỗ',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: _gioiHanKhachDoan > 0 ? Colors.green.shade800 : Colors.red,
+                      color: _gioiHanKhachDoan > 0
+                          ? Colors.green.shade800
+                          : Colors.red,
                     ),
                   ),
                 ],
@@ -750,8 +735,9 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             flex: 2,
                             child: TextFormField(
-                              initialValue:
-                                  hk.namSinh == 0 ? '' : hk.namSinh.toString(),
+                              initialValue: hk.namSinh == 0
+                                  ? ''
+                                  : hk.namSinh.toString(),
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
@@ -1146,7 +1132,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             ] else if (_khuyenMaiChon != null && _tienGiamTamTinh > 0) ...[
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.green.shade50,
                   borderRadius: BorderRadius.circular(8),
@@ -1154,7 +1143,11 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.check_circle, size: 16, color: Colors.green),
+                    const Icon(
+                      Icons.check_circle,
+                      size: 16,
+                      color: Colors.green,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -1202,113 +1195,114 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _dsKhuyenMai.length,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(width: 8),
                   itemBuilder: (context, idx) {
                     final km = _dsKhuyenMai[idx];
-                  final dangChon = _khuyenMaiChon?.ma == km.ma;
-                  final duDieuKien =
-                      km.kiemTraDieuKien(
-                        tongGoc: _tongTienTamTinh,
-                        tongKhach: tongKhach,
-                      ) ==
-                      null;
+                    final dangChon = _khuyenMaiChon?.ma == km.ma;
+                    final duDieuKien =
+                        km.kiemTraDieuKien(
+                          tongGoc: _tongTienTamTinh,
+                          tongKhach: tongKhach,
+                        ) ==
+                        null;
 
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => _chonHoacBoVoucher(km),
-                    child: Container(
-                      width: 205,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: dangChon
-                            ? Colors.teal.shade50
-                            : (duDieuKien
-                                  ? Colors.white
-                                  : Colors.grey.shade100),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _chonHoacBoVoucher(km),
+                      child: Container(
+                        width: 205,
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
                           color: dangChon
-                              ? Colors.teal
+                              ? Colors.teal.shade50
                               : (duDieuKien
-                                    ? Colors.teal.shade100
-                                    : Colors.grey.shade300),
-                          width: dangChon ? 1.6 : 1,
+                                    ? Colors.white
+                                    : Colors.grey.shade100),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: dangChon
+                                ? Colors.teal
+                                : (duDieuKien
+                                      ? Colors.teal.shade100
+                                      : Colors.grey.shade300),
+                            width: dangChon ? 1.6 : 1,
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: dangChon
+                                        ? Colors.teal
+                                        : (duDieuKien
+                                              ? Colors.orange.shade100
+                                              : Colors.grey.shade300),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    km.ma,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: dangChon
+                                          ? Colors.white
+                                          : Colors.black87,
+                                    ),
+                                  ),
                                 ),
-                                decoration: BoxDecoration(
+                                Icon(
+                                  dangChon
+                                      ? Icons.check_circle
+                                      : (duDieuKien
+                                            ? Icons.add_circle_outline
+                                            : Icons.lock_outline),
+                                  size: 17,
                                   color: dangChon
                                       ? Colors.teal
                                       : (duDieuKien
-                                            ? Colors.orange.shade100
-                                            : Colors.grey.shade300),
-                                  borderRadius: BorderRadius.circular(6),
+                                            ? Colors.teal
+                                            : Colors.grey),
                                 ),
-                                child: Text(
-                                  km.ma,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: dangChon
-                                        ? Colors.white
-                                        : Colors.black87,
-                                  ),
-                                ),
-                              ),
-                              Icon(
-                                dangChon
-                                    ? Icons.check_circle
-                                    : (duDieuKien
-                                          ? Icons.add_circle_outline
-                                          : Icons.lock_outline),
-                                size: 17,
-                                color: dangChon
-                                    ? Colors.teal
-                                    : (duDieuKien
-                                          ? Colors.teal
-                                          : Colors.grey),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            km.tieuDe,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.5,
-                              color: duDieuKien
-                                  ? Colors.black87
-                                  : Colors.black45,
+                              ],
                             ),
-                          ),
-                          Text(
-                            km.moTa,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.black54,
+                            Text(
+                              km.tieuDe,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12.5,
+                                color: duDieuKien
+                                    ? Colors.black87
+                                    : Colors.black45,
+                              ),
                             ),
-                          ),
-                        ],
+                            Text(
+                              km.moTa,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
           ],
         ),
       ),

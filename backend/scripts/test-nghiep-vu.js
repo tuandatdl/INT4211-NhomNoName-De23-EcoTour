@@ -119,6 +119,15 @@ test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () =>
       .hopLe,
     true
   );
+
+  // Da danh gia roi -> 409 chan gui trung lap
+  const daDanhGia = kiemTraDieuKienDanhGia(
+    { khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'HOAN_TAT' },
+    10,
+    { daDanhGia: true }
+  );
+  assert.equal(daDanhGia.hopLe, false);
+  assert.equal(daDanhGia.status, 409);
 });
 
 test('Chan huy don khi suat khoi hanh da khoi hanh hoac hoan tat', () => {
