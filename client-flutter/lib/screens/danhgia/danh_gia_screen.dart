@@ -51,6 +51,17 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
   }
 
   Future<void> _guiDanhGia() async {
+    if (!widget.don.coTheDanhGia) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Chỉ có thể đánh giá sau khi đã check-in hoặc chuyến đi đã hoàn tất.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _dangGui = true);

@@ -131,5 +131,95 @@ void main() {
     final kmNhom4 = timKhuyenMaiTheoMa('NHOM4')!;
     expect(kmNhom4.kiemTraDieuKien(tongGoc: 1000000, tongKhach: 2) != null, true);
     expect(kmNhom4.tinhTienGiam(tongGoc: 1000000, tongKhach: 4), 100000);
+
+    final kmApi = KhuyenMaiModel.fromJson({
+      'id': 9,
+      'ma': 'he2026',
+      'tieu_de': 'Hè rực rỡ 15%',
+      'mo_ta': 'Giảm 15% tối đa 200k',
+      'loai_giam': 'PHAN_TRAM',
+      'gia_tri': '15.00',
+      'giam_toi_da': '200000.00',
+      'don_toi_thieu': '500000.00',
+      'so_khach_toi_thieu': 2,
+      'gioi_han_luot': 50,
+      'da_su_dung': 10,
+      'trang_thai': 'HOAT_DONG',
+    });
+    expect(kmApi.ma, 'HE2026');
+    expect(kmApi.tinhTienGiam(tongGoc: 1000000, tongKhach: 2), 150000);
+    expect(kmApi.tinhTienGiam(tongGoc: 2000000, tongKhach: 2), 200000);
+
+    final donMoiDat = DatChoItemModel.fromJson({
+      'id': 1,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-1',
+      'trang_thai': 'DA_XAC_NHAN',
+      'trang_thai_suat': 'MO_BAN',
+    });
+    expect(donMoiDat.coTheDanhGia, false);
+
+    final donDaCheckIn = DatChoItemModel.fromJson({
+      'id': 2,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-2',
+      'trang_thai': 'DA_CHECKIN',
+      'trang_thai_suat': 'KHOI_HANH',
+    });
+    expect(donDaCheckIn.coTheDanhGia, true);
+
+    final donSuatHoanTat = DatChoItemModel.fromJson({
+      'id': 3,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-3',
+      'trang_thai': 'DA_DAT',
+      'trang_thai_suat': 'HOAN_TAT',
+    });
+    expect(donSuatHoanTat.coTheDanhGia, true);
+
+    final donDaHuy = DatChoItemModel.fromJson({
+      'id': 4,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 1000000,
+      'ma_ve': 'VE-4',
+      'trang_thai': 'DA_HUY',
+      'trang_thai_suat': 'HOAN_TAT',
+    });
+    expect(donDaHuy.coTheDanhGia, false);
   });
 }
