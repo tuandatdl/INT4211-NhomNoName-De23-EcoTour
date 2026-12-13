@@ -23,6 +23,7 @@ import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.models.SuatKhoiHanh;
 import com.nhomnoname.ecotouradmin.models.Tour;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import retrofit2.Call;
@@ -205,6 +206,57 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
                 layoutErrorSuat.setVisibility(View.VISIBLE);
                 tvErrorSuatMsg.setText("Lỗi kết nối máy chủ: " + t.getMessage());
                 Log.e(TAG, "Loi tai suat khoi hanh", t);
+            }
+        });
+    }
+
+    @Override
+    public void onChangeStatusSuat(SuatKhoiHanh suat) {
+        final String[] maTrangThai = {"MO_BAN", "KHOI_HANH", "HOAN_TAT", "HET_CHO", "DA_HUY"};
+        final String[] tenHienThi = {
+                "Mở bán (MO_BAN)",
+                "Đang khởi hành (KHOI_HANH)",
+                "Đã hoàn tất chuyến (HOAN_TAT)",
+                "Hết chỗ (HET_CHO)",
+                "Đã hủy (DA_HUY)"
+        };
+        int macDinh = 0;
+        for (int i = 0; i < maTrangThai.length; i++) {
+            if (maTrangThai[i].equalsIgnoreCase(suat.trangThai)) {
+                macDinh = i;
+                break;
+            }
+        }
+        final int[] chon = {macDinh};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Cập nhật trạng thái suất #" + suat.id)
+                .setSingleChoiceItems(tenHienThi, macDinh, (d, which) -> chon[0] = which)
+                .setPositiveButton("Lưu Trạng Thái", (d, w) -> capNhatTrangThaiSuat(suat.id, maTrangThai[chon[0]]))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
+    private void capNhatTrangThaiSuat(int suatId, String trangThaiMoi) {
+        progressSuatList.setVisibility(View.VISIBLE);
+        Map<String, Object> body = new HashMap<>();
+        body.put("trang_thai", trangThaiMoi);
+        ApiClient.get(this).capNhatSuat(suatId, body).enqueue(new Callback<Map<String, Object>>() {
+            @Override
+            public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
+                progressSuatList.setVisibility(View.GONE);
+                if (response.isSuccessful()) {
+                    Snackbar.make(rootSuatList, "Đã chuyển suất #" + suatId + " sang " + trangThaiMoi, Snackbar.LENGTH_SHORT).show();
+                    taiDanhSachSuat();
+                } else {
+                    Toast.makeText(SuatListActivity.this, "Cập nhật thất bại (Mã: " + response.code() + ")", Toast.LENGTH_LONG).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                progressSuatList.setVisibility(View.GONE);
+                Toast.makeText(SuatListActivity.this, "Lỗi mạng: " + t.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }

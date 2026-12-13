@@ -47,10 +47,13 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
                 + " • " + item.soNguoiLon + " NL, " + item.soTreEm + " TE");
 
         String tongStr = formatter.format(item.tongTien) + " đ";
+        String kmInfo = item.tienGiam > 0
+                ? " (KM " + (item.maKhuyenMai != null ? item.maKhuyenMai : "") + ": -" + formatter.format(item.tienGiam) + " đ)"
+                : "";
         if (item.tienHoan > 0) {
-            holder.tvTongTienTrangThai.setText("Tổng: " + tongStr + " • Hoàn: " + formatter.format(item.tienHoan) + " đ");
+            holder.tvTongTienTrangThai.setText("Tổng: " + tongStr + kmInfo + " • Hoàn: " + formatter.format(item.tienHoan) + " đ");
         } else {
-            holder.tvTongTienTrangThai.setText("Tổng thanh toán: " + tongStr);
+            holder.tvTongTienTrangThai.setText("Tổng thanh toán: " + tongStr + kmInfo);
         }
 
         if ("DA_CHECKIN".equals(item.trangThai)) {

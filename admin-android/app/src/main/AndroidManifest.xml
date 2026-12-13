@@ -59,6 +59,10 @@
             android:name=".ui.danhmuc.HdvListActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.khuyenmai.KhuyenMaiListActivity"
+            android:exported="false" />
+
     </application>
 
 </manifest>
