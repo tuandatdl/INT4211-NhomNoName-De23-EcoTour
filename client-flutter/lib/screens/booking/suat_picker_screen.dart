@@ -28,28 +28,57 @@ class SuatPickerScreen extends StatefulWidget {
 class _SuatPickerScreenState extends State<SuatPickerScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<SuatModel>> _tuongLaiSuat;
+  List<SuatModel>? _dsSuatCache;
   bool _chiHienConCho = false;
 
   @override
   void initState() {
     super.initState();
-    _tuongLaiSuat = ApiService.layDanhSachSuat(widget.tourId);
+    _tuongLaiSuat = _taiSuatTuMayChu();
+  }
+
+  Future<List<SuatModel>> _taiSuatTuMayChu() async {
+    final ds = await ApiService.layDanhSachSuat(widget.tourId);
+    _dsSuatCache = ds;
+    return ds;
   }
 
   void _taiDanhSachSuat() {
     setState(() {
-      _tuongLaiSuat = ApiService.layDanhSachSuat(widget.tourId);
+      _tuongLaiSuat = _taiSuatTuMayChu();
     });
   }
 
   Future<void> _lamMoiKeoXuong() async {
-    final future = ApiService.layDanhSachSuat(widget.tourId);
-    setState(() {
-      _tuongLaiSuat = future;
-    });
     try {
-      await future;
-    } catch (_) {}
+      final ds = await ApiService.layDanhSachSuat(widget.tourId);
+      _dsSuatCache = ds;
+      if (!mounted) return;
+      setState(() {
+        _tuongLaiSuat = Future.value(ds);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      if (_dsSuatCache != null && _dsSuatCache!.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('$e'),
+              backgroundColor: Colors.redAccent,
+              action: SnackBarAction(
+                label: 'Thử lại',
+                textColor: Colors.white,
+                onPressed: _lamMoiKeoXuong,
+              ),
+            ),
+          );
+      } else {
+        setState(() {
+          _tuongLaiSuat = Future<List<SuatModel>>.error(e);
+        });
+      }
+    }
   }
 
   @override

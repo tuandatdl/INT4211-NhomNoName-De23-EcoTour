@@ -17,6 +17,7 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<DatChoItemModel>> _tuongLaiDon;
+  List<DatChoItemModel>? _dsDonCache;
 
   // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'DA_HUY'
   String _boLocTrangThai = 'TAT_CA';
@@ -28,26 +29,55 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   @override
   void initState() {
     super.initState();
-    _tuongLaiDon = ApiService.layDonDatChoCuaToi();
+    _tuongLaiDon = _taiDonTuMayChu();
     _kiemTraTrangThaiNguoiDung();
+  }
+
+  Future<List<DatChoItemModel>> _taiDonTuMayChu() async {
+    final ds = await ApiService.layDonDatChoCuaToi();
+    _dsDonCache = ds;
+    return ds;
   }
 
   void _taiDanhSachDon() {
     _kiemTraTrangThaiNguoiDung();
     setState(() {
-      _tuongLaiDon = ApiService.layDonDatChoCuaToi();
+      _tuongLaiDon = _taiDonTuMayChu();
     });
   }
 
   Future<void> _lamMoiKeoXuong() async {
     _kiemTraTrangThaiNguoiDung();
-    final future = ApiService.layDonDatChoCuaToi();
-    setState(() {
-      _tuongLaiDon = future;
-    });
     try {
-      await future;
-    } catch (_) {}
+      final ds = await ApiService.layDonDatChoCuaToi();
+      _dsDonCache = ds;
+      if (!mounted) return;
+      setState(() {
+        _tuongLaiDon = Future.value(ds);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      // Giữ nguyên danh sách cũ khi mất mạng lúc kéo làm mới (không xóa trắng)
+      if (_dsDonCache != null && _dsDonCache!.isNotEmpty && e is! PhienHetHanException) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('$e'),
+              backgroundColor: Colors.redAccent,
+              action: SnackBarAction(
+                label: 'Thử lại',
+                textColor: Colors.white,
+                onPressed: _lamMoiKeoXuong,
+              ),
+            ),
+          );
+      } else {
+        setState(() {
+          _tuongLaiDon = Future<List<DatChoItemModel>>.error(e);
+        });
+      }
+    }
   }
 
   Future<void> _kiemTraTrangThaiNguoiDung() async {

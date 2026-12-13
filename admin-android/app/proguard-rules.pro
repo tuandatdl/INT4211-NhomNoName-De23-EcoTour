@@ -1,5 +1,5 @@
-# EcoTour Admin ProGuard / R8 Rules
-# Bao ve cac model Gson, Retrofit va bieu do khi bat minify o ban Release
+# EcoTour Admin ProGuard / R8 Rules (chuan Lab A14)
+# Bao ve cac model Gson, Retrofit, ZXing, MPAndroidChart, Serializable va Views khi bat R8
 
 -keep class com.nhomnoname.ecotouradmin.models.** { *; }
 -keepattributes Signature, *Annotation*
@@ -22,3 +22,29 @@
 
 # MPAndroidChart
 -keep class com.github.mikephil.charting.** { *; }
+
+# ZXing QR Scanner
+-keep class com.journeyapps.barcodescanner.** { *; }
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.zxing.**
+
+# Serializable
+-keepclassmembers class * implements java.io.Serializable {
+    static final long serialVersionUID;
+    private static final java.io.ObjectStreamField[] serialPersistentFields;
+    private void writeObject(java.io.ObjectOutputStream);
+    private void readObject(java.io.ObjectInputStream);
+    java.lang.Object writeReplace();
+    java.lang.Object readResolve();
+}
+
+# Views & android:onClick
+-keepclasseswithmembers class * {
+    public <init>(android.content.Context, android.util.AttributeSet);
+}
+-keepclassmembers class * extends android.app.Activity {
+    public void *(android.view.View);
+}
+
+# Xuat ban do giai ma stack trace release
+-printmapping mapping.txt

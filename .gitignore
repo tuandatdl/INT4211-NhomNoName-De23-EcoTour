@@ -1,7 +1,41 @@
+# =====================================================================
+# .gitignore chuẩn cho đồ án INT4211 (Backend + Android + Flutter)
+# =====================================================================
+
+# --- Bí mật & Kho khóa ký (TUYỆT ĐỐI KHÔNG COMMIT) ---
 .env
 *.env
+*.jks
+*.keystore
+keystore.properties
+key.properties
+google-services.json
+**/api_keys.properties
+
+# --- Build & Artifacts ---
 node_modules/
-.DS_Store
 build/
+**/build/
 .gradle/
+**/.gradle/
 .dart_tool/
+**/.dart_tool/
+local.properties
+**/local.properties
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+*.ap_
+*.dex
+*.iml
+
+# --- IDE & Hệ điều hành ---
+.idea/
+**/.idea/
+*.hprof
+.DS_Store
+._*
+Thumbs.db
+desktop.ini

@@ -19,6 +19,8 @@ class TourListScreen extends StatefulWidget {
 class _TourListScreenState extends State<TourListScreen> {
   // Bắt buộc gán Future MỘT LẦN trong initState theo mục C.2.7
   late Future<List<TourModel>> _tuongLaiTour;
+  // Giữ bản sao dữ liệu đã tải để lọc tức thì (kể cả khi mất mạng) và giữ danh sách cũ khi kéo làm mới lỗi
+  List<TourModel>? _tatCaTourCache;
   final TextEditingController _timKiemController = TextEditingController();
   Timer? _debounce;
 
@@ -33,7 +35,7 @@ class _TourListScreenState extends State<TourListScreen> {
   @override
   void initState() {
     super.initState();
-    _tuongLaiTour = _goiApiLocTour();
+    _tuongLaiTour = _taiTuMayChu();
     _kiemTraDangNhap();
   }
 
@@ -43,7 +45,7 @@ class _TourListScreenState extends State<TourListScreen> {
     setState(() => _daDangNhap = loggedIn);
   }
 
-  Future<List<TourModel>> _goiApiLocTour() {
+  List<TourModel> _locVaSapXepCucBo(List<TourModel> nguon) {
     int? giaMin;
     int? giaMax;
     if (_mucGiaChon == 'DUOI_600') {
@@ -55,37 +57,111 @@ class _TourListScreenState extends State<TourListScreen> {
       giaMin = 1000001;
     }
 
-    return ApiService.layDanhSachTour(
-      khuVuc: _khuVucChon == 'TAT_CA' ? null : _khuVucChon,
-      soNgay: _soNgayChon,
-      giaMin: giaMin,
-      giaMax: giaMax,
-      tuKhoa: _timKiemController.text.trim(),
-      sapXep: _sapXepChon,
-    );
+    var ds = List<TourModel>.from(nguon);
+    if (_khuVucChon != 'TAT_CA') {
+      ds = ds.where((t) => t.khuVuc == _khuVucChon).toList();
+    }
+    if (_soNgayChon != null && _soNgayChon! > 0) {
+      ds = ds.where((t) => t.soNgay == _soNgayChon).toList();
+    }
+    if (giaMin != null) {
+      ds = ds.where((t) => t.giaNguoiLon >= giaMin!).toList();
+    }
+    if (giaMax != null) {
+      ds = ds.where((t) => t.giaNguoiLon <= giaMax!).toList();
+    }
+    final tk = _timKiemController.text.trim().toLowerCase();
+    if (tk.isNotEmpty) {
+      ds = ds
+          .where(
+            (t) =>
+                t.ten.toLowerCase().contains(tk) ||
+                t.moTa.toLowerCase().contains(tk) ||
+                t.khuVuc.toLowerCase().contains(tk),
+          )
+          .toList();
+    }
+
+    switch (_sapXepChon) {
+      case 'GIA_TANG':
+        ds.sort((a, b) => a.giaNguoiLon.compareTo(b.giaNguoiLon));
+        break;
+      case 'GIA_GIAM':
+        ds.sort((a, b) => b.giaNguoiLon.compareTo(a.giaNguoiLon));
+        break;
+      case 'SAO_CAO':
+        ds.sort((a, b) => b.danhGiaSao.compareTo(a.danhGiaSao));
+        break;
+      case 'NGAY_DAI':
+        ds.sort((a, b) => b.soNgay.compareTo(a.soNgay));
+        break;
+      default:
+        ds.sort((a, b) => a.id.compareTo(b.id));
+    }
+    return ds;
+  }
+
+  Future<List<TourModel>> _taiTuMayChu() async {
+    final ds = await ApiService.layDanhSachTour();
+    _tatCaTourCache = ds;
+    return _locVaSapXepCucBo(ds);
+  }
+
+  void _apDungBoLoc() {
+    if (_tatCaTourCache != null) {
+      setState(() {
+        _tuongLaiTour = Future.value(_locVaSapXepCucBo(_tatCaTourCache!));
+      });
+    } else {
+      _taiLai();
+    }
   }
 
   void _taiLai() {
     _kiemTraDangNhap();
     setState(() {
-      _tuongLaiTour = _goiApiLocTour();
+      _tuongLaiTour = _taiTuMayChu();
     });
   }
 
   Future<void> _lamMoiKeoXuong() async {
-    final future = _goiApiLocTour();
-    setState(() {
-      _tuongLaiTour = future;
-    });
+    _kiemTraDangNhap();
     try {
-      await future;
-    } catch (_) {}
+      final ds = await ApiService.layDanhSachTour();
+      _tatCaTourCache = ds;
+      if (!mounted) return;
+      setState(() {
+        _tuongLaiTour = Future.value(_locVaSapXepCucBo(ds));
+      });
+    } catch (e) {
+      if (!mounted) return;
+      // Ca 5 Lab F8: Có dữ liệu cũ thì giữ nguyên danh sách, chỉ báo lỗi bằng SnackBar
+      if (_tatCaTourCache != null && _tatCaTourCache!.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('$e'),
+              backgroundColor: Colors.redAccent,
+              action: SnackBarAction(
+                label: 'Thử lại',
+                textColor: Colors.white,
+                onPressed: _lamMoiKeoXuong,
+              ),
+            ),
+          );
+      } else {
+        setState(() {
+          _tuongLaiTour = Future<List<TourModel>>.error(e);
+        });
+      }
+    }
   }
 
   void _timKiemCoDebounce(String _) {
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      if (mounted) _taiLai();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) _apDungBoLoc();
     });
   }
 
@@ -96,7 +172,7 @@ class _TourListScreenState extends State<TourListScreen> {
     _soNgayChon = null;
     _mucGiaChon = 'TAT_CA';
     _sapXepChon = 'MAC_DINH';
-    _taiLai();
+    _apDungBoLoc();
   }
 
   int get _soBoLocNangCao {
@@ -176,7 +252,7 @@ class _TourListScreenState extends State<TourListScreen> {
         ),
         onSelected: (_) {
           _khuVucChon = giaTri;
-          _taiLai();
+          _apDungBoLoc();
         },
       ),
     );
@@ -204,7 +280,7 @@ class _TourListScreenState extends State<TourListScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Làm mới danh sách tour',
-            onPressed: _taiLai,
+            onPressed: _lamMoiKeoXuong,
           ),
           IconButton(
             icon: Icon(_daDangNhap ? Icons.logout : Icons.login),
@@ -243,7 +319,7 @@ class _TourListScreenState extends State<TourListScreen> {
                                   onPressed: () {
                                     _debounce?.cancel();
                                     _timKiemController.clear();
-                                    _taiLai();
+                                    _apDungBoLoc();
                                   },
                                 )
                               : null,
@@ -255,7 +331,7 @@ class _TourListScreenState extends State<TourListScreen> {
                         onChanged: _timKiemCoDebounce,
                         onSubmitted: (_) {
                           _debounce?.cancel();
-                          _taiLai();
+                          _apDungBoLoc();
                         },
                       ),
                     ),
@@ -366,7 +442,7 @@ class _TourListScreenState extends State<TourListScreen> {
                             ],
                             onChanged: (v) {
                               _soNgayChon = v;
-                              _taiLai();
+                              _apDungBoLoc();
                             },
                           ),
                           const SizedBox(width: 8),
@@ -394,7 +470,7 @@ class _TourListScreenState extends State<TourListScreen> {
                             onChanged: (v) {
                               if (v != null) {
                                 _mucGiaChon = v;
-                                _taiLai();
+                                _apDungBoLoc();
                               }
                             },
                           ),
@@ -423,7 +499,7 @@ class _TourListScreenState extends State<TourListScreen> {
                             onChanged: (v) {
                               if (v != null) {
                                 _sapXepChon = v;
-                                _taiLai();
+                                _apDungBoLoc();
                               }
                             },
                           ),
