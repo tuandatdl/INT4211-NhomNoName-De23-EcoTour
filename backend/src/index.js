@@ -303,10 +303,13 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
   const { datChoId, soSaoTour, soSaoHdv, diemTour, diemHdv, noiDung, nhanXet, anhUrl } = req.body;
   const saoTour = Number(soSaoTour ?? diemTour);
   const saoHdv = Number(soSaoHdv ?? diemHdv ?? saoTour);
-  const ghiChu = noiDung ?? nhanXet ?? null;
+  const ghiChu = typeof (noiDung ?? nhanXet) === 'string' ? (noiDung ?? nhanXet).trim() : null;
 
   if (!datChoId || !Number.isInteger(saoTour) || !Number.isInteger(saoHdv) || saoTour < 1 || saoTour > 5 || saoHdv < 1 || saoHdv > 5) {
     return res.status(400).json({ loi: 'Vui lòng cung cấp đầy đủ datChoId và số sao từ 1 đến 5' });
+  }
+  if (ghiChu && ghiChu.length > 2000) {
+    return res.status(400).json({ loi: 'Nội dung đánh giá không được vượt quá 2000 ký tự' });
   }
 
   try {

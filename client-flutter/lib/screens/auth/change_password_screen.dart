@@ -66,8 +66,9 @@ class _DoiMatKhauScreenState extends State<DoiMatKhauScreen> {
       appBar: AppBar(
         title: const Text('Đổi Mật Khẩu'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -209,6 +210,7 @@ class _DoiMatKhauScreenState extends State<DoiMatKhauScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

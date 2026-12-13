@@ -27,6 +27,9 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
     private EditText edtMaVeThuCong;
     private ProgressBar progressQuetQr;
     private TextView tvKetQuaDiemDanh;
+    private Button btnMoCamera;
+    private Button btnXacNhan;
+    private boolean dangGui = false;
 
     private final ActivityResultLauncher<ScanOptions> barcodeLauncher = registerForActivityResult(
             new ScanContract(),
@@ -47,8 +50,8 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
         edtMaVeThuCong = findViewById(R.id.edtMaVeThuCong);
         progressQuetQr = findViewById(R.id.progressQuetQr);
         tvKetQuaDiemDanh = findViewById(R.id.tvKetQuaDiemDanh);
-        Button btnMoCamera = findViewById(R.id.btnMoCameraQuetQr);
-        Button btnXacNhan = findViewById(R.id.btnXacNhanDiemDanh);
+        btnMoCamera = findViewById(R.id.btnMoCameraQuetQr);
+        btnXacNhan = findViewById(R.id.btnXacNhanDiemDanh);
         findViewById(R.id.btnBackQr).setOnClickListener(v -> finish());
 
         // Yeu cau C.1.9: Khong mat du lieu khi xoay man hinh
@@ -82,15 +85,23 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
         outState.putString("ket_qua_cu", tvKetQuaDiemDanh.getText().toString());
     }
 
+    private void setDangGui(boolean loading) {
+        dangGui = loading;
+        progressQuetQr.setVisibility(loading ? View.VISIBLE : View.GONE);
+        if (btnXacNhan != null) btnXacNhan.setEnabled(!loading);
+        if (btnMoCamera != null) btnMoCamera.setEnabled(!loading);
+    }
+
     private void goiApiDiemDanh(String maVe) {
-        progressQuetQr.setVisibility(View.VISIBLE);
+        if (dangGui) return;
+        setDangGui(true);
         Map<String, Object> body = new HashMap<>();
         body.put("maVe", maVe);
 
         ApiClient.get(this).diemDanhTour(body).enqueue(new Callback<Map<String, Object>>() {
             @Override
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> res) {
-                progressQuetQr.setVisibility(View.GONE);
+                setDangGui(false);
                 if (res.isSuccessful() && res.body() != null) {
                     Map<String, Object> data = res.body();
                     String thongBao = data.get("thongBao") != null ? String.valueOf(data.get("thongBao")) : "Điểm danh thành công!";
@@ -119,7 +130,7 @@ public class QuetQrDiemDanhActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<Map<String, Object>> call, Throwable t) {
-                progressQuetQr.setVisibility(View.GONE);
+                setDangGui(false);
                 Log.e(TAG, "Loi mang khi quet QR diem danh", t);
                 Toast.makeText(QuetQrDiemDanhActivity.this, "Lỗi kết nối máy chủ khi điểm danh", Toast.LENGTH_SHORT).show();
             }

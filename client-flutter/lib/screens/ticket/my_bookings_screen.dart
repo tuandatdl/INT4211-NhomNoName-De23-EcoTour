@@ -23,6 +23,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   bool _daDangNhap = false;
   bool _laTaiKhoanQuanTri = false;
   final Set<int> _daDanhGiaIds = {};
+  final Set<int> _dangHuyIds = {};
 
   @override
   void initState() {
@@ -103,7 +104,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     );
 
     if (!mounted || xacNhan != true) return;
+    if (_dangHuyIds.contains(don.id)) return;
 
+    setState(() => _dangHuyIds.add(don.id));
     try {
       final ketQua = await ApiService.huyDatCho(don.id);
       if (!mounted) return;
@@ -134,6 +137,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           backgroundColor: Colors.redAccent,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _dangHuyIds.remove(don.id));
+      }
     }
   }
 
@@ -682,7 +689,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     ),
                   if (d.coTheHuy)
                     TextButton.icon(
-                      onPressed: () => _xacNhanHuyDon(d),
+                      onPressed: _dangHuyIds.contains(d.id)
+                          ? null
+                          : () => _xacNhanHuyDon(d),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -690,14 +699,23 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
-                      icon: const Icon(
-                        Icons.cancel_outlined,
-                        size: 16,
-                        color: Colors.redAccent,
-                      ),
-                      label: const Text(
-                        'Hủy vé',
-                        style: TextStyle(color: Colors.redAccent),
+                      icon: _dangHuyIds.contains(d.id)
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.redAccent,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.cancel_outlined,
+                              size: 16,
+                              color: Colors.redAccent,
+                            ),
+                      label: Text(
+                        _dangHuyIds.contains(d.id) ? 'Đang hủy...' : 'Hủy vé',
+                        style: const TextStyle(color: Colors.redAccent),
                       ),
                     ),
                   if (d.daHuy)

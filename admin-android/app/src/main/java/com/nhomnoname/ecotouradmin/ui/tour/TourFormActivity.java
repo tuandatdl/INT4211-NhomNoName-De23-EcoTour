@@ -24,6 +24,7 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.gson.Gson;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.DiemDen;
 import com.nhomnoname.ecotouradmin.models.LichTrinhItem;
 import com.nhomnoname.ecotouradmin.models.Tour;
@@ -272,7 +273,8 @@ public class TourFormActivity extends AppCompatActivity {
                     Toast.makeText(TourFormActivity.this, "Lưu thông tin tour thành công!", Toast.LENGTH_SHORT).show();
                     finish();
                 } else {
-                    Toast.makeText(TourFormActivity.this, "Lưu thất bại. Mã lỗi: " + response.code(), Toast.LENGTH_LONG).show();
+                    if (ApiHelper.xuLyNeuHetPhien(TourFormActivity.this, response)) return;
+                    Toast.makeText(TourFormActivity.this, ApiHelper.parseLoi(response, "Lưu thất bại. Mã lỗi: " + response.code()), Toast.LENGTH_LONG).show();
                 }
             }
 

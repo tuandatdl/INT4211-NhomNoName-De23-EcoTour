@@ -10,6 +10,18 @@ const express = require('express');
 const router = express.Router();
 const { truyVan } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
+
+router.param('id', (req, res, next, val) => {
+  const num = parseInt(val, 10);
+  if (!Number.isInteger(num) || num <= 0 || String(num) !== String(val).trim()) {
+    return res.status(400).json({
+      thanhCong: false,
+      loi: 'Mã khuyến mãi (ID) không hợp lệ',
+      thongBao: 'Mã khuyến mãi (ID) không hợp lệ'
+    });
+  }
+  next();
+});
 const {
   chuanHoaMaKhuyenMai,
   tinhGiamGiaTuKhuyenMai,

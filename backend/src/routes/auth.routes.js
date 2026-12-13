@@ -43,10 +43,10 @@ router.post('/dang-ky', async (req, res) => {
   if (!emailClean || !matKhau || !hoTenClean) {
     return res.status(400).json({ loi: 'Thiếu email, mật khẩu hoặc họ tên' });
   }
-  if (hoTenClean.length < 2) {
-    return res.status(400).json({ loi: 'Họ và tên phải có ít nhất 2 ký tự' });
+  if (hoTenClean.length < 2 || hoTenClean.length > 255) {
+    return res.status(400).json({ loi: 'Họ và tên phải từ 2 đến 255 ký tự' });
   }
-  if (!EMAIL_REGEX.test(emailClean)) {
+  if (emailClean.length > 255 || !EMAIL_REGEX.test(emailClean)) {
     return res.status(400).json({ loi: 'Địa chỉ email không hợp lệ' });
   }
   if (sdtClean.length > 0 && !SDT_VN_REGEX.test(sdtClean)) {
@@ -145,10 +145,10 @@ async function capNhatThongTinCaNhan(req, res) {
   const email = typeof emailRaw === 'string' ? emailRaw.trim().toLowerCase() : '';
   const sdt = chuanHoaSdt(sdtRaw);
 
-  if (hoTen.length < 2) {
-    return res.status(400).json({ loi: 'Họ và tên phải có ít nhất 2 ký tự' });
+  if (hoTen.length < 2 || hoTen.length > 255) {
+    return res.status(400).json({ loi: 'Họ và tên phải từ 2 đến 255 ký tự' });
   }
-  if (!EMAIL_REGEX.test(email)) {
+  if (email.length > 255 || !EMAIL_REGEX.test(email)) {
     return res.status(400).json({ loi: 'Địa chỉ email không hợp lệ' });
   }
   if (sdt.length > 0 && !SDT_VN_REGEX.test(sdt)) {

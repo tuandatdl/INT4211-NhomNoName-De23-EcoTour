@@ -12,6 +12,18 @@ const router = express.Router();
 const { truyVan, trongGiaoDich } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
 
+router.param('id', (req, res, next, val) => {
+  const num = parseInt(val, 10);
+  if (!Number.isInteger(num) || num <= 0 || String(num) !== String(val).trim()) {
+    return res.status(400).json({
+      thanhCong: false,
+      loi: 'Mã định danh (ID) không hợp lệ',
+      thongBao: 'Mã định danh (ID) không hợp lệ'
+    });
+  }
+  next();
+});
+
 // =============================================================================
 // 1. QUẢN LÝ TOUR DU LỊCH SINH THÁI
 // =============================================================================
@@ -147,6 +159,12 @@ router.post('/', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
       return res.status(400).json({
         thanhCong: false,
         thongBao: 'Vui lòng cung cấp đầy đủ: ten, so_ngay, gia_nguoi_lon'
+      });
+    }
+    if (String(ten).trim().length < 2 || String(ten).trim().length > 255) {
+      return res.status(400).json({
+        thanhCong: false,
+        thongBao: 'Tên tour phải từ 2 đến 255 ký tự'
       });
     }
 

@@ -172,8 +172,9 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
       appBar: AppBar(
         title: const Text('Đánh Giá Chuyến Đi'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -280,6 +281,7 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

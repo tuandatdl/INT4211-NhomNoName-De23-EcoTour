@@ -3,7 +3,14 @@ const { Pool } = require('pg');
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false }, // Bat buoc cho Supabase khi chay tren Render
-  max: 5 // Gioi han ket noi phu hop goi Free cua Supabase
+  max: 5, // Gioi han ket noi phu hop goi Free cua Supabase
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000
+});
+
+// Bat loi ket noi nhan roi de khong sap tien trinh Node.js khi Supabase ngat ket noi
+pool.on('error', (err) => {
+  console.error('[ECOTOUR-DB] Loi pool ket noi PostgreSQL:', err.message);
 });
 
 // Ham truy van chuan: Luon truyen tham so dang $1, $2 - TUYET DOI KHONG noi chuoi SQL

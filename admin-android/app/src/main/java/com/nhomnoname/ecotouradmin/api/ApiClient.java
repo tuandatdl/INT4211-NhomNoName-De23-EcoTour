@@ -16,9 +16,10 @@ public class ApiClient {
 
     public static ApiService get(Context ctx) {
         if (retrofit == null) {
+            Context appCtx = ctx.getApplicationContext();
             OkHttpClient client = new OkHttpClient.Builder()
                 .addInterceptor(chain -> {
-                    String token = TokenStore.layToken(ctx);
+                    String token = TokenStore.layToken(appCtx);
                     Request.Builder builder = chain.request().newBuilder();
                     if (token != null && !token.isEmpty()) {
                         builder.addHeader("Authorization", "Bearer " + token);
@@ -27,6 +28,7 @@ public class ApiClient {
                 })
                 .connectTimeout(90, TimeUnit.SECONDS) // Render Free ngu day cham, bat buoc 90s
                 .readTimeout(90, TimeUnit.SECONDS)
+                .writeTimeout(90, TimeUnit.SECONDS)
                 .build();
 
             retrofit = new Retrofit.Builder()

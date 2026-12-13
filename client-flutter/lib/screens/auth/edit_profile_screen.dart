@@ -102,8 +102,9 @@ class _ThongTinCaNhanScreenState extends State<ThongTinCaNhanScreen> {
       appBar: AppBar(
         title: const Text('Thông Tin Cá Nhân'),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
         child: Form(
           key: _formKey,
           child: Column(
@@ -242,6 +243,7 @@ class _ThongTinCaNhanScreenState extends State<ThongTinCaNhanScreen> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
