@@ -80,13 +80,13 @@ test('Tu choi ma khuyen mai tam dung, het luot hoac het han', () => {
   );
 });
 
-test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () => {
+test('Siet dieu kien danh gia chi cho phep sau khi chuyen di da HOAN_TAT', () => {
   // Khong ton tai -> 404
   assert.equal(kiemTraDieuKienDanhGia(null, 10).status, 404);
 
   // Khong phai chu don -> 403
   assert.equal(
-    kiemTraDieuKienDanhGia({ khach_id: 99, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'MO_BAN' }, 10)
+    kiemTraDieuKienDanhGia({ khach_id: 99, trang_thai: 'HOAN_TAT', trang_thai_suat: 'HOAN_TAT' }, 10)
       .status,
     403
   );
@@ -98,7 +98,7 @@ test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () =>
     400
   );
 
-  // Don moi dat / da xac nhan nhung chua check-in va suat chua hoan tat -> 400
+  // Don moi dat / da xac nhan chua hoan tat -> 400
   const chuaCheckIn = kiemTraDieuKienDanhGia(
     { khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'MO_BAN' },
     10
@@ -106,23 +106,39 @@ test('Siet dieu kien danh gia chi cho phep khi da check-in hoac hoan tat', () =>
   assert.equal(chuaCheckIn.hopLe, false);
   assert.equal(chuaCheckIn.status, 400);
 
-  // Da check-in -> hop le
+  // Moi check-in len xe nhung chuyen di CHUA hoan tat -> 400 (chan danh gia som)
+  const moiCheckIn = kiemTraDieuKienDanhGia(
+    { khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'KHOI_HANH' },
+    10
+  );
+  assert.equal(moiCheckIn.hopLe, false);
+  assert.equal(moiCheckIn.status, 400);
+
+  // Suat da hoan tat nhung khach KHONG check-in (vang mat) -> 400
+  const vangMat = kiemTraDieuKienDanhGia(
+    { khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'HOAN_TAT' },
+    10
+  );
+  assert.equal(vangMat.hopLe, false);
+  assert.equal(vangMat.status, 400);
+
+  // Da check-in va suat da hoan tat -> hop le
   assert.equal(
-    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'KHOI_HANH' }, 10)
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'HOAN_TAT' }, 10)
       .hopLe,
     true
   );
 
-  // Suat da hoan tat du chua check-in -> hop le
+  // Don da dong bo sang HOAN_TAT -> hop le
   assert.equal(
-    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'HOAN_TAT' }, 10)
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'HOAN_TAT', trang_thai_suat: 'HOAN_TAT' }, 10)
       .hopLe,
     true
   );
 
   // Da danh gia roi -> 409 chan gui trung lap
   const daDanhGia = kiemTraDieuKienDanhGia(
-    { khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'HOAN_TAT' },
+    { khach_id: 10, trang_thai: 'HOAN_TAT', trang_thai_suat: 'HOAN_TAT' },
     10,
     { daDanhGia: true }
   );

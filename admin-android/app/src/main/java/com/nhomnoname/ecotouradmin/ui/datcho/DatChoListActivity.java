@@ -83,6 +83,8 @@ public class DatChoListActivity extends AppCompatActivity {
                 trangThaiLoc = "CHO_DI";
             } else if (checkedIds.contains(R.id.chipDcCheckin)) {
                 trangThaiLoc = "DA_CHECKIN";
+            } else if (checkedIds.contains(R.id.chipDcCompleted)) {
+                trangThaiLoc = "HOAN_TAT";
             } else if (checkedIds.contains(R.id.chipDcCancelled)) {
                 trangThaiLoc = "DA_HUY";
             } else {
@@ -132,9 +134,9 @@ public class DatChoListActivity extends AppCompatActivity {
 
         danhSach.clear();
         for (DatChoItem item : tatCaDon) {
+            String nhomTrangThai = DatChoAdapter.xacDinhNhomTrangThai(item);
             boolean khopTrangThai = "TAT_CA".equals(trangThaiLoc)
-                    || ("CHO_DI".equals(trangThaiLoc) && ("DA_DAT".equals(item.trangThai) || "DA_XAC_NHAN".equals(item.trangThai)))
-                    || trangThaiLoc.equals(item.trangThai);
+                    || trangThaiLoc.equals(nhomTrangThai);
 
             boolean khopTuKhoa = q.isEmpty()
                     || (item.maVe != null && item.maVe.toLowerCase(Locale.ROOT).contains(q))

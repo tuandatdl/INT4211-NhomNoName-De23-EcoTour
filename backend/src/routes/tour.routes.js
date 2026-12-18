@@ -816,33 +816,64 @@ router.put('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, r
       }
     }
 
-    const sql = `
-      UPDATE suat_khoi_hanh
-      SET ngay_di = COALESCE($1, ngay_di),
-          gio_tap_trung = COALESCE($2, gio_tap_trung),
-          diem_tap_trung = COALESCE($3, diem_tap_trung),
-          phuong_tien = COALESCE($4, phuong_tien),
-          so_cho = COALESCE($5, so_cho),
-          hdv_id = COALESCE($6, hdv_id),
-          trang_thai = COALESCE($7, trang_thai)
-      WHERE id = $8
-      RETURNING id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai
-    `;
-    const ketQua = await truyVan(sql, [
-      ngay_di || null,
-      gio_tap_trung || null,
-      diem_tap_trung || null,
-      phuong_tien || null,
-      so_cho ? parseInt(so_cho, 10) : null,
-      hdv_id || null,
-      trang_thai || null,
-      suatId
-    ]);
+    const ketQua = await trongGiaoDich(async (client) => {
+      const sql = `
+        UPDATE suat_khoi_hanh
+        SET ngay_di = COALESCE($1, ngay_di),
+            gio_tap_trung = COALESCE($2, gio_tap_trung),
+            diem_tap_trung = COALESCE($3, diem_tap_trung),
+            phuong_tien = COALESCE($4, phuong_tien),
+            so_cho = COALESCE($5, so_cho),
+            hdv_id = COALESCE($6, hdv_id),
+            trang_thai = COALESCE($7, trang_thai)
+        WHERE id = $8
+        RETURNING id, tour_id, ngay_di, gio_tap_trung, diem_tap_trung, phuong_tien, so_cho, hdv_id, trang_thai
+      `;
+      const suatUpdated = await client.query(sql, [
+        ngay_di || null,
+        gio_tap_trung || null,
+        diem_tap_trung || null,
+        phuong_tien || null,
+        so_cho ? parseInt(so_cho, 10) : null,
+        hdv_id || null,
+        trang_thai || null,
+        suatId
+      ]);
+
+      let soDonDongBo = 0;
+      if (trang_thai === 'HOAN_TAT') {
+        // Khi chuyến đi hoàn tất, tự động chuyển các đơn đã check-in sang HOAN_TAT để khách được đánh giá
+        const syncRes = await client.query(
+          `UPDATE dat_cho
+           SET trang_thai = 'HOAN_TAT'
+           WHERE suat_id = $1 AND trang_thai = 'DA_CHECKIN'`,
+          [suatId]
+        );
+        soDonDongBo = syncRes.rowCount;
+      } else if (trang_thai === 'DA_HUY') {
+        // Khi công ty hủy suất khởi hành, tự động hủy và hoàn tiền 100% các đơn chưa lên xe
+        const syncRes = await client.query(
+          `UPDATE dat_cho
+           SET trang_thai = 'DA_HUY', tien_hoan = tong_tien
+           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')`,
+          [suatId]
+        );
+        soDonDongBo = syncRes.rowCount;
+      }
+
+      return { suat: suatUpdated.rows[0], soDonDongBo };
+    });
 
     res.json({
       thanhCong: true,
-      thongBao: 'Cập nhật suất khởi hành thành công',
-      duLieu: ketQua.rows[0]
+      thongBao:
+        trang_thai === 'HOAN_TAT' && ketQua.soDonDongBo > 0
+          ? `Đã hoàn tất suất khởi hành và chuyển ${ketQua.soDonDongBo} đơn đã check-in sang HOÀN TẤT`
+          : trang_thai === 'DA_HUY' && ketQua.soDonDongBo > 0
+            ? `Đã hủy suất khởi hành và hoàn 100% cho ${ketQua.soDonDongBo} đơn đặt chỗ`
+            : 'Cập nhật suất khởi hành thành công',
+      soDonDongBo: ketQua.soDonDongBo,
+      duLieu: ketQua.suat
     });
   } catch (error) {
     console.error('Lỗi API PUT /quan-ly/suat/:id:', error);
@@ -884,15 +915,23 @@ router.delete('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req
     );
 
     if (coDonDat.rows[0].so_don > 0) {
-      // Có đơn đặt chỗ → chuyển trạng thái DA_HUY thay vì xóa cứng
-      await truyVan(
-        "UPDATE suat_khoi_hanh SET trang_thai = 'DA_HUY' WHERE id = $1",
-        [suatId]
-      );
+      // Có đơn đặt chỗ → chuyển trạng thái DA_HUY và hoàn 100% cho các đơn chưa check-in thay vì xóa cứng
+      await trongGiaoDich(async (client) => {
+        await client.query(
+          "UPDATE suat_khoi_hanh SET trang_thai = 'DA_HUY' WHERE id = $1",
+          [suatId]
+        );
+        await client.query(
+          `UPDATE dat_cho
+           SET trang_thai = 'DA_HUY', tien_hoan = tong_tien
+           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')`,
+          [suatId]
+        );
+      });
 
       return res.json({
         thanhCong: true,
-        thongBao: `Suất ngày ${kiemTra.rows[0].ngay_di} tour "${kiemTra.rows[0].ten_tour}" đã chuyển sang ĐÃ HỦY (có ${coDonDat.rows[0].so_don} đơn đặt chỗ liên quan)`,
+        thongBao: `Suất ngày ${kiemTra.rows[0].ngay_di} tour "${kiemTra.rows[0].ten_tour}" đã chuyển sang ĐÃ HỦY (đã đồng bộ hủy/hoàn tiền các đơn chưa khởi hành)`,
         hanhDong: 'CHUYEN_TRANG_THAI'
       });
     }

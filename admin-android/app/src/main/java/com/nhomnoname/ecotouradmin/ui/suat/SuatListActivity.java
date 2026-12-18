@@ -257,7 +257,11 @@ public class SuatListActivity extends AppCompatActivity implements SuatAdapter.O
             public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> response) {
                 progressSuatList.setVisibility(View.GONE);
                 if (response.isSuccessful()) {
-                    Snackbar.make(rootSuatList, "Đã chuyển suất #" + suatId + " sang " + trangThaiMoi, Snackbar.LENGTH_SHORT).show();
+                    String thongBao = "Đã chuyển suất #" + suatId + " sang " + trangThaiMoi;
+                    if (response.body() != null && response.body().get("thongBao") != null) {
+                        thongBao = response.body().get("thongBao").toString();
+                    }
+                    Snackbar.make(rootSuatList, thongBao, Snackbar.LENGTH_LONG).show();
                     taiDanhSachSuat();
                 } else {
                     Toast.makeText(SuatListActivity.this, "Cập nhật thất bại (Mã: " + response.code() + ")", Toast.LENGTH_LONG).show();

@@ -479,6 +479,11 @@ async function xuLyDiemDanhTour(req, res) {
         err.status = 409;
         throw err;
       }
+      if (['HOAN_TAT', 'DA_HOAN_TAT'].includes(donDat.trang_thai) || ['HOAN_TAT', 'DA_HOAN_TAT'].includes(donDat.trang_thai_suat)) {
+        const err = new Error('Chuyến đi này đã hoàn tất, không thể điểm danh bổ sung');
+        err.status = 409;
+        throw err;
+      }
 
       // Lay danh sach hanh khach cua don
       const hkRes = await client.query(

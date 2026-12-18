@@ -735,6 +735,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('EcoTour Admin'), findsOneWidget);
+      expect(find.textContaining('Hoàn tất'), findsOneWidget);
       expect(find.textContaining('VE-CGVT-TEST0001'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

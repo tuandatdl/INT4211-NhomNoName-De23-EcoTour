@@ -60,20 +60,26 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
 
         boolean suatDaKetThuc = "KHOI_HANH".equals(item.trangThaiSuat)
                 || "HOAN_TAT".equals(item.trangThaiSuat)
-                || "DA_HOAN_TAT".equals(item.trangThaiSuat);
+                || "DA_HOAN_TAT".equals(item.trangThaiSuat)
+                || "DA_HUY".equals(item.trangThaiSuat);
 
-        if ("DA_CHECKIN".equals(item.trangThai)) {
-            holder.tvDatChoTrangThai.setText("ĐÃ CHECK-IN");
-            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#1D4ED8"));
-            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DBEAFE"));
-        } else if ("DA_HUY".equals(item.trangThai)) {
+        String nhom = xacDinhNhomTrangThai(item);
+        if ("DA_HUY".equals(nhom)) {
             holder.tvDatChoTrangThai.setText("ĐÃ HỦY");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#B91C1C"));
             holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#FEE2E2"));
-        } else if ("HOAN_TAT".equals(item.trangThai) || "HOAN_TAT".equals(item.trangThaiSuat) || "DA_HOAN_TAT".equals(item.trangThaiSuat)) {
+        } else if ("HOAN_TAT".equals(nhom)) {
             holder.tvDatChoTrangThai.setText("HOÀN TẤT");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#0F766E"));
             holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#CCFBF1"));
+        } else if ("DA_CHECKIN".equals(nhom)) {
+            holder.tvDatChoTrangThai.setText("ĐÃ CHECK-IN");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#1D4ED8"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#DBEAFE"));
+        } else if ("KHOI_HANH".equals(item.trangThaiSuat)) {
+            holder.tvDatChoTrangThai.setText("ĐANG KHỞI HÀNH");
+            holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#B45309"));
+            holder.tvDatChoTrangThai.setBackgroundColor(Color.parseColor("#FEF3C7"));
         } else if ("DA_DAT".equals(item.trangThai)) {
             holder.tvDatChoTrangThai.setText("ĐÃ ĐẶT");
             holder.tvDatChoTrangThai.setTextColor(Color.parseColor("#15803D"));
@@ -93,6 +99,27 @@ public class DatChoAdapter extends RecyclerView.Adapter<DatChoAdapter.DatChoView
         } else {
             holder.btnHuyDon.setVisibility(View.GONE);
         }
+    }
+
+    /**
+     * Chuẩn hóa nhóm trạng thái đồng bộ với Client Flutter:
+     * DA_HUY -> HOAN_TAT (chỉ khi đơn hoàn tất hoặc đã check-in & suất hoàn tất) -> DA_CHECKIN -> CHO_DI.
+     */
+    public static String xacDinhNhomTrangThai(DatChoItem item) {
+        if (item == null) return "CHO_DI";
+        if ("DA_HUY".equals(item.trangThai) || "DA_HUY".equals(item.trangThaiSuat)) {
+            return "DA_HUY";
+        }
+        boolean suatHoanTat = "HOAN_TAT".equals(item.trangThaiSuat) || "DA_HOAN_TAT".equals(item.trangThaiSuat);
+        if ("HOAN_TAT".equals(item.trangThai)
+                || "DA_HOAN_TAT".equals(item.trangThai)
+                || ("DA_CHECKIN".equals(item.trangThai) && suatHoanTat)) {
+            return "HOAN_TAT";
+        }
+        if ("DA_CHECKIN".equals(item.trangThai)) {
+            return "DA_CHECKIN";
+        }
+        return "CHO_DI";
     }
 
     @Override

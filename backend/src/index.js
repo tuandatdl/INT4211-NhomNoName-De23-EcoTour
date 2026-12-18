@@ -298,7 +298,7 @@ app.get('/tour/:id/suat', async (req, res) => {
 });
 
 // POST /danh-gia - Gửi đánh giá sao cho tour và hướng dẫn viên
-// Chỉ cho phép khi đơn đã check-in (DA_CHECKIN) hoặc chuyến đi đã hoàn tất (HOAN_TAT)
+// Chỉ cho phép sau khi chuyến đi đã hoàn tất (HOAN_TAT) và khách đã tham gia (check-in)
 app.post('/danh-gia', xacThuc, async (req, res) => {
   const { datChoId, soSaoTour, soSaoHdv, diemTour, diemHdv, noiDung, nhanXet, anhUrl } = req.body;
   const saoTour = Number(soSaoTour ?? diemTour);

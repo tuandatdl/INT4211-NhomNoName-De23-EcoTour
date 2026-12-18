@@ -207,24 +207,50 @@ class DatChoItemModel {
     this.datLuc,
   });
 
-  // Backend dùng 'DA_DAT' (dữ liệu seed) và 'DA_XAC_NHAN' (đơn tạo qua POST /dat-cho)
-  bool get dangHieuLuc => trangThai == 'DA_DAT' || trangThai == 'DA_XAC_NHAN';
+  bool get suatDaHoanTat =>
+      trangThaiSuat == 'HOAN_TAT' || trangThaiSuat == 'DA_HOAN_TAT';
 
-  bool get coTheHuy =>
-      dangHieuLuc && trangThaiSuat != 'KHOI_HANH' && !daHoanTat;
+  bool get suatDangKhoiHanh => trangThaiSuat == 'KHOI_HANH';
 
-  bool get daHuy => trangThai == 'DA_HUY';
+  bool get daHuy => trangThai == 'DA_HUY' || trangThaiSuat == 'DA_HUY';
 
   bool get daCheckIn => trangThai == 'DA_CHECKIN';
 
+  /// Đơn hoàn tất: chỉ khi đơn ở trạng thái HOAN_TAT/DA_HOAN_TAT,
+  /// HOẶC khách đã check-in (DA_CHECKIN) và suất khởi hành đã HOAN_TAT.
   bool get daHoanTat =>
-      trangThai == 'HOAN_TAT' ||
-      trangThai == 'DA_HOAN_TAT' ||
-      trangThaiSuat == 'HOAN_TAT' ||
-      trangThaiSuat == 'DA_HOAN_TAT';
+      !daHuy &&
+      (trangThai == 'HOAN_TAT' ||
+          trangThai == 'DA_HOAN_TAT' ||
+          (daCheckIn && suatDaHoanTat));
 
-  /// Chỉ cho phép đánh giá một lần khi không bị hủy và đã check-in hoặc chuyến đi đã hoàn tất.
-  bool get coTheDanhGia => !daHuy && !daDanhGia && (daCheckIn || daHoanTat);
+  // Backend dùng 'DA_DAT' (dữ liệu seed) và 'DA_XAC_NHAN' (đơn tạo qua POST /dat-cho)
+  bool get dangHieuLuc =>
+      !daHuy &&
+      !daHoanTat &&
+      (trangThai == 'DA_DAT' || trangThai == 'DA_XAC_NHAN');
+
+  bool get coTheHuy => dangHieuLuc && !suatDangKhoiHanh && !suatDaHoanTat;
+
+  /// Nhóm tiến trình chuẩn dùng cho 5 chip lọc (đồng bộ 100% với Admin Android).
+  String get nhomTrangThai {
+    if (daHuy) return 'DA_HUY';
+    if (daHoanTat) return 'HOAN_TAT';
+    if (daCheckIn) return 'DA_CHECKIN';
+    return 'HIEU_LUC';
+  }
+
+  /// Trạng thái nhãn hiển thị chi tiết trên thẻ đơn.
+  String get trangThaiHienThi {
+    if (daHuy) return 'DA_HUY';
+    if (daHoanTat) return 'HOAN_TAT';
+    if (daCheckIn) return 'DA_CHECKIN';
+    if (suatDangKhoiHanh) return 'KHOI_HANH';
+    return trangThai;
+  }
+
+  /// Chỉ cho phép đánh giá 1 lần sau khi chuyến đi đã HOÀN TẤT (đã điểm danh tham gia).
+  bool get coTheDanhGia => !daHuy && !daDanhGia && daHoanTat;
 
   factory DatChoItemModel.fromJson(Map<String, dynamic> json) {
     return DatChoItemModel(
@@ -340,7 +366,15 @@ class VeChiTietModel {
   /// Tổng tiền dịch vụ kèm, dùng để tách bảng kê (tổng tiền vẫn lấy từ máy chủ).
   int get tienDichVu => dsDichVu.fold(0, (s, dv) => s + dv.gia * dv.soLuong);
   int get tienVe => tongTien + tienGiam - tienDichVu;
-  bool get daHuy => trangThai == 'DA_HUY';
+  bool get daHuy => trangThai == 'DA_HUY' || trangThaiSuat == 'DA_HUY';
+
+  bool get daHoanTat =>
+      !daHuy &&
+      (trangThai == 'HOAN_TAT' ||
+          trangThai == 'DA_HOAN_TAT' ||
+          (trangThai == 'DA_CHECKIN' &&
+              (trangThaiSuat == 'HOAN_TAT' ||
+                  trangThaiSuat == 'DA_HOAN_TAT')));
 
   factory VeChiTietModel.fromJson(Map<String, dynamic> json) {
     final dsHk = (json['hanh_khach'] as List? ?? [])

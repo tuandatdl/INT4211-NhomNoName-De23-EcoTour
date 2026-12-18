@@ -126,7 +126,8 @@ function tinhGiamGiaTuKhuyenMai(km, { tongGoc, tongKhach, now = new Date() }) {
 
 /**
  * Kiem tra quyen va trang thai don dat cho truoc khi cho phep gui danh gia.
- * Chi cho phep danh gia sau khi da check-in hoac suat/chuyen di da hoan tat, va moi don chi danh gia 1 lan.
+ * Chi cho phep danh gia sau khi chuyen di da HOAN_TAT (khach da check-in & suat hoan tat,
+ * hoac don o trang thai HOAN_TAT), khong bi huy va moi don chi danh gia 1 lan.
  */
 function kiemTraDieuKienDanhGia(don, nguoiDungId, options = {}) {
   const { daDanhGia = false } = options;
@@ -143,13 +144,22 @@ function kiemTraDieuKienDanhGia(don, nguoiDungId, options = {}) {
     return { hopLe: false, status: 409, loi: 'Đơn đặt chỗ này đã được đánh giá trước đó' };
   }
 
-  const trangThaiDonHopLe = ['DA_CHECKIN', 'HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai);
-  const trangThaiSuatHopLe = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai_suat);
-  if (!trangThaiDonHopLe && !trangThaiSuatHopLe) {
+  const donDaHoanTat = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai);
+  const suatDaHoanTat = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai_suat);
+  const daCheckInVaHoanTat = don.trang_thai === 'DA_CHECKIN' && suatDaHoanTat;
+
+  if (!donDaHoanTat && !daCheckInVaHoanTat) {
+    if (suatDaHoanTat && don.trang_thai !== 'DA_CHECKIN') {
+      return {
+        hopLe: false,
+        status: 400,
+        loi: 'Chỉ khách hàng đã điểm danh tham gia và hoàn tất chuyến đi mới có thể đánh giá'
+      };
+    }
     return {
       hopLe: false,
       status: 400,
-      loi: 'Chỉ có thể đánh giá sau khi đã check-in hoặc chuyến đi đã hoàn tất'
+      loi: 'Chỉ có thể đánh giá sau khi chuyến đi đã hoàn tất'
     };
   }
 

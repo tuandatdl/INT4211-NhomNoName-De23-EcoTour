@@ -19,7 +19,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   late Future<List<DatChoItemModel>> _tuongLaiDon;
   List<DatChoItemModel>? _dsDonCache;
 
-  // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'DA_HUY'
+  // Bộ lọc trạng thái đơn đặt chỗ: 'TAT_CA', 'HIEU_LUC', 'DA_CHECKIN', 'HOAN_TAT', 'DA_HUY'
   String _boLocTrangThai = 'TAT_CA';
   bool _daDangNhap = false;
   bool _laTaiKhoanQuanTri = false;
@@ -189,7 +189,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     switch (trangThai) {
       case 'DA_DAT':
       case 'DA_XAC_NHAN':
+      case 'HIEU_LUC':
         return Colors.green;
+      case 'KHOI_HANH':
+        return Colors.orange.shade800;
       case 'DA_HUY':
         return Colors.red;
       case 'DA_CHECKIN':
@@ -206,7 +209,10 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     switch (trangThai) {
       case 'DA_DAT':
       case 'DA_XAC_NHAN':
+      case 'HIEU_LUC':
         return 'ĐÃ ĐẶT';
+      case 'KHOI_HANH':
+        return 'ĐANG KHỞI HÀNH';
       case 'DA_HUY':
         return 'ĐÃ HỦY';
       case 'DA_CHECKIN':
@@ -268,15 +274,22 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
         future: _tuongLaiDon,
         builder: (context, snapshot) {
           final tatCaDon = snapshot.data ?? [];
-          final soHieuLuc = tatCaDon.where((d) => d.dangHieuLuc).length;
-          final soCheckIn = tatCaDon
-              .where((d) => d.trangThai == 'DA_CHECKIN')
+          final soHieuLuc = tatCaDon
+              .where((d) => d.nhomTrangThai == 'HIEU_LUC')
               .length;
-          final soDaHuy = tatCaDon.where((d) => d.daHuy).length;
+          final soCheckIn = tatCaDon
+              .where((d) => d.nhomTrangThai == 'DA_CHECKIN')
+              .length;
+          final soHoanTat = tatCaDon
+              .where((d) => d.nhomTrangThai == 'HOAN_TAT')
+              .length;
+          final soDaHuy = tatCaDon
+              .where((d) => d.nhomTrangThai == 'DA_HUY')
+              .length;
 
           return Column(
             children: [
-              // Thanh lọc nhanh kèm số lượng từng trạng thái
+              // Thanh lọc nhanh kèm số lượng từng tiến trình (đồng bộ 5 trạng thái với App Admin)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(
@@ -307,6 +320,11 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         'DA_CHECKIN',
                         'Đã lên xe',
                         snapshot.hasData ? soCheckIn : null,
+                      ),
+                      _nutLocTrangThai(
+                        'HOAN_TAT',
+                        'Hoàn tất',
+                        snapshot.hasData ? soHoanTat : null,
                       ),
                       _nutLocTrangThai(
                         'DA_HUY',
@@ -440,13 +458,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
     final dsDon = _boLocTrangThai == 'TAT_CA'
         ? tatCaDon
-        : tatCaDon
-              .where(
-                (d) => _boLocTrangThai == 'HIEU_LUC'
-                    ? d.dangHieuLuc
-                    : d.trangThai == _boLocTrangThai,
-              )
-              .toList();
+        : tatCaDon.where((d) => d.nhomTrangThai == _boLocTrangThai).toList();
 
     if (dsDon.isEmpty) {
       return RefreshIndicator(
@@ -531,10 +543,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                           const SizedBox(width: 6),
                           Builder(
                             builder: (_) {
-                              final trangThaiHienThi =
-                                  (!d.daHuy && !d.daCheckIn && d.daHoanTat)
-                                  ? 'HOAN_TAT'
-                                  : d.trangThai;
+                              final trangThaiHienThi = d.trangThaiHienThi;
                               return Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -707,11 +716,16 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                             color: Colors.grey.shade600,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            'Đánh giá sau check-in',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: Colors.grey.shade700,
+                          Flexible(
+                            child: Text(
+                              d.suatDaHoanTat && !d.daCheckIn
+                                  ? 'Chưa điểm danh'
+                                  : 'Đánh giá khi hoàn tất',
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: Colors.grey.shade700,
+                              ),
                             ),
                           ),
                         ],

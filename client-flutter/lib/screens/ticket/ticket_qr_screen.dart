@@ -183,22 +183,28 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
                           avatar: Icon(
                             daHuy
                                 ? Icons.block
-                                : (ve.daDiemDanhDu
-                                      ? Icons.verified
-                                      : Icons.schedule),
+                                : (ve.daHoanTat
+                                      ? Icons.task_alt
+                                      : (ve.daDiemDanhDu
+                                            ? Icons.verified
+                                            : Icons.schedule)),
                             size: 16,
                             color: daHuy
                                 ? Colors.redAccent
-                                : (ve.daDiemDanhDu
-                                      ? Colors.green
-                                      : Colors.orange),
+                                : (ve.daHoanTat
+                                      ? Colors.teal
+                                      : (ve.daDiemDanhDu
+                                            ? Colors.green
+                                            : Colors.orange)),
                           ),
                           label: Text(
                             daHuy
                                 ? 'Đơn đặt chỗ đã bị hủy'
-                                : (ve.daDiemDanhDu
-                                      ? 'Đoàn đã điểm danh đủ'
-                                      : 'Chưa điểm danh tại điểm đón'),
+                                : (ve.daHoanTat
+                                      ? 'Chuyến đi đã hoàn tất'
+                                      : (ve.daDiemDanhDu
+                                            ? 'Đoàn đã điểm danh đủ'
+                                            : 'Chưa điểm danh tại điểm đón')),
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),

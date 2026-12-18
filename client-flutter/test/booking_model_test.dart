@@ -216,7 +216,29 @@ void main() {
       'trang_thai': 'DA_CHECKIN',
       'trang_thai_suat': 'KHOI_HANH',
     });
-    expect(donDaCheckIn.coTheDanhGia, true);
+    // Mới check-in lên xe, chuyến chưa hoàn tất -> CHƯA được đánh giá
+    expect(donDaCheckIn.coTheDanhGia, false);
+    expect(donDaCheckIn.nhomTrangThai, 'DA_CHECKIN');
+
+    final donHoanTat = DatChoItemModel.fromJson({
+      'id': 21,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-21',
+      'trang_thai': 'DA_CHECKIN',
+      'trang_thai_suat': 'HOAN_TAT',
+    });
+    expect(donHoanTat.daHoanTat, true);
+    expect(donHoanTat.nhomTrangThai, 'HOAN_TAT');
+    expect(donHoanTat.coTheDanhGia, true);
 
     final donDaDanhGia = DatChoItemModel.fromJson({
       'id': 22,
@@ -231,13 +253,13 @@ void main() {
       'tong_tien': '1000000.00',
       'tien_hoan': '0.00',
       'ma_ve': 'VE-22',
-      'trang_thai': 'DA_CHECKIN',
-      'trang_thai_suat': 'KHOI_HANH',
+      'trang_thai': 'HOAN_TAT',
+      'trang_thai_suat': 'HOAN_TAT',
       'da_danh_gia': true,
     });
     expect(donDaDanhGia.coTheDanhGia, false);
 
-    final donSuatHoanTat = DatChoItemModel.fromJson({
+    final donSuatHoanTatKhongCheckIn = DatChoItemModel.fromJson({
       'id': 3,
       'suat_id': 2,
       'tour_id': 1,
@@ -253,8 +275,9 @@ void main() {
       'trang_thai': 'DA_DAT',
       'trang_thai_suat': 'HOAN_TAT',
     });
-    expect(donSuatHoanTat.coTheDanhGia, true);
-    expect(donSuatHoanTat.coTheHuy, false);
+    // Suất đã hoàn tất nhưng khách không check-in -> KHÔNG cho đánh giá & không cho hủy
+    expect(donSuatHoanTatKhongCheckIn.coTheDanhGia, false);
+    expect(donSuatHoanTatKhongCheckIn.coTheHuy, false);
 
     final donDaHuy = DatChoItemModel.fromJson({
       'id': 4,
