@@ -138,6 +138,61 @@ function tinhGiamGiaTuKhuyenMai(km, { tongGoc, tongKhach, now = new Date() }) {
 }
 
 /**
+ * Kiem tra rang buoc cap nhat voucher da co luot su dung:
+ * Khong cho sua ma, hinh thuc giam, gia tri giam, giam toi da, don toi thieu, so khach toi thieu
+ * hoac giam gioi han luot xuong thap hon so luot da dung.
+ */
+function kiemTraCapNhatKhuyenMaiDaDung(cu, moi, soDonDaDung = 0) {
+  const luotDaDung = Math.max(Number(cu?.da_su_dung || 0), Number(soDonDaDung || 0));
+  if (luotDaDung <= 0) {
+    return { hopLe: true };
+  }
+
+  const maCu = chuanHoaMaKhuyenMai(cu.ma);
+  const maMoi = chuanHoaMaKhuyenMai(moi.ma);
+  const loaiCu = cu.loai_giam === 'PHAN_TRAM' ? 'PHAN_TRAM' : 'CO_DINH';
+  const loaiMoi = moi.loaiGiam === 'PHAN_TRAM' ? 'PHAN_TRAM' : 'CO_DINH';
+  const giaCu = Number(cu.gia_tri || 0);
+  const giaMoi = Number(moi.giaTri || 0);
+  const tranCu = cu.giam_toi_da == null ? null : Number(cu.giam_toi_da);
+  const tranMoi = moi.giamToiDa == null ? null : Number(moi.giamToiDa);
+  const donMinCu = Number(cu.don_toi_thieu || 0);
+  const donMinMoi = Number(moi.donToiThieu || 0);
+  const khachMinCu = Number(cu.so_khach_toi_thieu || 1);
+  const khachMinMoi = Number(moi.soKhachToiThieu || 1);
+
+  const tranKhac =
+    loaiCu === 'PHAN_TRAM' &&
+    ((tranCu == null) !== (tranMoi == null) ||
+      (tranCu != null && tranMoi != null && Math.abs(tranCu - tranMoi) > 0.001));
+
+  if (
+    maCu !== maMoi ||
+    loaiCu !== loaiMoi ||
+    Math.abs(giaCu - giaMoi) > 0.001 ||
+    tranKhac ||
+    Math.abs(donMinCu - donMinMoi) > 0.001 ||
+    khachMinCu !== khachMinMoi
+  ) {
+    return {
+      hopLe: false,
+      status: 409,
+      loi: `Voucher ${maCu} đã có ${luotDaDung} lượt sử dụng, không được sửa mã, hình thức giảm, giá trị giảm hoặc điều kiện áp dụng`
+    };
+  }
+
+  if (moi.gioiHanLuot != null && Number(moi.gioiHanLuot) < luotDaDung) {
+    return {
+      hopLe: false,
+      status: 409,
+      loi: `Giới hạn lượt sử dụng không thể nhỏ hơn số lượt đã dùng (${luotDaDung})`
+    };
+  }
+
+  return { hopLe: true };
+}
+
+/**
  * Kiem tra quyen va trang thai don dat cho truoc khi cho phep gui danh gia.
  * Chi cho phep danh gia sau khi chuyen di da HOAN_TAT (khach da check-in & suat hoan tat,
  * hoac don o trang thai HOAN_TAT), khong bi huy va moi don chi danh gia 1 lan.
@@ -278,6 +333,7 @@ module.exports = {
   dinhDangTienVnd,
   kiemTraMatKhauManh,
   tinhGiamGiaTuKhuyenMai,
+  kiemTraCapNhatKhuyenMaiDaDung,
   kiemTraDieuKienDanhGia,
   kiemTraDieuKienHuyDon,
   damBaoCauTrucKhuyenMai

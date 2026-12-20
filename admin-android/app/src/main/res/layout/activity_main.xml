@@ -795,14 +795,27 @@
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- Logout & Footer -->
+        <!-- Account Actions & Footer -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDoiMatKhau"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="24dp"
+            android:text="Đổi Mật Khẩu Tài Khoản"
+            android:textColor="@color/eco_primary"
+            app:cornerRadius="12dp"
+            app:strokeColor="@color/border_subtle"
+            app:strokeWidth="1dp" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnLogout"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="10dp"
             android:text="Đăng Xuất Tài Khoản"
             android:textColor="@color/eco_danger"
             app:cornerRadius="12dp"

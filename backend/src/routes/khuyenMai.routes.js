@@ -25,6 +25,7 @@ router.param('id', (req, res, next, val) => {
 const {
   chuanHoaMaKhuyenMai,
   tinhGiamGiaTuKhuyenMai,
+  kiemTraCapNhatKhuyenMaiDaDung,
   damBaoCauTrucKhuyenMai
 } = require('../utils/nghiepVu');
 
@@ -232,6 +233,30 @@ router.post('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => 
     }
     const d = parsed.duLieu;
 
+    const hienTaiRes = await truyVan(
+      `SELECT km.*,
+              (SELECT COUNT(*)::INT FROM dat_cho dc WHERE UPPER(dc.ma_khuyen_mai) = UPPER(km.ma)) AS so_don_da_dung
+       FROM khuyen_mai km
+       WHERE km.id = $1`,
+      [id]
+    );
+    if (hienTaiRes.rowCount === 0) {
+      return res.status(404).json({
+        thanhCong: false,
+        thongBao: 'Không tìm thấy mã khuyến mãi cần cập nhật'
+      });
+    }
+
+    const hienTai = hienTaiRes.rows[0];
+    const ktCapNhat = kiemTraCapNhatKhuyenMaiDaDung(hienTai, d, hienTai.so_don_da_dung);
+    if (!ktCapNhat.hopLe) {
+      return res.status(ktCapNhat.status).json({
+        thanhCong: false,
+        loi: ktCapNhat.loi,
+        thongBao: ktCapNhat.loi
+      });
+    }
+
     const r = await truyVan(
       `INSERT INTO khuyen_mai (
          ma, tieu_de, mo_ta, loai_giam, gia_tri, giam_toi_da,
@@ -292,6 +317,30 @@ router.put('/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) =
       return res.status(400).json({ thanhCong: false, thongBao: parsed.loi });
     }
     const d = parsed.duLieu;
+
+    const hienTaiRes = await truyVan(
+      `SELECT km.*,
+              (SELECT COUNT(*)::INT FROM dat_cho dc WHERE UPPER(dc.ma_khuyen_mai) = UPPER(km.ma)) AS so_don_da_dung
+       FROM khuyen_mai km
+       WHERE km.id = $1`,
+      [id]
+    );
+    if (hienTaiRes.rowCount === 0) {
+      return res.status(404).json({
+        thanhCong: false,
+        thongBao: 'Không tìm thấy mã khuyến mãi cần cập nhật'
+      });
+    }
+
+    const hienTai = hienTaiRes.rows[0];
+    const ktCapNhat = kiemTraCapNhatKhuyenMaiDaDung(hienTai, d, hienTai.so_don_da_dung);
+    if (!ktCapNhat.hopLe) {
+      return res.status(ktCapNhat.status).json({
+        thanhCong: false,
+        loi: ktCapNhat.loi,
+        thongBao: ktCapNhat.loi
+      });
+    }
 
     const r = await truyVan(
       `UPDATE khuyen_mai
@@ -360,7 +409,13 @@ router.delete('/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res
   try {
     await damBaoCauTrucKhuyenMai();
     const id = parseInt(req.params.id, 10);
-    const kt = await truyVan('SELECT id, ma, da_su_dung FROM khuyen_mai WHERE id = $1', [id]);
+    const kt = await truyVan(
+      `SELECT km.id, km.ma, km.da_su_dung,
+              (SELECT COUNT(*)::INT FROM dat_cho dc WHERE UPPER(dc.ma_khuyen_mai) = UPPER(km.ma)) AS so_don_da_dung
+       FROM khuyen_mai km
+       WHERE km.id = $1`,
+      [id]
+    );
     if (kt.rowCount === 0) {
       return res.status(404).json({
         thanhCong: false,
@@ -369,12 +424,13 @@ router.delete('/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res
     }
 
     const row = kt.rows[0];
-    if (Number(row.da_su_dung || 0) > 0) {
+    const luotDungThuc = Math.max(Number(row.da_su_dung || 0), Number(row.so_don_da_dung || 0));
+    if (luotDungThuc > 0) {
       await truyVan("UPDATE khuyen_mai SET trang_thai = 'TAM_DUNG' WHERE id = $1", [id]);
       return res.status(200).json({
         thanhCong: true,
         hanhDong: 'TAM_DUNG',
-        thongBao: `Mã ${row.ma} đã có ${row.da_su_dung} lượt sử dụng nên đã chuyển sang TẠM DỪNG`
+        thongBao: `Mã ${row.ma} đã có ${luotDungThuc} lượt sử dụng nên đã chuyển sang TẠM DỪNG`
       });
     }
 

@@ -176,6 +176,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
 
     private void moDialogKhuyenMai(KhuyenMai suaKm) {
         View v = LayoutInflater.from(this).inflate(R.layout.dialog_khuyen_mai_form, null);
+        TextView tvLockedHint = v.findViewById(R.id.tvKmLockedHint);
         TextInputEditText edtMa = v.findViewById(R.id.edtKmMa);
         TextInputEditText edtTieuDe = v.findViewById(R.id.edtKmTieuDe);
         TextInputEditText edtMoTa = v.findViewById(R.id.edtKmMoTa);
@@ -204,6 +205,7 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
             public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        final boolean khoaGia = suaKm != null && suaKm.daSuDung > 0;
         if (suaKm != null) {
             edtMa.setText(suaKm.ma);
             edtTieuDe.setText(suaKm.tieuDe);
@@ -221,6 +223,19 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 edtGioiHanLuot.setText(String.valueOf(suaKm.gioiHanLuot));
             }
             spnTrangThai.setSelection("TAM_DUNG".equalsIgnoreCase(suaKm.trangThai) ? 1 : 0);
+
+            if (khoaGia) {
+                tvLockedHint.setVisibility(View.VISIBLE);
+                tvLockedHint.setText("Voucher đã có " + suaKm.daSuDung
+                        + " lượt dùng: khóa sửa mã, hình thức và mức giảm giá. Bạn chỉ có thể sửa tiêu đề, mô tả, trạng thái hoặc tăng giới hạn lượt.");
+                edtMa.setEnabled(false);
+                spnLoaiGiam.setEnabled(false);
+                edtGiaTri.setEnabled(false);
+                edtGiamToiDa.setEnabled(false);
+                edtDonToiThieu.setEnabled(false);
+                edtKhachToiThieu.setEnabled(false);
+                spnLoaiGiam.setAlpha(0.6f);
+            }
         } else {
             spnLoaiGiam.setSelection(0);
             tilGiamToiDa.setVisibility(View.GONE);
@@ -309,6 +324,11 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
                 try {
                     gioiHanVal = Integer.parseInt(gioiHanStr);
                     if (gioiHanVal < 1) throw new NumberFormatException();
+                    if (khoaGia && gioiHanVal < suaKm.daSuDung) {
+                        edtGioiHanLuot.setError("Không thể nhỏ hơn số lượt đã dùng (" + suaKm.daSuDung + ")");
+                        edtGioiHanLuot.requestFocus();
+                        return;
+                    }
                 } catch (NumberFormatException e) {
                     edtGioiHanLuot.setError("Giới hạn lượt phải >= 1");
                     edtGioiHanLuot.requestFocus();
@@ -317,14 +337,23 @@ public class KhuyenMaiListActivity extends AppCompatActivity implements KhuyenMa
             }
 
             Map<String, Object> body = new HashMap<>();
-            body.put("ma", ma);
+            if (khoaGia) {
+                body.put("ma", suaKm.ma);
+                body.put("loai_giam", suaKm.loaiGiam);
+                body.put("gia_tri", suaKm.giaTri);
+                body.put("giam_toi_da", suaKm.giamToiDa);
+                body.put("don_toi_thieu", suaKm.donToiThieu);
+                body.put("so_khach_toi_thieu", Math.max(1, suaKm.soKhachToiThieu));
+            } else {
+                body.put("ma", ma);
+                body.put("loai_giam", laPhanTram ? "PHAN_TRAM" : "CO_DINH");
+                body.put("gia_tri", giaTri);
+                body.put("giam_toi_da", giamToiDaVal);
+                body.put("don_toi_thieu", donToiThieuVal);
+                body.put("so_khach_toi_thieu", soKhachMinVal);
+            }
             body.put("tieu_de", tieuDe);
             body.put("mo_ta", moTa.isEmpty() ? null : moTa);
-            body.put("loai_giam", laPhanTram ? "PHAN_TRAM" : "CO_DINH");
-            body.put("gia_tri", giaTri);
-            body.put("giam_toi_da", giamToiDaVal);
-            body.put("don_toi_thieu", donToiThieuVal);
-            body.put("so_khach_toi_thieu", soKhachMinVal);
             body.put("gioi_han_luot", gioiHanVal);
             body.put("trang_thai", spnTrangThai.getSelectedItemPosition() == 1 ? "TAM_DUNG" : "HOAT_DONG");
 

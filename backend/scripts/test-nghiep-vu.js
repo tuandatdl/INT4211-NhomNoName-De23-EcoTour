@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {
   kiemTraMatKhauManh,
   tinhGiamGiaTuKhuyenMai,
+  kiemTraCapNhatKhuyenMaiDaDung,
   kiemTraDieuKienDanhGia,
   kiemTraDieuKienHuyDon,
   KHUYEN_MAI_MAC_DINH
@@ -182,4 +183,89 @@ test('Kiem tra rule mat khau manh (>=8 ky tu, hoa/thuong/so/ky tu dac biet, khon
   assert.match(kiemTraMatKhauManh('ECOTOUR@2026'), /chữ thường/);
   assert.match(kiemTraMatKhauManh('EcoTour@abc'), /chữ số/);
   assert.match(kiemTraMatKhauManh('EcoTour2026'), /ký tự đặc biệt/);
+});
+
+test('Chan sua gia va dieu kien giam cua voucher da duoc su dung', () => {
+  const cu = {
+    ma: 'ECOTOUR10',
+    loai_giam: 'PHAN_TRAM',
+    gia_tri: 10,
+    giam_toi_da: 150000,
+    don_toi_thieu: 0,
+    so_khach_toi_thieu: 1,
+    da_su_dung: 3
+  };
+
+  // Doi gia tri giam -> chan 409
+  const suaGia = kiemTraCapNhatKhuyenMaiDaDung(cu, {
+    ma: 'ECOTOUR10',
+    loaiGiam: 'PHAN_TRAM',
+    giaTri: 20,
+    giamToiDa: 150000,
+    donToiThieu: 0,
+    soKhachToiThieu: 1,
+    gioiHanLuot: 200
+  });
+  assert.equal(suaGia.hopLe, false);
+  assert.equal(suaGia.status, 409);
+
+  // Doi loai giam -> chan 409
+  assert.equal(
+    kiemTraCapNhatKhuyenMaiDaDung(cu, {
+      ma: 'ECOTOUR10',
+      loaiGiam: 'CO_DINH',
+      giaTri: 10,
+      giamToiDa: null,
+      donToiThieu: 0,
+      soKhachToiThieu: 1,
+      gioiHanLuot: 200
+    }).status,
+    409
+  );
+
+  // Giam gioi han luot < da_su_dung -> chan 409
+  assert.equal(
+    kiemTraCapNhatKhuyenMaiDaDung(cu, {
+      ma: 'ECOTOUR10',
+      loaiGiam: 'PHAN_TRAM',
+      giaTri: 10,
+      giamToiDa: 150000,
+      donToiThieu: 0,
+      soKhachToiThieu: 1,
+      gioiHanLuot: 2
+    }).status,
+    409
+  );
+
+  // Chi doi trang thai / mo ta / tang gioi han luot -> hop le
+  assert.equal(
+    kiemTraCapNhatKhuyenMaiDaDung(cu, {
+      ma: 'ECOTOUR10',
+      loaiGiam: 'PHAN_TRAM',
+      giaTri: 10,
+      giamToiDa: 150000,
+      donToiThieu: 0,
+      soKhachToiThieu: 1,
+      gioiHanLuot: 300
+    }).hopLe,
+    true
+  );
+
+  // Voucher chua dung (da_su_dung = 0, soDon = 0) -> cho sua gia binh thuong
+  assert.equal(
+    kiemTraCapNhatKhuyenMaiDaDung(
+      { ...cu, da_su_dung: 0 },
+      {
+        ma: 'ECOTOUR10',
+        loaiGiam: 'PHAN_TRAM',
+        giaTri: 25,
+        giamToiDa: 200000,
+        donToiThieu: 500000,
+        soKhachToiThieu: 2,
+        gioiHanLuot: 50
+      },
+      0
+    ).hopLe,
+    true
+  );
 });

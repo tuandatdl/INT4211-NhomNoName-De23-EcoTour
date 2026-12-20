@@ -3,12 +3,17 @@ package com.nhomnoname.ecotouradmin.ui.auth;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.material.textfield.TextInputEditText;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
+import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.api.TokenStore;
 import com.nhomnoname.ecotouradmin.models.DatChoItem;
 import com.nhomnoname.ecotouradmin.ui.baocao.BaoCaoChartActivity;
@@ -19,7 +24,9 @@ import com.nhomnoname.ecotouradmin.ui.datcho.QuetQrDiemDanhActivity;
 import com.nhomnoname.ecotouradmin.ui.khuyenmai.KhuyenMaiListActivity;
 import com.nhomnoname.ecotouradmin.ui.suat.SuatListActivity;
 import com.nhomnoname.ecotouradmin.ui.tour.TourListActivity;
+import com.nhomnoname.ecotouradmin.utils.ValidateUtil;
 import java.text.DecimalFormat;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -119,8 +126,86 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton("Hủy", null)
                 .show();
 
+        findViewById(R.id.btnDoiMatKhau).setOnClickListener(v -> moDialogDoiMatKhau());
         findViewById(R.id.btnLogout).setOnClickListener(xacNhanDangXuat);
         findViewById(R.id.btnLogoutTop).setOnClickListener(xacNhanDangXuat);
+    }
+
+    private void moDialogDoiMatKhau() {
+        View view = LayoutInflater.from(this).inflate(R.layout.dialog_doi_mat_khau, null);
+        TextInputEditText edtCu = view.findViewById(R.id.edtDmkCu);
+        TextInputEditText edtMoi = view.findViewById(R.id.edtDmkMoi);
+        TextInputEditText edtXacNhan = view.findViewById(R.id.edtDmkXacNhan);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Đổi Mật Khẩu Tài Khoản")
+                .setView(view)
+                .setPositiveButton("Cập Nhật", null)
+                .setNegativeButton("Hủy", null)
+                .create();
+
+        dialog.setOnShowListener(d -> {
+            Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            btnSave.setOnClickListener(v -> {
+                String cu = edtCu.getText() != null ? edtCu.getText().toString() : "";
+                String moi = edtMoi.getText() != null ? edtMoi.getText().toString() : "";
+                String xacNhan = edtXacNhan.getText() != null ? edtXacNhan.getText().toString() : "";
+
+                if (cu.isEmpty()) {
+                    edtCu.setError("Vui lòng nhập mật khẩu hiện tại");
+                    edtCu.requestFocus();
+                    return;
+                }
+                if (ValidateUtil.kiemTraMatKhau(moi) != null) {
+                    edtMoi.setError("Mật khẩu mới phải >= 8 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt");
+                    edtMoi.requestFocus();
+                    return;
+                }
+                if (cu.equals(moi)) {
+                    edtMoi.setError("Mật khẩu mới phải khác mật khẩu hiện tại");
+                    edtMoi.requestFocus();
+                    return;
+                }
+                if (!moi.equals(xacNhan)) {
+                    edtXacNhan.setError("Mật khẩu nhập lại không khớp");
+                    edtXacNhan.requestFocus();
+                    return;
+                }
+
+                btnSave.setEnabled(false);
+                btnSave.setText("Đang lưu...");
+                Map<String, String> body = new HashMap<>();
+                body.put("matKhauCu", cu);
+                body.put("matKhauMoi", moi);
+
+                ApiClient.get(this).doiMatKhau(body).enqueue(new Callback<Map<String, Object>>() {
+                    @Override
+                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> res) {
+                        btnSave.setEnabled(true);
+                        btnSave.setText("Cập Nhật");
+                        if (res.isSuccessful()) {
+                            dialog.dismiss();
+                            Toast.makeText(MainActivity.this, "Đổi mật khẩu thành công!", Toast.LENGTH_LONG).show();
+                        } else {
+                            if (ApiHelper.xuLyNeuHetPhien(MainActivity.this, res)) {
+                                dialog.dismiss();
+                                return;
+                            }
+                            Toast.makeText(MainActivity.this, ApiHelper.parseLoi(res, "Đổi mật khẩu thất bại"), Toast.LENGTH_LONG).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                        btnSave.setEnabled(true);
+                        btnSave.setText("Cập Nhật");
+                        Toast.makeText(MainActivity.this, "Lỗi mạng: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
+            });
+        });
+
+        dialog.show();
     }
 
     @Override

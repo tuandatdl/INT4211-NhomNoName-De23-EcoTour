@@ -19,6 +19,9 @@ public interface ApiService {
     @POST("auth/dang-nhap")
     Call<Map<String, Object>> dangNhap(@Body Map<String, String> body);
 
+    @PATCH("auth/doi-mat-khau")
+    Call<Map<String, Object>> doiMatKhau(@Body Map<String, String> body);
+
     @GET("dat-cho")
     Call<List<DatChoItem>> layDanhSachDatCho(@Query("suatId") Integer suatId, @Query("trangThai") String trangThai);
 
