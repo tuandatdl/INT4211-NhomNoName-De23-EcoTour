@@ -11,13 +11,15 @@ const baoCaoRoutes = require('./routes/baoCao.routes');
 const tourRoutes = require('./routes/tour.routes');
 const danhMucRoutes = require('./routes/danhMuc.routes');
 const khuyenMaiRoutes = require('./routes/khuyenMai.routes');
+const hinhAnhRoutes = require('./routes/hinhAnh.routes');
 const { kiemTraDieuKienDanhGia, damBaoCauTrucKhuyenMai } = require('./utils/nghiepVu');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+app.set('trust proxy', 1);
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '6mb' }));
 
 // =============================================================================
 // 1. TRANG CHỦ & HEALTH CHECK ENDPOINT
@@ -63,6 +65,7 @@ app.use('/auth', authRoutes);
 app.use('/dat-cho', datChoRoutes);
 app.use('/bao-cao', baoCaoRoutes);
 app.use('/khuyen-mai', khuyenMaiRoutes);
+app.use('/hinh-anh', hinhAnhRoutes);
 
 // Endpoint POST /diem-danh-tour theo đúng bảng đặc tả API đề bài
 app.post('/diem-danh-tour', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), xuLyDiemDanhTour);

@@ -6,11 +6,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.models.Tour;
+import com.nhomnoname.ecotouradmin.utils.ImageLoader;
 import java.text.DecimalFormat;
 import java.util.List;
 
@@ -44,6 +46,7 @@ public class TourAdapter extends RecyclerView.Adapter<TourAdapter.TourViewHolder
         Tour tour = danhSachTour.get(position);
 
         holder.tvTourName.setText(tour.ten);
+        ImageLoader.taiAnh(holder.imgTourThumb, tour.anhUrl);
 
         // Hiển thị trạng thái tour
         if ("HOAT_DONG".equalsIgnoreCase(tour.trangThai) || "DANG_MO".equalsIgnoreCase(tour.trangThai)) {
@@ -87,11 +90,13 @@ public class TourAdapter extends RecyclerView.Adapter<TourAdapter.TourViewHolder
     }
 
     public static class TourViewHolder extends RecyclerView.ViewHolder {
+        ImageView imgTourThumb;
         TextView tvTourName, tvTourStatus, tvTourDuration, tvTourPrice, tvTourSuatCount;
         Button btnViewSuat, btnEditTour, btnDeleteTour;
 
         public TourViewHolder(@NonNull View itemView) {
             super(itemView);
+            imgTourThumb = itemView.findViewById(R.id.imgTourThumb);
             tvTourName = itemView.findViewById(R.id.tvTourName);
             tvTourStatus = itemView.findViewById(R.id.tvTourStatus);
             tvTourDuration = itemView.findViewById(R.id.tvTourDuration);

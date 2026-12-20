@@ -24,38 +24,73 @@
             android:gravity="top"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvTourName"
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:layout_marginEnd="12dp"
+                app:cardBackgroundColor="#E2F1EC"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/border_subtle"
+                app:strokeWidth="1dp">
+
+                <ImageView
+                    android:id="@+id/imgTourThumb"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Ảnh đại diện tour"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_tour" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="Tên Tour Du Lịch"
-                android:textColor="@color/text_primary"
-                android:textSize="15.5sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvTourStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="#DCFCE7"
-                android:paddingHorizontal="10dp"
-                android:paddingVertical="4dp"
-                android:text="HOẠT ĐỘNG"
-                android:textColor="#15803D"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTourName"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="Tên Tour Du Lịch"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTourStatus"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="#DCFCE7"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="HOẠT ĐỘNG"
+                        android:textColor="#15803D"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTourDuration"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Thời lượng: 1 ngày • Đánh giá: ★ 5.0"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvTourDuration"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="Thời lượng: 1 ngày • Đánh giá: ★ 5.0"
-            android:textColor="@color/text_secondary"
-            android:textSize="12.5sp" />
 
         <LinearLayout
             android:layout_width="match_parent"

@@ -56,6 +56,10 @@ public interface ApiService {
     @DELETE("quan-ly/tour/{id}")
     Call<Map<String, Object>> xoaTour(@Path("id") int tourId);
 
+    // Tải file ảnh đại diện tour lên máy chủ
+    @POST("hinh-anh/upload")
+    Call<Map<String, Object>> taiAnhLen(@Body Map<String, Object> body);
+
     // Lịch trình chi tiết của Tour
     @GET("quan-ly/tour/{id}/lich-trinh")
     Call<Map<String, Object>> layLichTrinhTour(@Path("id") int tourId);

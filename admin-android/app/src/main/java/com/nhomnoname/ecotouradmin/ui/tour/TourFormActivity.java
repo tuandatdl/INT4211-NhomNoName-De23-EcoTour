@@ -2,8 +2,10 @@ package com.nhomnoname.ecotouradmin.ui.tour;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +18,8 @@ import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
@@ -28,6 +32,8 @@ import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.DiemDen;
 import com.nhomnoname.ecotouradmin.models.LichTrinhItem;
 import com.nhomnoname.ecotouradmin.models.Tour;
+import com.nhomnoname.ecotouradmin.utils.ImageLoader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -60,16 +66,24 @@ public class TourFormActivity extends AppCompatActivity {
     private FrameLayout frameTourPreview;
     private ImageView imgTourPreview;
     private ProgressBar progressSaveTour, progressLichTrinh, progressDanhGia;
-    private Button btnSaveTour, btnXemTatCaDanhGia;
+    private Button btnSaveTour, btnXemTatCaDanhGia, btnChonAnhTuMay;
     private View cardLichTrinhSection, cardDanhGiaSection;
     private LinearLayout layoutLichTrinhContainer, layoutDanhGiaContainer;
 
     private Tour editingTour = null;
+    private boolean dangTaiAnhLen = false;
     private final List<LichTrinhItem> danhSachLichTrinh = new ArrayList<>();
     private final List<DiemDen> danhSachDiemDen = new ArrayList<>();
     private final List<Map<String, Object>> danhSachDanhGia = new ArrayList<>();
     private final ExecutorService imageExecutor = Executors.newSingleThreadExecutor();
     private final OkHttpClient imageClient = new OkHttpClient();
+
+    private final ActivityResultLauncher<String> chonAnhLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri != null) {
+                    xuLyTaiAnhTuThietBi(uri);
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,6 +104,7 @@ public class TourFormActivity extends AppCompatActivity {
         tvPreviewStatus = findViewById(R.id.tvPreviewStatus);
         progressSaveTour = findViewById(R.id.progressSaveTour);
         btnSaveTour = findViewById(R.id.btnSaveTour);
+        btnChonAnhTuMay = findViewById(R.id.btnChonAnhTuMay);
 
         cardLichTrinhSection = findViewById(R.id.cardLichTrinhSection);
         tvLichTrinhCount = findViewById(R.id.tvLichTrinhCount);
@@ -110,6 +125,11 @@ public class TourFormActivity extends AppCompatActivity {
         spnTrangThaiTour.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, trangThaiLabels));
 
         findViewById(R.id.btnBackTourForm).setOnClickListener(v -> finish());
+        btnChonAnhTuMay.setOnClickListener(v -> {
+            if (!dangTaiAnhLen) {
+                chonAnhLauncher.launch("image/*");
+            }
+        });
         findViewById(R.id.btnPreviewAnh).setOnClickListener(v -> taiAnhXemTruoc());
         findViewById(R.id.btnThemMocLichTrinh).setOnClickListener(v -> hienDialogLichTrinh(null));
         btnXemTatCaDanhGia.setOnClickListener(v -> hienTatCaDanhGia());
@@ -203,6 +223,120 @@ public class TourFormActivity extends AppCompatActivity {
                     tvPreviewStatus.setVisibility(View.VISIBLE);
                     tvPreviewStatus.setText("Không tải được ảnh từ URL này");
                 }
+            });
+        });
+    }
+
+    private void xuLyTaiAnhTuThietBi(Uri uri) {
+        dangTaiAnhLen = true;
+        btnChonAnhTuMay.setEnabled(false);
+        btnChonAnhTuMay.setText("Đang tải ảnh...");
+        btnSaveTour.setEnabled(false);
+        frameTourPreview.setVisibility(View.VISIBLE);
+        tvPreviewStatus.setVisibility(View.VISIBLE);
+        tvPreviewStatus.setText("Đang nén và tải ảnh lên máy chủ...");
+
+        imageExecutor.execute(() -> {
+            Bitmap scaledBmp = null;
+            String base64 = null;
+            try {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                try (InputStream is = getContentResolver().openInputStream(uri)) {
+                    if (is != null) BitmapFactory.decodeStream(is, null, bounds);
+                }
+
+                int maxDim = 1024;
+                int sample = 1;
+                while (bounds.outWidth / sample > maxDim * 2 || bounds.outHeight / sample > maxDim * 2) {
+                    sample *= 2;
+                }
+
+                BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+                decodeOpts.inSampleSize = sample;
+                Bitmap raw;
+                try (InputStream is = getContentResolver().openInputStream(uri)) {
+                    raw = is != null ? BitmapFactory.decodeStream(is, null, decodeOpts) : null;
+                }
+                if (raw != null) {
+                    int w = raw.getWidth();
+                    int h = raw.getHeight();
+                    if (w > maxDim || h > maxDim) {
+                        float ratio = Math.min((float) maxDim / w, (float) maxDim / h);
+                        scaledBmp = Bitmap.createScaledBitmap(
+                                raw,
+                                Math.max(1, Math.round(w * ratio)),
+                                Math.max(1, Math.round(h * ratio)),
+                                true
+                        );
+                        if (scaledBmp != raw) raw.recycle();
+                    } else {
+                        scaledBmp = raw;
+                    }
+
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    scaledBmp.compress(Bitmap.CompressFormat.JPEG, 82, baos);
+                    base64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Loi doc/nen anh tu thiet bi", e);
+            }
+
+            final Bitmap previewBmp = scaledBmp;
+            final String encoded = base64;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (previewBmp == null || encoded == null || encoded.isEmpty()) {
+                    dangTaiAnhLen = false;
+                    btnChonAnhTuMay.setEnabled(true);
+                    btnChonAnhTuMay.setText("Chọn ảnh từ máy");
+                    btnSaveTour.setEnabled(true);
+                    tvPreviewStatus.setText("Không đọc được file ảnh này");
+                    Toast.makeText(this, "Không thể đọc file ảnh đã chọn", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                imgTourPreview.setImageBitmap(previewBmp);
+                Map<String, Object> payload = new HashMap<>();
+                payload.put("dataBase64", encoded);
+                payload.put("mimeType", "image/jpeg");
+                payload.put("tenFile", "tour_" + System.currentTimeMillis() + ".jpg");
+
+                ApiClient.get(this).taiAnhLen(payload).enqueue(new Callback<Map<String, Object>>() {
+                    @Override
+                    public void onResponse(Call<Map<String, Object>> call, Response<Map<String, Object>> res) {
+                        dangTaiAnhLen = false;
+                        btnChonAnhTuMay.setEnabled(true);
+                        btnChonAnhTuMay.setText("Chọn ảnh từ máy");
+                        btnSaveTour.setEnabled(true);
+
+                        if (res.isSuccessful() && res.body() != null) {
+                            Object urlObj = res.body().get("url");
+                            if (urlObj == null) urlObj = res.body().get("anh_url");
+                            String uploadedUrl = urlObj != null ? String.valueOf(urlObj) : "";
+                            if (!uploadedUrl.isEmpty()) {
+                                edtAnhUrl.setText(uploadedUrl);
+                                ImageLoader.luuCache(uploadedUrl, previewBmp);
+                                tvPreviewStatus.setVisibility(View.GONE);
+                                Snackbar.make(rootTourForm, "Tải ảnh lên thành công! Bấm Lưu để áp dụng cho tour.", Snackbar.LENGTH_SHORT).show();
+                                return;
+                            }
+                        }
+                        if (ApiHelper.xuLyNeuHetPhien(TourFormActivity.this, res)) return;
+                        tvPreviewStatus.setText("Tải ảnh lên thất bại");
+                        Toast.makeText(TourFormActivity.this, ApiHelper.parseLoi(res, "Tải ảnh lên thất bại"), Toast.LENGTH_LONG).show();
+                    }
+
+                    @Override
+                    public void onFailure(Call<Map<String, Object>> call, Throwable t) {
+                        dangTaiAnhLen = false;
+                        btnChonAnhTuMay.setEnabled(true);
+                        btnChonAnhTuMay.setText("Chọn ảnh từ máy");
+                        btnSaveTour.setEnabled(true);
+                        tvPreviewStatus.setText("Lỗi mạng khi tải ảnh lên");
+                        Toast.makeText(TourFormActivity.this, "Lỗi mạng: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                    }
+                });
             });
         });
     }

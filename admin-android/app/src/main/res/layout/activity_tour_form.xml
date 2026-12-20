@@ -171,34 +171,47 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
-                    <LinearLayout
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
+                        android:hint="URL Hình ảnh đại diện (hoặc chọn file bên dưới)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/edtAnhUrl"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textUri" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnChonAnhTuMay"
+                            style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="0dp"
-                            android:layout_height="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:hint="URL Hình ảnh đại diện">
-
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/edtAnhUrl"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textUri" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:text="Chọn ảnh từ máy"
+                            android:textColor="@color/eco_primary"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/eco_primary_soft"
+                            app:cornerRadius="10dp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnPreviewAnh"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="48dp"
-                            android:layout_marginStart="8dp"
-                            android:text="Xem ảnh"
+                            android:layout_height="44dp"
+                            android:text="Xem ảnh URL"
                             android:textSize="12sp"
                             app:cornerRadius="10dp" />
                     </LinearLayout>
