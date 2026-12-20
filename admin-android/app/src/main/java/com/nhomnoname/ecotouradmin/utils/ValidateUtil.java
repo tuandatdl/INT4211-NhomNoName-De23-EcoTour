@@ -45,16 +45,36 @@ public final class ValidateUtil {
         return null;
     }
 
-    /** Kiem tra mat khau (>= 6 ky tu, khong chua khoang trang). */
+    /** Kiem tra mat khau manh (>= 8 ky tu, chu hoa, chu thuong, so, ky tu dac biet, khong khoang trang). */
     public static String kiemTraMatKhau(String matKhau) {
         if (matKhau == null || matKhau.isEmpty()) {
             return "Vui long nhap mat khau";
         }
-        if (matKhau.length() < 6) {
-            return "Mat khau phai co it nhat 6 ky tu";
+        if (matKhau.length() < 8) {
+            return "Mat khau phai co it nhat 8 ky tu";
         }
         if (matKhau.matches(".*\\s.*")) {
             return "Mat khau khong duoc chua khoang trang";
+        }
+        if (!matKhau.matches(".*[A-Z].*")) {
+            return "Mat khau phai chua it nhat 1 chu in hoa (A-Z)";
+        }
+        if (!matKhau.matches(".*[a-z].*")) {
+            return "Mat khau phai chua it nhat 1 chu thuong (a-z)";
+        }
+        if (!matKhau.matches(".*[0-9].*")) {
+            return "Mat khau phai chua it nhat 1 chu so (0-9)";
+        }
+        if (!matKhau.matches(".*[^A-Za-z0-9\\s].*")) {
+            return "Mat khau phai chua it nhat 1 ky tu dac biet (VD: @, #, $, !)";
+        }
+        return null;
+    }
+
+    /** Kiem tra mat khau dang nhap co ban (tuong thich tai khoan seed 123456). */
+    public static String kiemTraMatKhauDangNhap(String matKhau) {
+        if (matKhau == null || matKhau.isEmpty()) {
+            return "Vui long nhap mat khau";
         }
         return null;
     }

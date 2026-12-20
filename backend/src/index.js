@@ -104,7 +104,8 @@ app.get('/tour', async (req, res) => {
              COUNT(DISTINCT dg.id)::int AS so_luot_danh_gia
       FROM tour t
       LEFT JOIN suat_khoi_hanh s ON t.id = s.tour_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
+      LEFT JOIN dat_cho dc ON s.id = dc.suat_id
+        AND (dc.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT') OR (dc.trang_thai = 'DA_CHECKIN' AND s.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')))
       LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       WHERE t.trang_thai = 'HOAT_DONG'
     `;
@@ -153,7 +154,8 @@ app.get('/tour/:id', async (req, res) => {
              COUNT(DISTINCT dg.id)::int AS so_luot_danh_gia
       FROM tour t
       LEFT JOIN suat_khoi_hanh s ON t.id = s.tour_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
+      LEFT JOIN dat_cho dc ON s.id = dc.suat_id
+        AND (dc.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT') OR (dc.trang_thai = 'DA_CHECKIN' AND s.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')))
       LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       WHERE t.id = $1
       GROUP BY t.id
@@ -217,7 +219,8 @@ app.get('/tour/:id/danh-gia', async (req, res) => {
       JOIN suat_khoi_hanh s ON dc.suat_id = s.id
       JOIN nguoi_dung nd ON dc.khach_id = nd.id
       LEFT JOIN huong_dan_vien hdv ON s.hdv_id = hdv.id
-      WHERE s.tour_id = $1 AND dc.trang_thai != 'DA_HUY'
+      WHERE s.tour_id = $1
+        AND (dc.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT') OR (dc.trang_thai = 'DA_CHECKIN' AND s.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')))
       ORDER BY dg.tao_luc DESC, dg.id DESC
     `;
     const r = await truyVan(sql, [tourId]);

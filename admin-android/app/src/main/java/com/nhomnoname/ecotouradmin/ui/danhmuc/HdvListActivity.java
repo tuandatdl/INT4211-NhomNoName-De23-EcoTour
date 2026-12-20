@@ -24,6 +24,7 @@ import com.nhomnoname.ecotouradmin.R;
 import com.nhomnoname.ecotouradmin.api.ApiClient;
 import com.nhomnoname.ecotouradmin.api.ApiHelper;
 import com.nhomnoname.ecotouradmin.models.HuongDanVien;
+import com.nhomnoname.ecotouradmin.utils.ValidateUtil;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -209,10 +210,13 @@ public class HdvListActivity extends AppCompatActivity implements HdvAdapter.OnH
                 edtEmail.requestFocus();
                 return;
             }
-            if (suaHdv == null && !matKhau.isEmpty() && (matKhau.length() < 6 || matKhau.matches(".*\\s.*"))) {
-                edtMatKhau.setError("Mật khẩu phải từ 6 ký tự và không chứa khoảng trắng");
-                edtMatKhau.requestFocus();
-                return;
+            if (suaHdv == null && !matKhau.isEmpty()) {
+                String loiMatKhau = ValidateUtil.kiemTraMatKhau(matKhau);
+                if (loiMatKhau != null) {
+                    edtMatKhau.setError("Mật khẩu phải >= 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt");
+                    edtMatKhau.requestFocus();
+                    return;
+                }
             }
             if (!sdtClean.isEmpty() && !sdtClean.matches("^(0|\\+84)[0-9]{9}$")) {
                 edtSdt.setError("SĐT không hợp lệ (VD: 0901234567 hoặc +84901234567)");
@@ -227,7 +231,7 @@ public class HdvListActivity extends AppCompatActivity implements HdvAdapter.OnH
             body.put("sdt", sdtClean.isEmpty() ? null : sdtClean);
             if (suaHdv == null) {
                 body.put("email", email);
-                body.put("mat_khau", matKhau.isEmpty() ? "123456" : matKhau);
+                body.put("mat_khau", matKhau.isEmpty() ? "EcoTour@123" : matKhau);
             }
 
             dialog.dismiss();

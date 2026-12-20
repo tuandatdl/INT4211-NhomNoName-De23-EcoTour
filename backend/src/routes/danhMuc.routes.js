@@ -12,6 +12,7 @@ const bcrypt = require('bcryptjs');
 const router = express.Router();
 const { truyVan, trongGiaoDich } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
+const { kiemTraMatKhauManh } = require('../utils/nghiepVu');
 
 router.param('id', (req, res, next, val) => {
   const num = parseInt(val, 10);
@@ -268,7 +269,8 @@ router.get('/hdv', async (req, res) => {
       FROM huong_dan_vien h
       LEFT JOIN nguoi_dung nd ON h.nguoi_dung_id = nd.id
       LEFT JOIN suat_khoi_hanh s ON h.id = s.hdv_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
+      LEFT JOIN dat_cho dc ON s.id = dc.suat_id
+        AND (dc.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT') OR (dc.trang_thai = 'DA_CHECKIN' AND s.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')))
       LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       GROUP BY h.id, h.nguoi_dung_id, h.ho_ten, h.ngon_ngu, h.chung_chi, h.sdt, nd.email
       ORDER BY h.ho_ten ASC
@@ -374,11 +376,11 @@ router.post('/hdv', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
       });
     }
     if (mat_khau !== undefined && mat_khau !== null && String(mat_khau).length > 0) {
-      const pw = String(mat_khau);
-      if (pw.length < 6 || /\s/.test(pw)) {
+      const loiPw = kiemTraMatKhauManh(String(mat_khau), 'Mật khẩu tài khoản HDV');
+      if (loiPw) {
         return res.status(400).json({
           thanhCong: false,
-          thongBao: 'Mật khẩu tài khoản HDV phải từ 6 ký tự trở lên và không chứa khoảng trắng'
+          thongBao: loiPw
         });
       }
     }
@@ -405,7 +407,7 @@ router.post('/hdv', xacThuc, choPhep('QUAN_TRI'), async (req, res) => {
         if (ndRes.rows.length > 0) {
           targetUserId = ndRes.rows[0].id;
         } else {
-          const matKhauTam = String(mat_khau || '123456').trim() || '123456';
+          const matKhauTam = String(mat_khau || 'EcoTour@123').trim() || 'EcoTour@123';
           const hash = await bcrypt.hash(matKhauTam, 10);
           const taoNd = await client.query(
             `INSERT INTO nguoi_dung (email, mat_khau_hash, ho_ten, sdt, vai_tro)

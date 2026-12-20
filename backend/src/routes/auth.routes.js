@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { truyVan } = require('../db');
 const { xacThuc } = require('../middleware/auth');
+const { kiemTraMatKhauManh } = require('../utils/nghiepVu');
 
 const router = express.Router();
 
@@ -14,11 +15,8 @@ function chuanHoaSdt(raw) {
   return String(raw).trim().replace(/[\s.-]/g, '');
 }
 
-function kiemTraMatKhauHopLe(pw) {
-  const s = String(pw ?? '');
-  if (s.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự';
-  if (/\s/.test(s)) return 'Mật khẩu không được chứa khoảng trắng';
-  return null;
+function kiemTraMatKhauHopLe(pw, nhan = 'Mật khẩu') {
+  return kiemTraMatKhauManh(pw, nhan);
 }
 
 async function kiemTraMatKhau(matKhau, matKhauHash) {
@@ -201,9 +199,9 @@ async function xuLyDoiMatKhau(req, res) {
   if (!matKhauCu || !matKhauMoi) {
     return res.status(400).json({ loi: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới' });
   }
-  const loiMatKhauMoi = kiemTraMatKhauHopLe(matKhauMoi);
+  const loiMatKhauMoi = kiemTraMatKhauHopLe(matKhauMoi, 'Mật khẩu mới');
   if (loiMatKhauMoi) {
-    return res.status(400).json({ loi: loiMatKhauMoi.replace('Mật khẩu', 'Mật khẩu mới') });
+    return res.status(400).json({ loi: loiMatKhauMoi });
   }
   if (String(matKhauCu) === String(matKhauMoi)) {
     return res.status(400).json({ loi: 'Mật khẩu mới phải khác mật khẩu hiện tại' });

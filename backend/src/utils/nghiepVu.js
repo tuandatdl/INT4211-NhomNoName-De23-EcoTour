@@ -61,6 +61,19 @@ function dinhDangTienVnd(soTien) {
   return `${n.toLocaleString('vi-VN')}đ`;
 }
 
+function kiemTraMatKhauManh(pw, nhan = 'Mật khẩu') {
+  const s = String(pw ?? '');
+  if (s.length < 8) return `${nhan} phải có ít nhất 8 ký tự`;
+  if (/\s/.test(s)) return `${nhan} không được chứa khoảng trắng`;
+  if (!/[A-Z]/.test(s)) return `${nhan} phải chứa ít nhất 1 chữ in hoa (A-Z)`;
+  if (!/[a-z]/.test(s)) return `${nhan} phải chứa ít nhất 1 chữ thường (a-z)`;
+  if (!/[0-9]/.test(s)) return `${nhan} phải chứa ít nhất 1 chữ số (0-9)`;
+  if (!/[^A-Za-z0-9\s]/.test(s)) {
+    return `${nhan} phải chứa ít nhất 1 ký tự đặc biệt (VD: @, #, $, !, ...)`;
+  }
+  return null;
+}
+
 function taoLoiNghiepVu(thongBao, status = 400) {
   const err = new Error(thongBao);
   err.status = status;
@@ -263,6 +276,7 @@ module.exports = {
   KHUYEN_MAI_MAC_DINH,
   chuanHoaMaKhuyenMai,
   dinhDangTienVnd,
+  kiemTraMatKhauManh,
   tinhGiamGiaTuKhuyenMai,
   kiemTraDieuKienDanhGia,
   kiemTraDieuKienHuyDon,

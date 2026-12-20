@@ -42,12 +42,18 @@ router.get('/', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, res) => {
              t.anh_url, t.trang_thai,
              COUNT(DISTINCT s.id)::INT AS tong_so_suat,
              COUNT(DISTINCT lt.id)::INT AS tong_moc_lich_trinh,
-             COALESCE(ROUND(AVG(dg.so_sao_tour), 1), 5.0) AS danh_gia_sao
+             COALESCE((
+               SELECT ROUND(AVG(dg2.so_sao_tour), 1)
+               FROM danh_gia dg2
+               JOIN dat_cho dc2 ON dc2.id = dg2.dat_cho_id
+               JOIN suat_khoi_hanh s2 ON s2.id = dc2.suat_id
+               WHERE s2.tour_id = t.id
+                 AND (dc2.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')
+                   OR (dc2.trang_thai = 'DA_CHECKIN' AND s2.trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')))
+             ), 5.0) AS danh_gia_sao
       FROM tour t
       LEFT JOIN suat_khoi_hanh s ON t.id = s.tour_id
       LEFT JOIN lich_trinh lt ON t.id = lt.tour_id
-      LEFT JOIN dat_cho dc ON s.id = dc.suat_id AND dc.trang_thai != 'DA_HUY'
-      LEFT JOIN danh_gia dg ON dc.id = dg.dat_cho_id
       WHERE 1=1
     `;
     const params = [];

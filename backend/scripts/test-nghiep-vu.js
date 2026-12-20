@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  kiemTraMatKhauManh,
   tinhGiamGiaTuKhuyenMai,
   kiemTraDieuKienDanhGia,
   kiemTraDieuKienHuyDon,
@@ -168,4 +169,17 @@ test('Chan huy don khi suat khoi hanh da khoi hanh hoac hoan tat', () => {
     kiemTraDieuKienHuyDon({ trang_thai: 'DA_XAC_NHAN', trang_thai_suat: 'MO_BAN' }).hopLe,
     true
   );
+});
+
+test('Kiem tra rule mat khau manh (>=8 ky tu, hoa/thuong/so/ky tu dac biet, khong khoang trang)', () => {
+  assert.equal(kiemTraMatKhauManh('EcoTour@2026'), null);
+  assert.equal(kiemTraMatKhauManh('Ab1!xxxx'), null);
+
+  assert.match(kiemTraMatKhauManh('123456'), /8 ký tự/);
+  assert.match(kiemTraMatKhauManh('Ab1!xxx'), /8 ký tự/);
+  assert.match(kiemTraMatKhauManh('Eco Tour@1'), /khoảng trắng/);
+  assert.match(kiemTraMatKhauManh('ecotour@2026'), /in hoa/);
+  assert.match(kiemTraMatKhauManh('ECOTOUR@2026'), /chữ thường/);
+  assert.match(kiemTraMatKhauManh('EcoTour@abc'), /chữ số/);
+  assert.match(kiemTraMatKhauManh('EcoTour2026'), /ký tự đặc biệt/);
 });

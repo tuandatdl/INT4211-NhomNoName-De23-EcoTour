@@ -44,15 +44,21 @@ void main() {
     expect(find.text('Họ và tên phải có ít nhất 2 ký tự'), findsOneWidget);
   });
 
-  testWidgets('DoiMatKhauScreen kiem tra khop mat khau moi', (WidgetTester tester) async {
+  testWidgets('DoiMatKhauScreen kiem tra mat khau manh va khop mat khau moi', (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: DoiMatKhauScreen()));
 
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), '123456');
-    await tester.enterText(fields.at(1), 'abcdef');
-    await tester.enterText(fields.at(2), 'khongkhop');
+    await tester.enterText(fields.at(1), 'abcdef12');
+    await tester.enterText(fields.at(2), 'abcdef12');
 
     await tester.ensureVisible(find.text('CẬP NHẬT MẬT KHẨU'));
+    await tester.tap(find.text('CẬP NHẬT MẬT KHẨU'));
+    await tester.pump();
+    expect(find.text('Mật khẩu mới phải chứa ít nhất 1 chữ in hoa (A-Z)'), findsOneWidget);
+
+    await tester.enterText(fields.at(1), 'EcoTour@2026');
+    await tester.enterText(fields.at(2), 'KhongKhop@1');
     await tester.tap(find.text('CẬP NHẬT MẬT KHẨU'));
     await tester.pump();
     expect(find.text('Mật khẩu nhập lại không khớp'), findsOneWidget);

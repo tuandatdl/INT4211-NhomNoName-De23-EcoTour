@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../main.dart';
 import '../../services/api_service.dart';
+import '../../utils/validators.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -164,7 +165,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     obscureText: _anMatKhau,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      labelText: 'Mật khẩu (tối thiểu 6 ký tự) *',
+                      labelText: 'Mật khẩu *',
+                      helperText:
+                          'Tối thiểu 8 ký tự: chữ hoa, chữ thường, số & ký tự đặc biệt',
+                      helperMaxLines: 2,
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         icon: Icon(
@@ -174,15 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             setState(() => _anMatKhau = !_anMatKhau),
                       ),
                     ),
-                    validator: (v) {
-                      if (v == null || v.length < 6) {
-                        return 'Mật khẩu phải có ít nhất 6 ký tự';
-                      }
-                      if (RegExp(r'\s').hasMatch(v)) {
-                        return 'Mật khẩu không được chứa khoảng trắng';
-                      }
-                      return null;
-                    },
+                    validator: (v) => kiemTraMatKhauManh(v),
                   ),
                   const SizedBox(height: 14),
                   TextFormField(

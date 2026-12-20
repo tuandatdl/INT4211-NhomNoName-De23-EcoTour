@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/api_service.dart';
+import '../../utils/validators.dart';
 import '../../widgets/eco_widgets.dart';
 
 class DoiMatKhauScreen extends StatefulWidget {
@@ -108,7 +109,10 @@ class _DoiMatKhauScreenState extends State<DoiMatKhauScreen> {
                         obscureText: _anMoi,
                         textInputAction: TextInputAction.next,
                         decoration: InputDecoration(
-                          labelText: 'Mật khẩu mới (tối thiểu 6 ký tự) *',
+                          labelText: 'Mật khẩu mới *',
+                          helperText:
+                              'Tối thiểu 8 ký tự: chữ hoa, chữ thường, số & ký tự đặc biệt',
+                          helperMaxLines: 2,
                           prefixIcon: const Icon(Icons.vpn_key_outlined),
                           suffixIcon: IconButton(
                             icon: Icon(
@@ -118,12 +122,11 @@ class _DoiMatKhauScreenState extends State<DoiMatKhauScreen> {
                           ),
                         ),
                         validator: (v) {
-                          if (v == null || v.length < 6) {
-                            return 'Mật khẩu mới phải có ít nhất 6 ký tự';
-                          }
-                          if (RegExp(r'\s').hasMatch(v)) {
-                            return 'Mật khẩu mới không được chứa khoảng trắng';
-                          }
+                          final loi = kiemTraMatKhauManh(
+                            v,
+                            nhan: 'Mật khẩu mới',
+                          );
+                          if (loi != null) return loi;
                           if (v == _cuCtrl.text) {
                             return 'Mật khẩu mới phải khác mật khẩu hiện tại';
                           }

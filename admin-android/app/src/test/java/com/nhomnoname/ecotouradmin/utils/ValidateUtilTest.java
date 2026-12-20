@@ -55,15 +55,21 @@ public class ValidateUtilTest {
     }
 
     @Test
-    public void matKhau_du6KyTuKhongKhoangTrang_hopLe() {
-        assertNull(ValidateUtil.kiemTraMatKhau("123456"));
+    public void matKhau_duDieuKienManh_hopLe() {
         assertNull(ValidateUtil.kiemTraMatKhau("EcoTour@2026"));
+        assertNull(ValidateUtil.kiemTraMatKhau("Ab1!xxxx"));
+        assertNull(ValidateUtil.kiemTraMatKhauDangNhap("123456"));
     }
 
     @Test
-    public void matKhau_quaNganHoacCoKhoangTrang_baoLoi() {
-        assertNotNull(ValidateUtil.kiemTraMatKhau("12345"));
-        assertNotNull(ValidateUtil.kiemTraMatKhau("123 456"));
+    public void matKhau_yeuHoacCoKhoangTrang_baoLoi() {
+        assertNotNull(ValidateUtil.kiemTraMatKhau("123456"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("Ab1!xxx"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("Eco Tour@1"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("ecotour@2026"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("ECOTOUR@2026"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("EcoTour@abc"));
+        assertNotNull(ValidateUtil.kiemTraMatKhau("EcoTour2026"));
         assertNotNull(ValidateUtil.kiemTraMatKhau(""));
         assertNotNull(ValidateUtil.kiemTraMatKhau(null));
     }
