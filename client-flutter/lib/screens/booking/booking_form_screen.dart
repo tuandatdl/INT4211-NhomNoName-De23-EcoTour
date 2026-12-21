@@ -143,7 +143,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             ? nguoiLonCu[i]
             : HanhKhachModel(
                 hoTen: '',
-                namSinh: 0,
+                namSinh: null,
                 cccd: '',
                 loaiVe: 'NGUOI_LON',
               ),
@@ -153,7 +153,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       moi.add(
         i < treEmCu.length
             ? treEmCu[i]
-            : HanhKhachModel(hoTen: '', namSinh: 0, cccd: '', loaiVe: 'TRE_EM'),
+            : HanhKhachModel(hoTen: '', namSinh: null, cccd: '', loaiVe: 'TRE_EM'),
       );
     }
     _dsHanhKhach = moi;
@@ -741,18 +741,22 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             flex: 2,
                             child: TextFormField(
-                              initialValue: hk.namSinh == 0
+                              initialValue:
+                                  (hk.namSinh == null || hk.namSinh == 0)
                                   ? ''
                                   : hk.namSinh.toString(),
                               keyboardType: TextInputType.number,
                               textInputAction: TextInputAction.next,
                               decoration: const InputDecoration(
-                                labelText: 'Năm sinh *',
+                                labelText: 'Năm sinh',
+                                hintText: 'Tùy chọn',
                                 prefixIcon: Icon(Icons.calendar_month),
                                 isDense: true,
                               ),
                               validator: (val) {
-                                final nam = int.tryParse(val ?? '');
+                                final raw = (val ?? '').trim();
+                                if (raw.isEmpty) return null;
+                                final nam = int.tryParse(raw);
                                 if (nam == null ||
                                     nam < 1920 ||
                                     nam > DateTime.now().year) {
@@ -769,8 +773,10 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 return null;
                               },
                               onChanged: (val) {
-                                final n = int.tryParse(val);
-                                if (n != null) hk.namSinh = n;
+                                final raw = val.trim();
+                                hk.namSinh = raw.isEmpty
+                                    ? null
+                                    : int.tryParse(raw);
                               },
                             ),
                           ),
@@ -780,23 +786,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                             child: TextFormField(
                               initialValue: hk.cccd,
                               keyboardType: TextInputType.number,
-                              decoration: InputDecoration(
-                                labelText: laNguoiLon
-                                    ? 'Số CCCD ${index == 0 ? "*" : ""}'
-                                    : 'CCCD (nếu có)',
-                                prefixIcon: const Icon(Icons.badge_outlined),
+                              decoration: const InputDecoration(
+                                labelText: 'Số CCCD (nếu có)',
+                                prefixIcon: Icon(Icons.badge_outlined),
                                 isDense: true,
                               ),
                               validator: (val) {
-                                if (laNguoiLon &&
-                                    index == 0 &&
-                                    (val == null || val.trim().isEmpty)) {
-                                  return 'Trưởng đoàn cần CCCD';
-                                }
-                                if (val != null &&
-                                    val.trim().isNotEmpty &&
-                                    !RegExp(r'^\d{12}$').hasMatch(val.trim())) {
-                                  return 'CCCD gồm đúng 12 số';
+                                final raw = (val ?? '').trim();
+                                if (raw.isEmpty) return null;
+                                if (!RegExp(r'^\d{9,12}$').hasMatch(raw)) {
+                                  return 'CCCD gồm 9–12 chữ số';
                                 }
                                 return null;
                               },

@@ -12,6 +12,7 @@ const tourRoutes = require('./routes/tour.routes');
 const danhMucRoutes = require('./routes/danhMuc.routes');
 const khuyenMaiRoutes = require('./routes/khuyenMai.routes');
 const hinhAnhRoutes = require('./routes/hinhAnh.routes');
+const thongBaoRoutes = require('./routes/thongBao.routes');
 const { kiemTraDieuKienDanhGia, damBaoCauTrucKhuyenMai } = require('./utils/nghiepVu');
 
 const app = express();
@@ -66,6 +67,7 @@ app.use('/dat-cho', datChoRoutes);
 app.use('/bao-cao', baoCaoRoutes);
 app.use('/khuyen-mai', khuyenMaiRoutes);
 app.use('/hinh-anh', hinhAnhRoutes);
+app.use('/thong-bao', thongBaoRoutes);
 
 // Endpoint POST /diem-danh-tour theo đúng bảng đặc tả API đề bài
 app.post('/diem-danh-tour', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), xuLyDiemDanhTour);

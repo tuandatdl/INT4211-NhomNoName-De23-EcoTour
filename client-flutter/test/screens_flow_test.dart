@@ -10,6 +10,7 @@ import 'package:ecotour_client/screens/auth/register_screen.dart';
 import 'package:ecotour_client/screens/booking/booking_form_screen.dart';
 import 'package:ecotour_client/screens/booking/suat_picker_screen.dart';
 import 'package:ecotour_client/screens/danhgia/danh_gia_screen.dart';
+import 'package:ecotour_client/screens/notification/thong_bao_screen.dart';
 import 'package:ecotour_client/screens/ticket/my_bookings_screen.dart';
 import 'package:ecotour_client/screens/ticket/ticket_qr_screen.dart';
 import 'package:ecotour_client/screens/tour/tour_detail_screen.dart';
@@ -296,6 +297,76 @@ final Map<String, dynamic> _mockDanhGiaTourJson = {
   ],
 };
 
+final Map<String, dynamic> _mockThongBaoJson = {
+  'thanhCong': true,
+  'soChuaDoc': 2,
+  'tongSo': 3,
+  'duLieu': [
+    {
+      'id': 301,
+      'dat_cho_id': 102,
+      'tour_id': 2,
+      'loai': 'HOAN_TAT',
+      'tieu_de': 'Chuyến đi đã hoàn tất',
+      'noi_dung':
+          'Chuyến Liên tuyến Cần Giờ - Biển Vũng Tàu 2 Ngày 1 Đêm đã hoàn tất. Cảm ơn bạn đã đồng hành!',
+      'da_doc': false,
+      'tao_luc': '2026-12-02T10:30:00.000Z',
+      'ma_ve': 'VE-CGVT-TEST0002',
+      'ten_tour': 'Liên tuyến Cần Giờ - Biển Vũng Tàu 2 Ngày 1 Đêm',
+      'ngay_di': '2026-12-01T00:00:00.000Z',
+      'gio_tap_trung': '06:30:00',
+      'diem_tap_trung': 'Bến Bạch Đằng Q.1',
+      'trang_thai_don': 'DA_CHECKIN',
+      'trang_thai_suat': 'HOAN_TAT',
+      'tong_tien': '2900000.00',
+      'tien_hoan': '0.00',
+      'da_danh_gia': false,
+    },
+    {
+      'id': 302,
+      'dat_cho_id': 103,
+      'tour_id': 1,
+      'loai': 'DA_HUY',
+      'tieu_de': 'Đơn đặt chỗ đã được hủy',
+      'noi_dung':
+          'Đơn VE-CGVT-TEST0003 đã hủy. Mức hoàn 100% (650.000 đ).',
+      'da_doc': false,
+      'tao_luc': '2026-12-11T08:00:00.000Z',
+      'ma_ve': 'VE-CGVT-TEST0003',
+      'ten_tour': 'Tour Khám Phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
+      'ngay_di': '2026-12-25T00:00:00.000Z',
+      'gio_tap_trung': '07:00:00',
+      'diem_tap_trung': 'Nhà Văn Hóa Thanh Niên Q.1',
+      'trang_thai_don': 'DA_HUY',
+      'trang_thai_suat': 'NHAN_KHACH',
+      'tong_tien': '650000.00',
+      'tien_hoan': '650000.00',
+      'da_danh_gia': false,
+    },
+    {
+      'id': 303,
+      'dat_cho_id': 101,
+      'tour_id': 1,
+      'loai': 'DAT_CHO',
+      'tieu_de': 'Đặt tour thành công',
+      'noi_dung': 'Mã vé VE-CGVT-TEST0001 đã được xác nhận.',
+      'da_doc': true,
+      'tao_luc': '2026-12-10T08:00:00.000Z',
+      'ma_ve': 'VE-CGVT-TEST0001',
+      'ten_tour': 'Tour Khám Phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
+      'ngay_di': '2026-12-25T00:00:00.000Z',
+      'gio_tap_trung': '07:00:00',
+      'diem_tap_trung': 'Nhà Văn Hóa Thanh Niên Q.1',
+      'trang_thai_don': 'DA_XAC_NHAN',
+      'trang_thai_suat': 'NHAN_KHACH',
+      'tong_tien': '1600000.00',
+      'tien_hoan': '0.00',
+      'da_danh_gia': false,
+    },
+  ],
+};
+
 class _MockEcoTourHttpOverrides extends HttpOverrides {
   @override
   HttpClient createHttpClient(SecurityContext? context) =>
@@ -430,6 +501,19 @@ class _MockHttpClientRequest implements HttpClientRequest {
     } else if (path == '/danh-gia') {
       status = 201;
       payload = {'id': 99, 'dat_cho_id': 102, 'so_sao_tour': 5};
+    } else if (path == '/thong-bao') {
+      payload = _mockThongBaoJson;
+    } else if (path == '/thong-bao/doc-tat-ca' ||
+        RegExp(r'^/thong-bao/\d+/da-doc$').hasMatch(path)) {
+      payload = {'thanhCong': true};
+    } else if (path == '/dat-cho' && method == 'POST') {
+      status = 201;
+      payload = {
+        'id': 199,
+        'ma_ve': 'VE-CGVT-NOOPT01',
+        'tong_tien': '650000.00',
+        'tien_giam': '0.00',
+      };
     } else {
       status = 404;
       payload = {'loi': 'Not mocked: $path'};
@@ -777,5 +861,64 @@ void main() {
       expect(find.textContaining('EcoTour Admin'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      '11. ThongBaoScreen hien thi trang thai chuyen di, loc & doc tat ca (360dp, 0 overflow)',
+      (tester) async {
+        _setMobileViewport(tester);
+        SharedPreferences.setMockInitialValues({'token': 'mock-token'});
+
+        await tester.pumpWidget(const MaterialApp(home: ThongBaoScreen()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Thông Báo Chuyến Đi'), findsOneWidget);
+        expect(find.text('Chuyến đi đã hoàn tất'), findsOneWidget);
+        expect(find.text('Đơn đặt chỗ đã được hủy'), findsOneWidget);
+        expect(find.text('Đánh giá chuyến đi'), findsOneWidget);
+
+        await tester.tap(find.text('Đọc hết'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '12. BookingFormScreen cho phep bo trong Nam sinh & CCCD nhung van bat buoc Ho ten',
+      (tester) async {
+        _setMobileViewport(tester);
+        SharedPreferences.setMockInitialValues({
+          'token': 'mock-token',
+          'ho_ten': 'Nguyễn Văn An',
+          'vai_tro': 'KHACH',
+        });
+        final suat = SuatModel.fromJson(_mockSuatJson.first);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: BookingFormScreen(
+              suat: suat,
+              tenTour: 'Tour Khám Phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
+              giaNguoiLon: 650000,
+              giaTreEm: 450000,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Form vẫn giữ ô Năm sinh và Số CCCD nhưng không còn dấu * bắt buộc
+        expect(find.text('Họ và tên *'), findsOneWidget);
+        expect(find.text('Năm sinh'), findsOneWidget);
+        expect(find.text('Số CCCD (nếu có)'), findsOneWidget);
+
+        // Bấm xác nhận ngay khi chỉ có Họ và tên (bỏ trống Năm sinh & CCCD) -> thành công
+        final submitBtn = find.text('XÁC NHẬN ĐẶT CHỖ');
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Đặt Tour Thành Công!'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

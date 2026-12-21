@@ -317,26 +317,27 @@
                                 android:layout_height="wrap_content"
                                 android:text="LỊCH TRÌNH CHI TIẾT THEO GIỜ"
                                 android:textColor="@color/eco_primary"
-                                android:textSize="12sp"
+                                android:textSize="14.5sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/tvLichTrinhCount"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
                                 android:text="Đang tải..."
                                 android:textColor="@color/text_secondary"
-                                android:textSize="12sp" />
+                                android:textSize="14sp" />
                         </LinearLayout>
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnThemMocLichTrinh"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
+                            android:layout_height="44dp"
                             android:text="+ Thêm mốc"
                             android:textColor="@color/eco_primary"
-                            android:textSize="12.5sp"
+                            android:textSize="14.5sp"
                             android:textStyle="bold"
                             app:backgroundTint="@color/eco_primary_soft"
                             app:cornerRadius="10dp" />
@@ -357,7 +358,7 @@
                         android:layout_marginTop="10dp"
                         android:text="Chưa có mốc lịch trình nào cho tour này."
                         android:textColor="@color/text_muted"
-                        android:textSize="13sp"
+                        android:textSize="15sp"
                         android:visibility="gone" />
 
                     <LinearLayout

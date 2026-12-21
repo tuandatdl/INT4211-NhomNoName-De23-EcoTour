@@ -72,13 +72,13 @@ class SuatModel {
 
 class HanhKhachModel {
   String hoTen;
-  int namSinh;
+  int? namSinh;
   String? cccd;
   String loaiVe; // 'NGUOI_LON' hoac 'TRE_EM'
 
   HanhKhachModel({
     required this.hoTen,
-    required this.namSinh,
+    this.namSinh,
     this.cccd,
     required this.loaiVe,
   });
@@ -87,7 +87,7 @@ class HanhKhachModel {
   Map<String, dynamic> toJson() {
     return {
       'hoTen': hoTen,
-      'namSinh': namSinh,
+      if (namSinh != null && namSinh! > 0) 'namSinh': namSinh,
       if (cccd != null && cccd!.isNotEmpty) 'cccd': cccd,
       'loaiVe': loaiVe,
     };
@@ -282,7 +282,7 @@ class DatChoItemModel {
 class HanhKhachVeModel {
   final int id;
   final String hoTen;
-  final int namSinh;
+  final int? namSinh;
   final String? cccd;
   final String loaiVe;
   final String? thoiDiemDiemDanh;
@@ -290,7 +290,7 @@ class HanhKhachVeModel {
   HanhKhachVeModel({
     required this.id,
     required this.hoTen,
-    required this.namSinh,
+    this.namSinh,
     this.cccd,
     required this.loaiVe,
     this.thoiDiemDiemDanh,
@@ -299,10 +299,11 @@ class HanhKhachVeModel {
   bool get daDiemDanh => thoiDiemDiemDanh != null;
 
   factory HanhKhachVeModel.fromJson(Map<String, dynamic> json) {
+    final ns = soNguyen(json['nam_sinh'], 0);
     return HanhKhachVeModel(
       id: soNguyen(json['id']),
       hoTen: json['ho_ten']?.toString() ?? '',
-      namSinh: soNguyen(json['nam_sinh']),
+      namSinh: ns > 0 ? ns : null,
       cccd: json['cccd']?.toString(),
       loaiVe: json['loai_ve']?.toString() ?? 'NGUOI_LON',
       thoiDiemDiemDanh: json['thoi_diem_diem_danh']?.toString(),
@@ -536,4 +537,127 @@ KhuyenMaiModel? timKhuyenMaiTheoMa(String raw) {
     if (km.ma == code) return km;
   }
   return null;
+}
+
+/// Thông báo cập nhật trạng thái chuyến đi của khách hàng
+/// (Đặt chỗ -> Điểm danh -> Khởi hành -> Hoàn tất / Đã hủy).
+class ThongBaoModel {
+  final int id;
+  final int? datChoId;
+  final int? tourId;
+  final String loai; // DAT_CHO, DA_CHECKIN, KHOI_HANH, HOAN_TAT, DA_HUY
+  final String tieuDe;
+  final String noiDung;
+  bool daDoc;
+  final String? taoLuc;
+  final String? maVe;
+  final String? tenTour;
+  final String? ngayDi;
+  final String? gioTapTrung;
+  final String? diemTapTrung;
+  final String? trangThaiDon;
+  final String? trangThaiSuat;
+  final int tongTien;
+  final int tienHoan;
+  final bool daDanhGia;
+
+  ThongBaoModel({
+    required this.id,
+    this.datChoId,
+    this.tourId,
+    required this.loai,
+    required this.tieuDe,
+    required this.noiDung,
+    this.daDoc = false,
+    this.taoLuc,
+    this.maVe,
+    this.tenTour,
+    this.ngayDi,
+    this.gioTapTrung,
+    this.diemTapTrung,
+    this.trangThaiDon,
+    this.trangThaiSuat,
+    this.tongTien = 0,
+    this.tienHoan = 0,
+    this.daDanhGia = false,
+  });
+
+  bool get laHoanTat =>
+      loai == 'HOAN_TAT' ||
+      trangThaiDon == 'HOAN_TAT' ||
+      trangThaiSuat == 'HOAN_TAT';
+
+  bool get laDaHuy =>
+      loai == 'DA_HUY' ||
+      trangThaiDon == 'DA_HUY' ||
+      trangThaiSuat == 'DA_HUY';
+
+  bool get coTheDanhGia =>
+      datChoId != null &&
+      !daDanhGia &&
+      !laDaHuy &&
+      (trangThaiDon == 'HOAN_TAT' ||
+          trangThaiDon == 'DA_HOAN_TAT' ||
+          (trangThaiDon == 'DA_CHECKIN' &&
+              (trangThaiSuat == 'HOAN_TAT' ||
+                  trangThaiSuat == 'DA_HOAN_TAT')));
+
+  DatChoItemModel? taoDonTamDeDanhGia() {
+    if (datChoId == null) return null;
+    return DatChoItemModel(
+      id: datChoId!,
+      suatId: 0,
+      tourId: tourId ?? 0,
+      tenTour: tenTour ?? tieuDe,
+      ngayDi: ngayDi ?? '',
+      gioTapTrung: gioTapTrung ?? '',
+      diemTapTrung: diemTapTrung ?? '',
+      soNguoiLon: 1,
+      soTreEm: 0,
+      tongTien: tongTien,
+      tienHoan: tienHoan,
+      maVe: maVe ?? '',
+      trangThai: trangThaiDon ?? 'DA_CHECKIN',
+      trangThaiSuat: trangThaiSuat ?? 'HOAN_TAT',
+      daDanhGia: daDanhGia,
+      datLuc: taoLuc,
+    );
+  }
+
+  factory ThongBaoModel.fromJson(Map<String, dynamic> json) {
+    final dcId = soNguyen(json['dat_cho_id'], 0);
+    final tId = soNguyen(json['tour_id'], 0);
+    return ThongBaoModel(
+      id: soNguyen(json['id']),
+      datChoId: dcId > 0 ? dcId : null,
+      tourId: tId > 0 ? tId : null,
+      loai: (json['loai']?.toString() ?? 'CAP_NHAT').toUpperCase(),
+      tieuDe: json['tieu_de']?.toString() ?? 'Cập nhật chuyến đi',
+      noiDung: json['noi_dung']?.toString() ?? '',
+      daDoc: json['da_doc'] == true,
+      taoLuc: json['tao_luc']?.toString(),
+      maVe: json['ma_ve']?.toString(),
+      tenTour: json['ten_tour']?.toString(),
+      ngayDi: json['ngay_di']?.toString(),
+      gioTapTrung: json['gio_tap_trung']?.toString(),
+      diemTapTrung: json['diem_tap_trung']?.toString(),
+      trangThaiDon: json['trang_thai_don']?.toString(),
+      trangThaiSuat: json['trang_thai_suat']?.toString(),
+      tongTien: soNguyen(json['tong_tien']),
+      tienHoan: soNguyen(json['tien_hoan']),
+      daDanhGia: json['da_danh_gia'] == true,
+    );
+  }
+}
+
+class DanhSachThongBaoModel {
+  final List<ThongBaoModel> duLieu;
+  final int soChuaDoc;
+  final bool dangDungDuPhong;
+
+  const DanhSachThongBaoModel({
+    required this.duLieu,
+    required this.soChuaDoc,
+    this.dangDungDuPhong = false,
+  });
 }

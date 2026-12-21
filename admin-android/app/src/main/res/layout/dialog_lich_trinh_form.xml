@@ -27,13 +27,13 @@
                     android:layout_height="wrap_content"
                     android:text="Ngày thứ *"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
+                    android:textSize="14.5sp"
                     android:textStyle="bold" />
 
                 <Spinner
                     android:id="@+id/spnLtNgayThu"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
+                    android:layout_height="48dp"
                     android:layout_marginTop="4dp"
                     android:background="@drawable/bg_circle_translucent" />
             </LinearLayout>
@@ -50,7 +50,8 @@
                     android:id="@+id/edtLtThuTu"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="number" />
+                    android:inputType="number"
+                    android:textSize="16sp" />
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
 
@@ -58,7 +59,7 @@
             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:hint="Khung giờ (VD: 08:30 - 11:30) *">
 
             <com.google.android.material.textfield.TextInputEditText
@@ -66,7 +67,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:inputType="text"
-                android:maxLength="20" />
+                android:maxLength="20"
+                android:textSize="16sp" />
         </com.google.android.material.textfield.TextInputLayout>
 
         <TextView
@@ -74,13 +76,13 @@
             android:layout_height="wrap_content"
             android:text="Điểm đến sinh thái"
             android:textColor="@color/text_secondary"
-            android:textSize="12sp"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
         <Spinner
             android:id="@+id/spnLtDiemDen"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginTop="4dp"
             android:layout_marginBottom="12dp" />
 
@@ -96,7 +98,8 @@
                 android:layout_height="wrap_content"
                 android:gravity="top|start"
                 android:inputType="textMultiLine"
-                android:lines="3" />
+                android:lines="3"
+                android:textSize="16sp" />
         </com.google.android.material.textfield.TextInputLayout>
     </LinearLayout>
 </ScrollView>

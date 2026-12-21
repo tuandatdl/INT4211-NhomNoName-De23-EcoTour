@@ -5,6 +5,7 @@ import '../../services/api_service.dart';
 import '../../widgets/eco_widgets.dart';
 import '../booking/dang_nhap_tam_dialog.dart';
 import '../danhgia/danh_gia_screen.dart';
+import '../notification/thong_bao_screen.dart';
 import 'ticket_qr_screen.dart';
 
 class MyBookingsScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   String _boLocTrangThai = 'TAT_CA';
   bool _daDangNhap = false;
   bool _laTaiKhoanQuanTri = false;
+  int _soThongBaoChuaDoc = 0;
   final Set<int> _daDanhGiaIds = {};
   final Set<int> _dangHuyIds = {};
 
@@ -83,11 +85,21 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   Future<void> _kiemTraTrangThaiNguoiDung() async {
     final loggedIn = await ApiService.daDangNhap();
     final vaiTro = await ApiService.layVaiTroNguoiDung();
+    final chuaDoc = loggedIn ? await ApiService.laySoThongBaoChuaDoc() : 0;
     if (!mounted) return;
     setState(() {
       _daDangNhap = loggedIn;
       _laTaiKhoanQuanTri = loggedIn && vaiTro != 'KHACH';
+      _soThongBaoChuaDoc = chuaDoc;
     });
+  }
+
+  Future<void> _moManHinhThongBao() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ThongBaoScreen()),
+    );
+    if (mounted) _taiDanhSachDon();
   }
 
   Future<void> _xacNhanHuyDon(DatChoItemModel don) async {
@@ -253,6 +265,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       appBar: AppBar(
         title: const Text('Vé & Đơn Của Tôi'),
         actions: [
+          IconButton(
+            tooltip: 'Thông báo chuyến đi',
+            onPressed: _moManHinhThongBao,
+            icon: Badge(
+              isLabelVisible: _soThongBaoChuaDoc > 0,
+              label: Text(
+                _soThongBaoChuaDoc > 99 ? '99+' : '$_soThongBaoChuaDoc',
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           if (!_daDangNhap)
             IconButton(
               icon: const Icon(Icons.login),

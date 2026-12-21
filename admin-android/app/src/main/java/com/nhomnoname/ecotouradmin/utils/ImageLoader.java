@@ -2,6 +2,7 @@ package com.nhomnoname.ecotouradmin.utils;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -54,11 +55,13 @@ public final class ImageLoader {
         if (url.isEmpty() || (!url.startsWith("http://") && !url.startsWith("https://"))) {
             target.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             target.setImageResource(R.drawable.ic_tour);
+            target.setColorFilter(Color.parseColor("#0F5132"));
             return;
         }
 
         Bitmap cached = CACHE.get(url);
         if (cached != null && !cached.isRecycled()) {
+            target.clearColorFilter();
             target.setScaleType(ImageView.ScaleType.CENTER_CROP);
             target.setImageBitmap(cached);
             return;
@@ -66,6 +69,7 @@ public final class ImageLoader {
 
         target.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         target.setImageResource(R.drawable.ic_tour);
+        target.setColorFilter(Color.parseColor("#0F5132"));
 
         EXECUTOR.execute(() -> {
             Bitmap decoded = taiVaNenTuMang(url);
@@ -76,11 +80,13 @@ public final class ImageLoader {
                 Object tag = target.getTag();
                 if (!url.equals(tag)) return;
                 if (decoded != null) {
+                    target.clearColorFilter();
                     target.setScaleType(ImageView.ScaleType.CENTER_CROP);
                     target.setImageBitmap(decoded);
                 } else {
                     target.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
                     target.setImageResource(R.drawable.ic_tour);
+                    target.setColorFilter(Color.parseColor("#0F5132"));
                 }
             });
         });

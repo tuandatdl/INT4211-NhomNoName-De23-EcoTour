@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../main.dart';
 import '../../services/api_service.dart';
 import '../../widgets/eco_widgets.dart';
+import '../notification/thong_bao_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 import 'login_screen.dart';
@@ -24,6 +25,7 @@ class _AccountScreenState extends State<AccountScreen> {
   String _vaiTro = 'KHACH';
   String _taoLuc = '';
   int _tongDon = 0;
+  int _soThongBaoChuaDoc = 0;
 
   @override
   void initState() {
@@ -43,6 +45,9 @@ class _AccountScreenState extends State<AccountScreen> {
         final dsDon = await ApiService.layDonDatChoCuaToi();
         _tongDon = dsDon.length;
       } catch (_) {}
+      _soThongBaoChuaDoc = await ApiService.laySoThongBaoChuaDoc();
+    } else {
+      _soThongBaoChuaDoc = 0;
     }
 
     final hoTen = await ApiService.layTenNguoiDung();
@@ -344,6 +349,54 @@ class _AccountScreenState extends State<AccountScreen> {
                               ),
                               trailing: const Icon(Icons.chevron_right),
                               onTap: _moDoiMatKhau,
+                            ),
+                            const Divider(height: 1),
+                            ListTile(
+                              leading: const Icon(
+                                Icons.notifications_active_outlined,
+                                color: Colors.teal,
+                              ),
+                              title: const Text('Thông báo chuyến đi'),
+                              subtitle: Text(
+                                _soThongBaoChuaDoc > 0
+                                    ? 'Bạn có $_soThongBaoChuaDoc cập nhật chưa đọc'
+                                    : 'Theo dõi trạng thái đặt chỗ, hoàn tất, hủy vé',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_soThongBaoChuaDoc > 0)
+                                    Container(
+                                      margin: const EdgeInsets.only(right: 6),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.redAccent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        '$_soThongBaoChuaDoc',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  const Icon(Icons.chevron_right),
+                                ],
+                              ),
+                              onTap: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const ThongBaoScreen(),
+                                  ),
+                                );
+                                if (mounted) _taiThongTinTaiKhoan();
+                              },
                             ),
                             const Divider(height: 1),
                             ListTile(

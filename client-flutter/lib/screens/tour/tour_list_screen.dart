@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../widgets/eco_widgets.dart';
 import '../auth/login_screen.dart';
 import '../booking/suat_picker_screen.dart';
+import '../notification/thong_bao_screen.dart';
 import 'tour_detail_screen.dart';
 
 class TourListScreen extends StatefulWidget {
@@ -32,6 +33,7 @@ class _TourListScreenState extends State<TourListScreen> {
   String _sapXepChon = 'MAC_DINH'; // 'MAC_DINH', 'GIA_TANG', 'GIA_GIAM', 'SAO_CAO'
   bool _moBoLocNangCao = false;
   bool _daDangNhap = false;
+  int _soThongBaoChuaDoc = 0;
 
   static const String _prefSapXepKey = 'ecotour_sap_xep_tour';
 
@@ -69,8 +71,20 @@ class _TourListScreenState extends State<TourListScreen> {
 
   Future<void> _kiemTraDangNhap() async {
     final loggedIn = await ApiService.daDangNhap();
+    final chuaDoc = loggedIn ? await ApiService.laySoThongBaoChuaDoc() : 0;
     if (!mounted) return;
-    setState(() => _daDangNhap = loggedIn);
+    setState(() {
+      _daDangNhap = loggedIn;
+      _soThongBaoChuaDoc = chuaDoc;
+    });
+  }
+
+  Future<void> _moThongBao() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ThongBaoScreen()),
+    );
+    if (mounted) _kiemTraDangNhap();
   }
 
   List<TourModel> _locVaSapXepCucBo(List<TourModel> nguon) {
@@ -306,6 +320,17 @@ class _TourListScreenState extends State<TourListScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Thông báo chuyến đi',
+            onPressed: _moThongBao,
+            icon: Badge(
+              isLabelVisible: _soThongBaoChuaDoc > 0,
+              label: Text(
+                _soThongBaoChuaDoc > 99 ? '99+' : '$_soThongBaoChuaDoc',
+              ),
+              child: const Icon(Icons.notifications_outlined),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Làm mới danh sách tour',

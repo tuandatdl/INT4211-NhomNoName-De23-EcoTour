@@ -8,6 +8,7 @@ const {
   kiemTraDieuKienHuyDon,
   damBaoCauTrucKhuyenMai
 } = require('../utils/nghiepVu');
+const { taoThongBao } = require('./thongBao.routes');
 
 const router = express.Router();
 
@@ -24,10 +25,18 @@ router.post('/', xacThuc, async (req, res) => {
 
   for (const hk of dsHanhKhach) {
     const hoTen = typeof hk.hoTen === 'string' ? hk.hoTen.trim() : '';
-    const namSinh = Number(hk.namSinh);
+    const hasNamSinh =
+      hk.namSinh !== undefined &&
+      hk.namSinh !== null &&
+      String(hk.namSinh).trim() !== '' &&
+      Number(hk.namSinh) !== 0;
+    const namSinh = hasNamSinh ? Number(hk.namSinh) : null;
     const cccd = hk.cccd ? String(hk.cccd).trim() : '';
-    if (hoTen.length < 2 || !Number.isInteger(namSinh) || namSinh < 1920 || namSinh > namHienTai || !['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
-      return res.status(400).json({ loi: 'Thông tin hành khách không hợp lệ (họ tên >= 2 ký tự, năm sinh hợp lệ, loại vé NGUOI_LON/TRE_EM)' });
+    if (hoTen.length < 2 || !['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
+      return res.status(400).json({ loi: 'Vui lòng nhập đầy đủ họ tên hành khách (>= 2 ký tự) và loại vé hợp lệ' });
+    }
+    if (namSinh !== null && (!Number.isInteger(namSinh) || namSinh < 1920 || namSinh > namHienTai)) {
+      return res.status(400).json({ loi: `Năm sinh hành khách phải nằm trong khoảng 1920–${namHienTai}` });
     }
     if (cccd && !/^\d{9,12}$/.test(cccd)) {
       return res.status(400).json({ loi: 'Số CCCD/CMND hành khách phải gồm 9–12 chữ số' });
@@ -153,14 +162,21 @@ router.post('/', xacThuc, async (req, res) => {
       );
       const donDat = datChoRes.rows[0];
 
-      // 5. Luu danh sach hanh khach trong doan
+      // 5. Luu danh sach hanh khach trong doan (nam_sinh & cccd khong bat buoc)
       const hanhKhachDaLuu = [];
       for (const hk of dsHanhKhach) {
+        const hasNamSinh =
+          hk.namSinh !== undefined &&
+          hk.namSinh !== null &&
+          String(hk.namSinh).trim() !== '' &&
+          Number(hk.namSinh) !== 0;
+        const namSinhVal = hasNamSinh ? Number(hk.namSinh) : null;
+        const cccdVal = hk.cccd && String(hk.cccd).trim() ? String(hk.cccd).trim() : null;
         const hkRes = await client.query(
           `INSERT INTO hanh_khach (dat_cho_id, ho_ten, nam_sinh, cccd, loai_ve)
            VALUES ($1, $2, $3, $4, $5)
            RETURNING *`,
-          [donDat.id, hk.hoTen.trim(), Number(hk.namSinh), hk.cccd || null, hk.loaiVe]
+          [donDat.id, hk.hoTen.trim(), namSinhVal, cccdVal, hk.loaiVe]
         );
         hanhKhachDaLuu.push(hkRes.rows[0]);
       }
@@ -175,6 +191,15 @@ router.post('/', xacThuc, async (req, res) => {
           [donDat.id, dvId, soLuong]
         );
       }
+
+      // 7. Ghi nhan thong bao dat tour thanh cong
+      await taoThongBao(client, {
+        nguoiDungId: khachId,
+        datChoId: donDat.id,
+        loai: 'DAT_CHO',
+        tieuDe: `Đặt tour thành công (${maVe})`,
+        noiDung: `Bạn đã đặt thành công ${tongKhachDoan} chỗ cho tour "${suat.ten_tour}". Tổng thanh toán: ${Math.round(tongTien).toLocaleString('vi-VN')}đ.`
+      });
 
       return {
         ...donDat,
@@ -415,6 +440,15 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
         );
       }
 
+      // 6. Ghi nhan thong bao huy don & so tien hoan
+      await taoThongBao(client, {
+        nguoiDungId: don.khach_id,
+        datChoId: don.id,
+        loai: 'DA_HUY',
+        tieuDe: `Đã hủy vé đặt tour (${don.ma_ve})`,
+        noiDung: `Đơn ${don.ma_ve} ngày ${don.ngay_di_str} đã được hủy (${phanTramHoan}% hoàn tiền: ${tienHoan.toLocaleString('vi-VN')}đ). Số chỗ trống đã được giải phóng.`
+      });
+
       return {
         ...updateRes.rows[0],
         phan_tram_hoan: phanTramHoan,
@@ -551,6 +585,14 @@ async function xuLyDiemDanhTour(req, res) {
       if (donDat.trang_thai !== 'DA_CHECKIN') {
         await client.query("UPDATE dat_cho SET trang_thai = 'DA_CHECKIN' WHERE id = $1", [donDat.id]);
       }
+
+      await taoThongBao(client, {
+        nguoiDungId: donDat.khach_id,
+        datChoId: donDat.id,
+        loai: 'DA_CHECKIN',
+        tieuDe: `Đã điểm danh lên xe/tàu (${donDat.ma_ve})`,
+        noiDung: `Đoàn ${hanhKhachCanDiemDanh.length} khách đã điểm danh thành công cho tour "${donDat.ten_tour}". Chúc bạn có chuyến đi sinh thái vui vẻ!`
+      });
 
       // Lay lai danh sach hanh khach cap nhat
       const hkCapNhatRes = await client.query(

@@ -67,23 +67,24 @@
 
                 <ImageButton
                     android:id="@+id/btnRefreshDashboard"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:background="@drawable/bg_circle_translucent"
                     android:contentDescription="Làm mới thống kê"
-                    android:padding="8dp"
+                    android:padding="9dp"
                     android:src="@android:drawable/ic_menu_rotate"
                     app:tint="@android:color/white" />
 
                 <ImageButton
                     android:id="@+id/btnLogoutTop"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_circle_translucent"
                     android:contentDescription="Đăng xuất"
                     android:padding="9dp"
-                    android:src="@drawable/ic_logout" />
+                    android:src="@drawable/ic_logout"
+                    app:tint="@android:color/white" />
             </LinearLayout>
 
             <LinearLayout
@@ -258,17 +259,19 @@
                 android:padding="14dp">
 
                 <FrameLayout
-                    android:layout_width="46dp"
-                    android:layout_height="46dp"
-                    android:background="@drawable/bg_badge_translucent"
-                    android:backgroundTint="#D97706">
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/bg_icon_tile"
+                    android:backgroundTint="#D97706"
+                    android:elevation="3dp">
 
                     <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
                         android:layout_gravity="center"
                         android:contentDescription="Quét QR"
-                        android:src="@drawable/ic_qr_scan" />
+                        android:src="@drawable/ic_qr_scan"
+                        app:tint="@android:color/white" />
                 </FrameLayout>
 
                 <LinearLayout
@@ -347,17 +350,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#0F5132">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#0F5132"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Tour"
-                            android:src="@drawable/ic_tour" />
+                            android:src="@drawable/ic_tour"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -401,17 +406,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#0D9488">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#0D9488"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Suất"
-                            android:src="@drawable/ic_calendar" />
+                            android:src="@drawable/ic_calendar"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -464,17 +471,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#0F766E">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#0F766E"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="HDV"
-                            android:src="@drawable/ic_guide" />
+                            android:src="@drawable/ic_guide"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -518,17 +527,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#0284C7">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#0284C7"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Đặt chỗ"
-                            android:src="@drawable/ic_ticket" />
+                            android:src="@drawable/ic_ticket"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -581,17 +592,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#E11D48">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#E11D48"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Khuyến mãi"
-                            android:src="@drawable/ic_promo" />
+                            android:src="@drawable/ic_promo"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -635,17 +648,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#059669">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#059669"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Điểm đến và Dịch vụ"
-                            android:src="@drawable/ic_place" />
+                            android:src="@drawable/ic_place"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -708,17 +723,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#D97706">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#D97706"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Quét QR"
-                            android:src="@drawable/ic_qr_scan" />
+                            android:src="@drawable/ic_qr_scan"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView
@@ -762,17 +779,19 @@
                     android:padding="16dp">
 
                     <FrameLayout
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="@drawable/bg_badge_translucent"
-                        android:backgroundTint="#6D28D9">
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="@drawable/bg_icon_tile"
+                        android:backgroundTint="#6D28D9"
+                        android:elevation="3dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
                             android:layout_gravity="center"
                             android:contentDescription="Báo cáo"
-                            android:src="@drawable/ic_chart" />
+                            android:src="@drawable/ic_chart"
+                            app:tint="@android:color/white" />
                     </FrameLayout>
 
                     <TextView

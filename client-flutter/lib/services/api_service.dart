@@ -648,4 +648,123 @@ class ApiService {
     final data = _xuLyPhanHoi(res);
     return Map<String, dynamic>.from(data as Map);
   }
+
+  // ---------------------------------------------------------------------------
+  // 4. THÔNG BÁO CẬP NHẬT CHUYẾN ĐI (GET /thong-bao, PATCH /thong-bao/...)
+  // ---------------------------------------------------------------------------
+  static Future<DanhSachThongBaoModel> layDanhSachThongBao() async {
+    final headers = await _headers();
+    final res = await _goiMang(
+      () => http.get(Uri.parse('$baseUrl/thong-bao'), headers: headers),
+    );
+    if (res.statusCode == 404) {
+      // Dự phòng nếu máy chủ chưa triển khai /thong-bao: tự tổng hợp từ danh sách đơn
+      final dsDon = await layDonDatChoCuaToi();
+      final ds = dsDon.map(_taoThongBaoDuPhongTuDon).toList();
+      return DanhSachThongBaoModel(
+        duLieu: ds,
+        soChuaDoc: ds.where((e) => !e.daDoc).length,
+        dangDungDuPhong: true,
+      );
+    }
+    final data = _xuLyPhanHoi(res);
+    final ds = _layDanhSach(data)
+        .map((e) => ThongBaoModel.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    final soChuaDoc = data is Map && data['soChuaDoc'] != null
+        ? soNguyen(data['soChuaDoc'])
+        : ds.where((e) => !e.daDoc).length;
+    return DanhSachThongBaoModel(duLieu: ds, soChuaDoc: soChuaDoc);
+  }
+
+  static Future<int> laySoThongBaoChuaDoc() async {
+    final loggedIn = await daDangNhap();
+    if (!loggedIn) return 0;
+    try {
+      final kq = await layDanhSachThongBao();
+      return kq.soChuaDoc;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  static Future<void> danhDauDaDocThongBao(int thongBaoId) async {
+    final headers = await _headers();
+    final res = await _goiMang(
+      () => http.patch(
+        Uri.parse('$baseUrl/thong-bao/$thongBaoId/da-doc'),
+        headers: headers,
+      ),
+    );
+    if (res.statusCode == 404) return;
+    _xuLyPhanHoi(res);
+  }
+
+  static Future<void> danhDauDocTatCaThongBao() async {
+    final headers = await _headers();
+    final res = await _goiMang(
+      () => http.patch(
+        Uri.parse('$baseUrl/thong-bao/doc-tat-ca'),
+        headers: headers,
+      ),
+    );
+    if (res.statusCode == 404) return;
+    _xuLyPhanHoi(res);
+  }
+
+  static ThongBaoModel _taoThongBaoDuPhongTuDon(DatChoItemModel don) {
+    final ngay = ngayHienThi(don.ngayDi);
+    late String loai;
+    late String tieuDe;
+    late String noiDung;
+
+    if (don.daHuy) {
+      loai = 'DA_HUY';
+      tieuDe = 'Chuyến đi đã bị hủy';
+      noiDung = don.tienHoan > 0
+          ? 'Đơn ${don.maVe} (${don.tenTour}, đi $ngay) đã hủy. Số tiền hoàn: ${don.tienHoan}đ.'
+          : 'Đơn ${don.maVe} (${don.tenTour}, đi $ngay) đã chuyển sang trạng thái hủy.';
+    } else if (don.daHoanTat) {
+      loai = 'HOAN_TAT';
+      tieuDe = 'Chuyến đi đã hoàn tất';
+      noiDung =
+          'Đơn ${don.maVe} (${don.tenTour}, đi $ngay) đã hoàn tất. Bạn có thể gửi đánh giá cho tour và HDV.';
+    } else if (don.suatDangKhoiHanh) {
+      loai = 'KHOI_HANH';
+      tieuDe = 'Chuyến đi đang khởi hành';
+      noiDung =
+          'Chuyến ${don.tenTour} (${don.maVe}, đi $ngay lúc ${don.gioTapTrung}) đang khởi hành.';
+    } else if (don.daCheckIn) {
+      loai = 'DA_CHECKIN';
+      tieuDe = 'Đã điểm danh lên xe/tàu';
+      noiDung =
+          'Đoàn vé ${don.maVe} (${don.tenTour}) đã điểm danh thành công tại điểm đón.';
+    } else {
+      loai = 'DAT_CHO';
+      tieuDe = 'Đặt tour thành công';
+      noiDung =
+          'Mã vé ${don.maVe} – ${don.tenTour}, khởi hành $ngay lúc ${don.gioTapTrung}.';
+    }
+
+    return ThongBaoModel(
+      id: don.id,
+      datChoId: don.id,
+      tourId: don.tourId,
+      loai: loai,
+      tieuDe: tieuDe,
+      noiDung: noiDung,
+      daDoc: true,
+      taoLuc: don.datLuc,
+      maVe: don.maVe,
+      tenTour: don.tenTour,
+      ngayDi: don.ngayDi,
+      gioTapTrung: don.gioTapTrung,
+      diemTapTrung: don.diemTapTrung,
+      trangThaiDon: don.trangThai,
+      trangThaiSuat: don.trangThaiSuat,
+      tongTien: don.tongTien,
+      tienHoan: don.tienHoan,
+      daDanhGia: don.daDanhGia,
+    );
+  }
 }

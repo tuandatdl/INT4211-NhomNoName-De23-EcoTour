@@ -11,6 +11,7 @@ const express = require('express');
 const router = express.Router();
 const { truyVan, trongGiaoDich } = require('../db');
 const { xacThuc, choPhep } = require('../middleware/auth');
+const { taoThongBao } = require('./thongBao.routes');
 
 router.param('id', (req, res, next, val) => {
   const num = parseInt(val, 10);
@@ -846,25 +847,63 @@ router.put('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, r
         suatId
       ]);
 
+      const tourInfoRes = await client.query('SELECT ten FROM tour WHERE id = $1', [suatUpdated.rows[0].tour_id]);
+      const tenTour = tourInfoRes.rows[0]?.ten || 'Tour sinh thái';
+
       let soDonDongBo = 0;
-      if (trang_thai === 'HOAN_TAT') {
+      if (trang_thai === 'KHOI_HANH') {
+        const donRes = await client.query(
+          `SELECT id, khach_id, ma_ve FROM dat_cho
+           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN')`,
+          [suatId]
+        );
+        for (const don of donRes.rows) {
+          await taoThongBao(client, {
+            nguoiDungId: don.khach_id,
+            datChoId: don.id,
+            loai: 'KHOI_HANH',
+            tieuDe: `Chuyến đi đang khởi hành (${don.ma_ve})`,
+            noiDung: `Suất khởi hành tour "${tenTour}" đang bắt đầu hành trình. Vui lòng theo dõi hướng dẫn viên tại điểm tập trung.`
+          });
+        }
+      } else if (trang_thai === 'HOAN_TAT') {
         // Khi chuyến đi hoàn tất, tự động chuyển các đơn đã check-in sang HOAN_TAT để khách được đánh giá
         const syncRes = await client.query(
           `UPDATE dat_cho
            SET trang_thai = 'HOAN_TAT'
-           WHERE suat_id = $1 AND trang_thai = 'DA_CHECKIN'`,
+           WHERE suat_id = $1 AND trang_thai = 'DA_CHECKIN'
+           RETURNING id, khach_id, ma_ve`,
           [suatId]
         );
         soDonDongBo = syncRes.rowCount;
+        for (const don of syncRes.rows) {
+          await taoThongBao(client, {
+            nguoiDungId: don.khach_id,
+            datChoId: don.id,
+            loai: 'HOAN_TAT',
+            tieuDe: `Chuyến đi đã hoàn tất (${don.ma_ve})`,
+            noiDung: `Chuyến đi "${tenTour}" đã hoàn tất! Mời bạn gửi đánh giá sao cho tour và hướng dẫn viên.`
+          });
+        }
       } else if (trang_thai === 'DA_HUY') {
         // Khi công ty hủy suất khởi hành, tự động hủy và hoàn tiền 100% các đơn chưa lên xe
         const syncRes = await client.query(
           `UPDATE dat_cho
            SET trang_thai = 'DA_HUY', tien_hoan = tong_tien
-           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')`,
+           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')
+           RETURNING id, khach_id, ma_ve, tien_hoan`,
           [suatId]
         );
         soDonDongBo = syncRes.rowCount;
+        for (const don of syncRes.rows) {
+          await taoThongBao(client, {
+            nguoiDungId: don.khach_id,
+            datChoId: don.id,
+            loai: 'DA_HUY',
+            tieuDe: `Suất khởi hành đã hủy (${don.ma_ve})`,
+            noiDung: `Rất tiếc suất khởi hành tour "${tenTour}" đã bị hủy. Đơn ${don.ma_ve} được hoàn 100% (${Math.round(Number(don.tien_hoan || 0)).toLocaleString('vi-VN')}đ).`
+          });
+        }
       }
 
       return { suat: suatUpdated.rows[0], soDonDongBo };
@@ -927,12 +966,22 @@ router.delete('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req
           "UPDATE suat_khoi_hanh SET trang_thai = 'DA_HUY' WHERE id = $1",
           [suatId]
         );
-        await client.query(
+        const huyRes = await client.query(
           `UPDATE dat_cho
            SET trang_thai = 'DA_HUY', tien_hoan = tong_tien
-           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')`,
+           WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN')
+           RETURNING id, khach_id, ma_ve, tien_hoan`,
           [suatId]
         );
+        for (const don of huyRes.rows) {
+          await taoThongBao(client, {
+            nguoiDungId: don.khach_id,
+            datChoId: don.id,
+            loai: 'DA_HUY',
+            tieuDe: `Suất khởi hành đã hủy (${don.ma_ve})`,
+            noiDung: `Suất khởi hành tour "${kiemTra.rows[0].ten_tour}" đã bị hủy. Đơn ${don.ma_ve} được hoàn 100% (${Math.round(Number(don.tien_hoan || 0)).toLocaleString('vi-VN')}đ).`
+          });
+        }
       });
 
       return res.json({
