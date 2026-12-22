@@ -34,6 +34,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   int _soTreEm = 0;
   bool _dangGui = false;
   String _tenTaiKhoanDangNhap = '';
+  String _sdtTaiKhoanDangNhap = '';
   int _phienBanTruongDoan = 0;
 
   // Khuyến mãi / mã ưu đãi khi đặt tour (tải động từ API /khuyen-mai)
@@ -88,13 +89,23 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
   Future<void> _taiTenTaiKhoan() async {
     final loggedIn = await ApiService.daDangNhap();
     if (!loggedIn) return;
-    final hoTen = await ApiService.layTenNguoiDung();
-    if (!mounted || hoTen.trim().isEmpty) return;
+    final hoTen = (await ApiService.layTenNguoiDung()).trim();
+    final sdt = (await ApiService.laySdtNguoiDung()).trim();
+    if (!mounted || (hoTen.isEmpty && sdt.isEmpty)) return;
     setState(() {
-      _tenTaiKhoanDangNhap = hoTen.trim();
-      if (_dsHanhKhach.isNotEmpty && _dsHanhKhach.first.hoTen.isEmpty) {
-        _dsHanhKhach.first.hoTen = _tenTaiKhoanDangNhap;
-        _phienBanTruongDoan++;
+      _tenTaiKhoanDangNhap = hoTen;
+      _sdtTaiKhoanDangNhap = sdt;
+      if (_dsHanhKhach.isNotEmpty) {
+        bool daDien = false;
+        if (hoTen.isNotEmpty && _dsHanhKhach.first.hoTen.isEmpty) {
+          _dsHanhKhach.first.hoTen = hoTen;
+          daDien = true;
+        }
+        if (sdt.isNotEmpty && (_dsHanhKhach.first.sdt ?? '').isEmpty) {
+          _dsHanhKhach.first.sdt = sdt;
+          daDien = true;
+        }
+        if (daDien) _phienBanTruongDoan++;
       }
     });
   }
@@ -144,7 +155,7 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
             : HanhKhachModel(
                 hoTen: '',
                 namSinh: null,
-                cccd: '',
+                sdt: '',
                 loaiVe: 'NGUOI_LON',
               ),
       );
@@ -153,7 +164,12 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
       moi.add(
         i < treEmCu.length
             ? treEmCu[i]
-            : HanhKhachModel(hoTen: '', namSinh: null, cccd: '', loaiVe: 'TRE_EM'),
+            : HanhKhachModel(
+                hoTen: '',
+                namSinh: null,
+                sdt: '',
+                loaiVe: 'TRE_EM',
+              ),
       );
     }
     _dsHanhKhach = moi;
@@ -276,16 +292,31 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
     setState(() => _dangGui = true);
 
     try {
+      final dsHanhKhachGui = _dsHanhKhach.asMap().entries.map((entry) {
+        final idx = entry.key;
+        final hk = entry.value;
+        final ten = hk.hoTen.trim();
+        return HanhKhachModel(
+          hoTen: ten.isNotEmpty ? ten : 'Hành khách #${idx + 1}',
+          namSinh: hk.namSinh,
+          sdt: hk.sdt,
+          loaiVe: hk.loaiVe,
+        );
+      }).toList();
+
       // POST /dat-cho: máy chủ khóa dòng suất (FOR UPDATE), kiểm tra chỗ và tính tiền
       final don = await ApiService.taoDatCho(
         suatId: widget.suat.id,
-        dsHanhKhach: _dsHanhKhach,
+        dsHanhKhach: dsHanhKhachGui,
         dsDichVu: _dsDichVu,
         maKhuyenMai: _maKhuyenMaiHopLe,
       );
 
       if (!mounted) return;
       setState(() => _dangGui = false);
+
+      // Đồng bộ thông báo đặt tour mới ra thanh trạng thái Android (nếu đang bật quyền)
+      ApiService.laySoThongBaoChuaDoc();
 
       final maVe = don['ma_ve']?.toString() ?? '';
       final datChoId = soNguyen(don['id']);
@@ -698,17 +729,24 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                                 ),
                               ),
                             ),
-                          if (index == 0 && _tenTaiKhoanDangNhap.isNotEmpty)
+                          if (index == 0 &&
+                              (_tenTaiKhoanDangNhap.isNotEmpty ||
+                                  _sdtTaiKhoanDangNhap.isNotEmpty))
                             ActionChip(
                               avatar: const Icon(Icons.auto_fix_high, size: 14),
                               label: const Text(
-                                'Điền tên tài khoản',
+                                'Điền từ tài khoản',
                                 style: TextStyle(fontSize: 11.5),
                               ),
                               visualDensity: VisualDensity.compact,
                               onPressed: () {
                                 setState(() {
-                                  hk.hoTen = _tenTaiKhoanDangNhap;
+                                  if (_tenTaiKhoanDangNhap.isNotEmpty) {
+                                    hk.hoTen = _tenTaiKhoanDangNhap;
+                                  }
+                                  if (_sdtTaiKhoanDangNhap.isNotEmpty) {
+                                    hk.sdt = _sdtTaiKhoanDangNhap;
+                                  }
                                   _phienBanTruongDoan++;
                                 });
                               },
@@ -720,16 +758,16 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                         initialValue: hk.hoTen,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Họ và tên *',
+                          labelText: 'Họ và tên',
+                          hintText: 'Tùy chọn',
                           prefixIcon: Icon(Icons.person_outline),
                           isDense: true,
                         ),
                         validator: (val) {
-                          if (val == null || val.trim().isEmpty) {
-                            return 'Vui lòng nhập họ và tên hành khách';
-                          }
-                          if (val.trim().length < 2) {
-                            return 'Họ tên quá ngắn';
+                          final raw = (val ?? '').trim();
+                          if (raw.isEmpty) return null;
+                          if (raw.length < 2) {
+                            return 'Họ tên tối thiểu 2 ký tự';
                           }
                           return null;
                         },
@@ -784,22 +822,27 @@ class _BookingFormScreenState extends State<BookingFormScreen> {
                           Expanded(
                             flex: 3,
                             child: TextFormField(
-                              initialValue: hk.cccd,
-                              keyboardType: TextInputType.number,
+                              initialValue: hk.sdt,
+                              keyboardType: TextInputType.phone,
                               decoration: const InputDecoration(
-                                labelText: 'Số CCCD (nếu có)',
-                                prefixIcon: Icon(Icons.badge_outlined),
+                                labelText: 'Số điện thoại',
+                                hintText: 'Tùy chọn',
+                                prefixIcon: Icon(Icons.phone_outlined),
                                 isDense: true,
                               ),
                               validator: (val) {
-                                final raw = (val ?? '').trim();
+                                final raw = (val ?? '').trim().replaceAll(
+                                  RegExp(r'[\s.-]'),
+                                  '',
+                                );
                                 if (raw.isEmpty) return null;
-                                if (!RegExp(r'^\d{9,12}$').hasMatch(raw)) {
-                                  return 'CCCD gồm 9–12 chữ số';
+                                if (!RegExp(r'^(0|\+84)[0-9]{9}$')
+                                    .hasMatch(raw)) {
+                                  return 'SĐT gồm 10 số (0... hoặc +84...)';
                                 }
                                 return null;
                               },
-                              onChanged: (val) => hk.cccd = val.trim(),
+                              onChanged: (val) => hk.sdt = val.trim(),
                             ),
                           ),
                         ],

@@ -15,7 +15,9 @@ import 'package:ecotour_client/screens/ticket/my_bookings_screen.dart';
 import 'package:ecotour_client/screens/ticket/ticket_qr_screen.dart';
 import 'package:ecotour_client/screens/tour/tour_detail_screen.dart';
 import 'package:ecotour_client/screens/tour/tour_list_screen.dart';
+import 'package:ecotour_client/services/notification_permission_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -220,6 +222,25 @@ final List<Map<String, dynamic>> _mockBookingsJson = [
     'tien_giam': '0.00',
     'da_danh_gia': false,
   },
+  {
+    'id': 104,
+    'suat_id': 12,
+    'tour_id': 1,
+    'ten_tour': 'Tour Khám Phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
+    'ngay_di': '2026-12-26T00:00:00.000Z',
+    'gio_tap_trung': '07:00:00',
+    'diem_tap_trung': 'Nhà Văn Hóa Thanh Niên Q.1',
+    'phuong_tien': 'Xe du lịch 29 chỗ',
+    'so_nguoi_lon': 1,
+    'so_tre_em': 0,
+    'tong_tien': '650000.00',
+    'tien_hoan': '0.00',
+    'ma_ve': 'VE-CGVT-TEST0004',
+    'trang_thai': 'DA_CHECKIN',
+    'trang_thai_suat': 'KHOI_HANH',
+    'tien_giam': '0.00',
+    'da_danh_gia': false,
+  },
 ];
 
 final Map<String, dynamic> _mockVeChiTietJson = {
@@ -249,6 +270,7 @@ final Map<String, dynamic> _mockVeChiTietJson = {
       'id': 1,
       'ho_ten': 'Nguyễn Văn An',
       'nam_sinh': 1995,
+      'sdt': '0912345678',
       'cccd': '079095001234',
       'loai_ve': 'NGUOI_LON',
       'thoi_diem_diem_danh': '2026-12-25T06:50:00.000Z',
@@ -257,6 +279,7 @@ final Map<String, dynamic> _mockVeChiTietJson = {
       'id': 2,
       'ho_ten': 'Trần Thị Bình',
       'nam_sinh': 1997,
+      'sdt': '0987654321',
       'cccd': '079197005678',
       'loai_ve': 'NGUOI_LON',
       'thoi_diem_diem_danh': '2026-12-25T06:50:00.000Z',
@@ -361,6 +384,26 @@ final Map<String, dynamic> _mockThongBaoJson = {
       'trang_thai_don': 'DA_XAC_NHAN',
       'trang_thai_suat': 'NHAN_KHACH',
       'tong_tien': '1600000.00',
+      'tien_hoan': '0.00',
+      'da_danh_gia': false,
+    },
+    {
+      'id': 304,
+      'dat_cho_id': 104,
+      'tour_id': 1,
+      'loai': 'KHOI_HANH',
+      'tieu_de': 'Chuyến đi đang khởi hành',
+      'noi_dung': 'Đoàn VE-CGVT-TEST0004 đang khởi hành.',
+      'da_doc': true,
+      'tao_luc': '2026-12-26T07:05:00.000Z',
+      'ma_ve': 'VE-CGVT-TEST0004',
+      'ten_tour': 'Tour Khám Phá Rừng Sác Cần Giờ - Đảo Khỉ 1 Ngày',
+      'ngay_di': '2026-12-26T00:00:00.000Z',
+      'gio_tap_trung': '07:00:00',
+      'diem_tap_trung': 'Nhà Văn Hóa Thanh Niên Q.1',
+      'trang_thai_don': 'DA_CHECKIN',
+      'trang_thai_suat': 'KHOI_HANH',
+      'tong_tien': '650000.00',
       'tien_hoan': '0.00',
       'da_danh_gia': false,
     },
@@ -821,6 +864,17 @@ void main() {
       expect(find.textContaining('EcoTour Admin'), findsOneWidget);
       expect(find.textContaining('Hoàn tất'), findsOneWidget);
       expect(find.textContaining('VE-CGVT-TEST0001'), findsOneWidget);
+      // Chi don VE-CGVT-TEST0002 (HOAN_TAT) co nut Danh gia
+      expect(find.text('Đánh giá'), findsOneWidget);
+
+      // Chuyen sang tab Da len xe (chi co don VE-CGVT-TEST0004 dang KHOI_HANH) -> khong cho danh gia
+      final tabDaLenXe = find.textContaining('Đã lên xe');
+      await tester.ensureVisible(tabDaLenXe);
+      await tester.tap(tabDaLenXe);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('VE-CGVT-TEST0004'), findsOneWidget);
+      expect(find.text('Đánh giá'), findsNothing);
+      expect(find.text('Đánh giá khi hoàn tất'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -874,16 +928,23 @@ void main() {
         expect(find.text('Thông Báo Chuyến Đi'), findsOneWidget);
         expect(find.text('Chuyến đi đã hoàn tất'), findsOneWidget);
         expect(find.text('Đơn đặt chỗ đã được hủy'), findsOneWidget);
+        // Chi thong bao HOAN_TAT co nut Danh gia chuyen di
         expect(find.text('Đánh giá chuyến đi'), findsOneWidget);
 
         await tester.tap(find.text('Đọc hết'));
         await tester.pumpAndSettle();
+
+        // Cuon xuong the KHOI_HANH (id 304) kiem tra khong co nut Danh gia chuyen di
+        await tester.drag(find.byType(ListView), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        expect(find.text('Chuyến đi đang khởi hành'), findsOneWidget);
+        expect(find.text('Đánh giá chuyến đi'), findsNothing);
         expect(tester.takeException(), isNull);
       },
     );
 
     testWidgets(
-      '12. BookingFormScreen cho phep bo trong Nam sinh & CCCD nhung van bat buoc Ho ten',
+      '12. BookingFormScreen bo require Ho ten, thay CCCD bang So dien thoai va validate dung',
       (tester) async {
         _setMobileViewport(tester);
         SharedPreferences.setMockInitialValues({
@@ -905,19 +966,117 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Form vẫn giữ ô Năm sinh và Số CCCD nhưng không còn dấu * bắt buộc
-        expect(find.text('Họ và tên *'), findsOneWidget);
+        // Không còn dấu * ở Họ và tên, và CCCD đã được thay bằng Số điện thoại
+        expect(find.text('Họ và tên'), findsOneWidget);
+        expect(find.text('Họ và tên *'), findsNothing);
         expect(find.text('Năm sinh'), findsOneWidget);
-        expect(find.text('Số CCCD (nếu có)'), findsOneWidget);
+        expect(find.text('Số điện thoại'), findsOneWidget);
+        expect(find.text('Số CCCD (nếu có)'), findsNothing);
 
-        // Bấm xác nhận ngay khi chỉ có Họ và tên (bỏ trống Năm sinh & CCCD) -> thành công
+        // Xóa trống Họ và tên + nhập SĐT sai -> báo lỗi SĐT
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), '');
+        await tester.enterText(fields.at(2), '123');
         final submitBtn = find.text('XÁC NHẬN ĐẶT CHỖ');
+        await tester.ensureVisible(submitBtn);
+        await tester.tap(submitBtn);
+        await tester.pumpAndSettle();
+        expect(find.text('SĐT gồm 10 số (0... hoặc +84...)'), findsOneWidget);
+
+        // Sửa SĐT hợp lệ và vẫn để trống Họ và tên -> đặt chỗ thành công
+        await tester.enterText(fields.at(2), '0901234567');
         await tester.ensureVisible(submitBtn);
         await tester.tap(submitBtn);
         await tester.pumpAndSettle();
 
         expect(find.text('Đặt Tour Thành Công!'), findsOneWidget);
         expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '13. ThongBaoScreen hien thi banner bat thong bao khi thiet bi dang tat quyen',
+      (tester) async {
+        _setMobileViewport(tester);
+        SharedPreferences.setMockInitialValues({'token': 'mock-token'});
+        NotificationPermissionService.boQuaKiemTraNenTang = true;
+        const channel = MethodChannel(
+          'com.nhomnoname.ecotour_client/notifications',
+        );
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+          call,
+        ) async {
+          if (call.method == 'getStatus') {
+            return <String, dynamic>{
+              'supported': true,
+              'enabled': false,
+              'permissionGranted': false,
+              'canRequest': true,
+            };
+          }
+          return true;
+        });
+        addTearDown(() {
+          NotificationPermissionService.boQuaKiemTraNenTang = false;
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          );
+        });
+
+        await tester.pumpWidget(const MaterialApp(home: ThongBaoScreen()));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Bật ngay'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      '14. Dong bo thong bao chua doc day ra he thong Android va chong trung lap',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        NotificationPermissionService.boQuaKiemTraNenTang = true;
+        final List<Map<String, dynamic>> daGui = [];
+        const channel = MethodChannel(
+          'com.nhomnoname.ecotour_client/notifications',
+        );
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+          call,
+        ) async {
+          if (call.method == 'getStatus') {
+            return <String, dynamic>{
+              'supported': true,
+              'enabled': true,
+              'permissionGranted': true,
+              'canRequest': false,
+            };
+          }
+          if (call.method == 'showNotification') {
+            daGui.add(Map<String, dynamic>.from(call.arguments as Map));
+            return true;
+          }
+          return true;
+        });
+        addTearDown(() {
+          NotificationPermissionService.boQuaKiemTraNenTang = false;
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          );
+        });
+
+        final ds = (_mockThongBaoJson['duLieu'] as List)
+            .map(
+              (e) => ThongBaoModel.fromJson(Map<String, dynamic>.from(e as Map)),
+            )
+            .toList();
+
+        await NotificationPermissionService.dongBoThongBaoRaHeThong(ds);
+        // Chi 2 thong bao chua doc duoc day ra khay thong bao, khong gui trung lap o lan sau
+        expect(daGui.length, 2);
+        await NotificationPermissionService.dongBoThongBaoRaHeThong(ds);
+        expect(daGui.length, 2);
       },
     );
   });

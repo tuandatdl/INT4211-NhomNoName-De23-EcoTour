@@ -124,6 +124,13 @@ test('Siet dieu kien danh gia chi cho phep sau khi chuyen di da HOAN_TAT', () =>
   assert.equal(vangMat.hopLe, false);
   assert.equal(vangMat.status, 400);
 
+  // Suat dang KHOI_HANH -> chan danh gia du don tung la HOAN_TAT hay DA_CHECKIN
+  assert.equal(
+    kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'HOAN_TAT', trang_thai_suat: 'KHOI_HANH' }, 10)
+      .hopLe,
+    false
+  );
+
   // Da check-in va suat da hoan tat -> hop le
   assert.equal(
     kiemTraDieuKienDanhGia({ khach_id: 10, trang_thai: 'DA_CHECKIN', trang_thai_suat: 'HOAN_TAT' }, 10)

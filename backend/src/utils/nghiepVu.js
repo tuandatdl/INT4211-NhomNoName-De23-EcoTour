@@ -212,12 +212,16 @@ function kiemTraDieuKienDanhGia(don, nguoiDungId, options = {}) {
     return { hopLe: false, status: 409, loi: 'Đơn đặt chỗ này đã được đánh giá trước đó' };
   }
 
-  const donDaHoanTat = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai);
+  const coTrangThaiSuat = Boolean(don.trang_thai_suat && String(don.trang_thai_suat).trim());
+  const suatDangKhoiHanh = don.trang_thai_suat === 'KHOI_HANH' || don.trang_thai === 'KHOI_HANH';
   const suatDaHoanTat = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai_suat);
-  const daCheckInVaHoanTat = don.trang_thai === 'DA_CHECKIN' && suatDaHoanTat;
+  const donDaHoanTat = ['HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai);
+  const hopLeTheoSuat = coTrangThaiSuat
+    ? (suatDaHoanTat && (donDaHoanTat || don.trang_thai === 'DA_CHECKIN'))
+    : donDaHoanTat;
 
-  if (!donDaHoanTat && !daCheckInVaHoanTat) {
-    if (suatDaHoanTat && don.trang_thai !== 'DA_CHECKIN') {
+  if (suatDangKhoiHanh || !hopLeTheoSuat) {
+    if (suatDaHoanTat && !['DA_CHECKIN', 'HOAN_TAT', 'DA_HOAN_TAT'].includes(don.trang_thai)) {
       return {
         hopLe: false,
         status: 400,

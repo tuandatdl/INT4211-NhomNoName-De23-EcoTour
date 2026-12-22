@@ -6,7 +6,7 @@ const { truyVan } = require('./db');
 const { xacThuc, choPhep } = require('./middleware/auth');
 const authRoutes = require('./routes/auth.routes');
 const datChoRoutes = require('./routes/datCho.routes');
-const { xuLyDiemDanhTour } = require('./routes/datCho.routes');
+const { xuLyDiemDanhTour, damBaoCauTrucHanhKhach } = require('./routes/datCho.routes');
 const baoCaoRoutes = require('./routes/baoCao.routes');
 const tourRoutes = require('./routes/tour.routes');
 const danhMucRoutes = require('./routes/danhMuc.routes');
@@ -356,9 +356,9 @@ app.post('/danh-gia', xacThuc, async (req, res) => {
 // 5. KHỞI CHẠY MÁY CHỦ
 // =============================================================================
 if (process.env.NODE_ENV !== 'test') {
-  damBaoCauTrucKhuyenMai()
-    .then(() => console.log('[ECOTOUR-BACKEND] Đã đồng bộ bảng khuyen_mai và cột khuyến mãi trên dat_cho'))
-    .catch((err) => console.error('[ECOTOUR-BACKEND] Lỗi khởi tạo cấu trúc khuyến mãi:', err.message));
+  Promise.all([damBaoCauTrucKhuyenMai(), damBaoCauTrucHanhKhach()])
+    .then(() => console.log('[ECOTOUR-BACKEND] Đã đồng bộ cấu trúc bảng khuyen_mai và hanh_khach'))
+    .catch((err) => console.error('[ECOTOUR-BACKEND] Lỗi khởi tạo cấu trúc CSDL bổ sung:', err.message));
 
   app.listen(PORT, () => {
     console.log(`[ECOTOUR-BACKEND] Server đang chạy tại cổng http://localhost:${PORT}`);

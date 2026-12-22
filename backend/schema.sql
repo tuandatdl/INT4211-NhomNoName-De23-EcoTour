@@ -114,6 +114,7 @@ CREATE TABLE hanh_khach (
     dat_cho_id INT NOT NULL REFERENCES dat_cho(id) ON DELETE CASCADE,
     ho_ten VARCHAR(255) NOT NULL,
     nam_sinh INT,
+    sdt VARCHAR(20),
     cccd VARCHAR(20),
     loai_ve VARCHAR(20) NOT NULL CHECK (loai_ve IN ('NGUOI_LON', 'TRE_EM'))
 );

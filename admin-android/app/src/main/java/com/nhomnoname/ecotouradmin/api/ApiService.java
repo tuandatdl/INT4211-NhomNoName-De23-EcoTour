@@ -34,6 +34,9 @@ public interface ApiService {
     @GET("bao-cao/lap-day")
     Call<Map<String, Object>> layBaoCaoLapDay();
 
+    @GET("bao-cao/mua-cao-diem")
+    Call<List<Map<String, Object>>> layBaoCaoMuaCaoDiem();
+
     // =========================================================================
     // API QUẢN TRỊ TOUR & SUẤT KHỞI HÀNH (TV2 phụ trách)
     // =========================================================================

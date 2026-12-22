@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -6,6 +7,8 @@ import 'screens/auth/account_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/ticket/my_bookings_screen.dart';
 import 'screens/tour/tour_list_screen.dart';
+import 'services/api_service.dart';
+import 'services/notification_permission_service.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -86,13 +89,49 @@ class EcoTourHomeScreen extends StatefulWidget {
   State<EcoTourHomeScreen> createState() => _EcoTourHomeScreenState();
 }
 
-class _EcoTourHomeScreenState extends State<EcoTourHomeScreen> {
+class _EcoTourHomeScreenState extends State<EcoTourHomeScreen>
+    with WidgetsBindingObserver {
   late int _currentIndex;
+  Timer? _timerDongBoThongBao;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    WidgetsBinding.instance.addObserver(this);
+    _khoiTaoThongBao();
+  }
+
+  @override
+  void dispose() {
+    _timerDongBoThongBao?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _dongBoThongBaoHeThong();
+    }
+  }
+
+  Future<void> _khoiTaoThongBao() async {
+    await NotificationPermissionService.yeuCauQuyenNeuChuaHoi();
+    if (!mounted) return;
+    await _dongBoThongBaoHeThong();
+    if (!mounted || !NotificationPermissionService.hoTroAndroid) return;
+    _timerDongBoThongBao = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _dongBoThongBaoHeThong(),
+    );
+  }
+
+  Future<void> _dongBoThongBaoHeThong() async {
+    if (!NotificationPermissionService.hoTroAndroid) return;
+    try {
+      await ApiService.laySoThongBaoChuaDoc();
+    } catch (_) {}
   }
 
   final List<Widget> _screens = const [

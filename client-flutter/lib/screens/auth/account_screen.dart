@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../main.dart';
 import '../../services/api_service.dart';
+import '../../services/notification_permission_service.dart';
 import '../../widgets/eco_widgets.dart';
 import '../notification/thong_bao_screen.dart';
 import 'change_password_screen.dart';
@@ -16,7 +17,8 @@ class AccountScreen extends StatefulWidget {
   State<AccountScreen> createState() => _AccountScreenState();
 }
 
-class _AccountScreenState extends State<AccountScreen> {
+class _AccountScreenState extends State<AccountScreen>
+    with WidgetsBindingObserver {
   bool _dangTai = true;
   bool _daDangNhap = false;
   String _hoTen = '';
@@ -26,11 +28,34 @@ class _AccountScreenState extends State<AccountScreen> {
   String _taoLuc = '';
   int _tongDon = 0;
   int _soThongBaoChuaDoc = 0;
+  TrangThaiQuyenThongBao? _quyenThongBao;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _taiThongTinTaiKhoan();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _capNhatQuyenThongBao();
+    }
+  }
+
+  Future<void> _capNhatQuyenThongBao() async {
+    final trangThai = await NotificationPermissionService.layTrangThai();
+    if (!mounted) return;
+    setState(() {
+      _quyenThongBao = trangThai;
+    });
   }
 
   Future<void> _taiThongTinTaiKhoan() async {
@@ -66,6 +91,7 @@ class _AccountScreenState extends State<AccountScreen> {
       _taoLuc = taoLuc;
       _dangTai = false;
     });
+    _capNhatQuyenThongBao();
   }
 
   Future<void> _moChinhSuaThongTin() async {
@@ -352,15 +378,28 @@ class _AccountScreenState extends State<AccountScreen> {
                             ),
                             const Divider(height: 1),
                             ListTile(
-                              leading: const Icon(
-                                Icons.notifications_active_outlined,
-                                color: Colors.teal,
+                              leading: Icon(
+                                (_quyenThongBao != null &&
+                                        (!_quyenThongBao!.enabled ||
+                                            !_quyenThongBao!.permissionGranted))
+                                    ? Icons.notifications_off_outlined
+                                    : Icons.notifications_active_outlined,
+                                color:
+                                    (_quyenThongBao != null &&
+                                        (!_quyenThongBao!.enabled ||
+                                            !_quyenThongBao!.permissionGranted))
+                                    ? Colors.orange.shade800
+                                    : Colors.teal,
                               ),
                               title: const Text('Thông báo chuyến đi'),
                               subtitle: Text(
-                                _soThongBaoChuaDoc > 0
-                                    ? 'Bạn có $_soThongBaoChuaDoc cập nhật chưa đọc'
-                                    : 'Theo dõi trạng thái đặt chỗ, hoàn tất, hủy vé',
+                                (_quyenThongBao != null &&
+                                        (!_quyenThongBao!.enabled ||
+                                            !_quyenThongBao!.permissionGranted))
+                                    ? 'Quyền thông báo thiết bị đang tắt • Bấm để bật'
+                                    : (_soThongBaoChuaDoc > 0
+                                          ? 'Bạn có $_soThongBaoChuaDoc cập nhật chưa đọc'
+                                          : 'Theo dõi trạng thái đặt chỗ, hoàn tất, hủy vé'),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,

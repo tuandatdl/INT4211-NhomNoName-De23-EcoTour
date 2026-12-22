@@ -852,6 +852,12 @@ router.put('/suat/:id', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), async (req, r
 
       let soDonDongBo = 0;
       if (trang_thai === 'KHOI_HANH') {
+        await client.query(
+          `UPDATE dat_cho
+           SET trang_thai = 'DA_CHECKIN'
+           WHERE suat_id = $1 AND trang_thai IN ('HOAN_TAT', 'DA_HOAN_TAT')`,
+          [suatId]
+        );
         const donRes = await client.query(
           `SELECT id, khach_id, ma_ve FROM dat_cho
            WHERE suat_id = $1 AND trang_thai IN ('DA_DAT', 'DA_XAC_NHAN', 'DA_CHECKIN')`,

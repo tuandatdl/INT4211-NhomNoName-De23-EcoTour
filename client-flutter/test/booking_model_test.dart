@@ -220,6 +220,53 @@ void main() {
     expect(donDaCheckIn.coTheDanhGia, false);
     expect(donDaCheckIn.nhomTrangThai, 'DA_CHECKIN');
 
+    final donHoanTatNhungSuatKhoiHanh = DatChoItemModel.fromJson({
+      'id': 20,
+      'suat_id': 2,
+      'tour_id': 1,
+      'ten_tour': 'Tour Rừng Sác',
+      'ngay_di': '2026-12-20',
+      'gio_tap_trung': '07:00',
+      'diem_tap_trung': 'Q1',
+      'so_nguoi_lon': 2,
+      'so_tre_em': 0,
+      'tong_tien': 1000000,
+      'tien_hoan': 0,
+      'ma_ve': 'VE-20',
+      'trang_thai': 'HOAN_TAT',
+      'trang_thai_suat': 'KHOI_HANH',
+    });
+    expect(donHoanTatNhungSuatKhoiHanh.daHoanTat, false);
+    expect(donHoanTatNhungSuatKhoiHanh.coTheDanhGia, false);
+    expect(donHoanTatNhungSuatKhoiHanh.trangThaiHienThi, 'KHOI_HANH');
+
+    final tbKhoiHanh = ThongBaoModel.fromJson({
+      'id': 1,
+      'dat_cho_id': 20,
+      'tour_id': 1,
+      'loai': 'KHOI_HANH',
+      'tieu_de': 'Chuyến đi đang khởi hành',
+      'noi_dung': 'Đang đi',
+      'trang_thai_don': 'HOAN_TAT',
+      'trang_thai_suat': 'HOAN_TAT',
+      'da_danh_gia': false,
+    });
+    expect(tbKhoiHanh.coTheDanhGia, false);
+
+    final tbSuatKhoiHanh = ThongBaoModel.fromJson({
+      'id': 2,
+      'dat_cho_id': 20,
+      'tour_id': 1,
+      'loai': 'HOAN_TAT',
+      'tieu_de': 'Chuyến đi',
+      'noi_dung': 'Đang khởi hành',
+      'trang_thai_don': 'HOAN_TAT',
+      'trang_thai_suat': 'KHOI_HANH',
+      'da_danh_gia': false,
+    });
+    expect(tbSuatKhoiHanh.coTheDanhGia, false);
+    expect(tbSuatKhoiHanh.taoDonTamDeDanhGia()!.coTheDanhGia, false);
+
     final donHoanTat = DatChoItemModel.fromJson({
       'id': 21,
       'suat_id': 2,
@@ -296,5 +343,16 @@ void main() {
       'trang_thai_suat': 'HOAN_TAT',
     });
     expect(donDaHuy.coTheDanhGia, false);
+
+    final hk = HanhKhachModel(
+      hoTen: '',
+      namSinh: 1998,
+      sdt: '0901 234-567',
+      loaiVe: 'NGUOI_LON',
+    );
+    final hkJson = hk.toJson();
+    expect(hkJson['hoTen'], '');
+    expect(hkJson['sdt'], '0901234567');
+    expect(hkJson.containsKey('cccd'), false);
   });
 }

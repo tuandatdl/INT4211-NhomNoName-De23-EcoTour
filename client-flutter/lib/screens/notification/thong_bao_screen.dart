@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/booking_model.dart';
 import '../../services/api_service.dart';
+import '../../services/notification_permission_service.dart';
 import '../booking/dang_nhap_tam_dialog.dart';
 import '../danhgia/danh_gia_screen.dart';
 import '../ticket/ticket_qr_screen.dart';
@@ -15,17 +16,50 @@ class ThongBaoScreen extends StatefulWidget {
   State<ThongBaoScreen> createState() => _ThongBaoScreenState();
 }
 
-class _ThongBaoScreenState extends State<ThongBaoScreen> {
+class _ThongBaoScreenState extends State<ThongBaoScreen>
+    with WidgetsBindingObserver {
   late Future<DanhSachThongBaoModel> _tuongLaiThongBao;
   List<ThongBaoModel> _dsHienTai = [];
   String _boLoc = 'TAT_CA'; // 'TAT_CA', 'CHUA_DOC', 'HOAN_TAT', 'DA_HUY'
   bool _dangDocTatCa = false;
   final Set<int> _daDanhGiaDatChoIds = {};
+  TrangThaiQuyenThongBao? _quyenThongBao;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _tuongLaiThongBao = _taiDuLieu();
+    _kiemTraQuyenThongBao();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _kiemTraQuyenThongBao();
+    }
+  }
+
+  Future<void> _kiemTraQuyenThongBao() async {
+    final trangThai = await NotificationPermissionService.layTrangThai();
+    if (!mounted) return;
+    setState(() {
+      _quyenThongBao = trangThai;
+    });
+  }
+
+  Future<void> _batQuyenThongBao() async {
+    final trangThai = await NotificationPermissionService.batHoacMoCaiDat();
+    if (!mounted) return;
+    setState(() {
+      if (trangThai != null) _quyenThongBao = trangThai;
+    });
   }
 
   Future<DanhSachThongBaoModel> _taiDuLieu() async {
@@ -348,6 +382,63 @@ class _ThongBaoScreenState extends State<ThongBaoScreen> {
                   ),
                 ),
               ),
+
+              if (_quyenThongBao != null &&
+                  (!_quyenThongBao!.enabled ||
+                      !_quyenThongBao!.permissionGranted))
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.shade50,
+                    border: Border(
+                      bottom: BorderSide(color: Colors.amber.shade200),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.notifications_off_outlined,
+                        color: Colors.amber.shade900,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Quyền thông báo trên thiết bị đang tắt. Bật để nhận cập nhật lịch trình kịp thời.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Colors.amber.shade900,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: _batQuyenThongBao,
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.teal.shade900,
+                          backgroundColor: Colors.amber.shade200,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        child: const Text(
+                          'Bật ngay',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
               Expanded(
                 child: RefreshIndicator(

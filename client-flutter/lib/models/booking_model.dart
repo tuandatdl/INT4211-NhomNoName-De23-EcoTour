@@ -73,22 +73,23 @@ class SuatModel {
 class HanhKhachModel {
   String hoTen;
   int? namSinh;
-  String? cccd;
+  String? sdt;
   String loaiVe; // 'NGUOI_LON' hoac 'TRE_EM'
 
   HanhKhachModel({
-    required this.hoTen,
+    this.hoTen = '',
     this.namSinh,
-    this.cccd,
+    this.sdt,
     required this.loaiVe,
   });
 
-  // Khóa camelCase theo đúng body mà API POST /dat-cho của TV1 đọc
+  // Khóa camelCase theo đúng body mà API POST /dat-cho đọc
   Map<String, dynamic> toJson() {
+    final sdtClean = sdt?.trim().replaceAll(RegExp(r'[\s.-]'), '');
     return {
-      'hoTen': hoTen,
+      'hoTen': hoTen.trim(),
       if (namSinh != null && namSinh! > 0) 'namSinh': namSinh,
-      if (cccd != null && cccd!.isNotEmpty) 'cccd': cccd,
+      if (sdtClean != null && sdtClean.isNotEmpty) 'sdt': sdtClean,
       'loaiVe': loaiVe,
     };
   }
@@ -210,19 +211,28 @@ class DatChoItemModel {
   bool get suatDaHoanTat =>
       trangThaiSuat == 'HOAN_TAT' || trangThaiSuat == 'DA_HOAN_TAT';
 
-  bool get suatDangKhoiHanh => trangThaiSuat == 'KHOI_HANH';
+  bool get suatDangKhoiHanh =>
+      trangThaiSuat == 'KHOI_HANH' || trangThai == 'KHOI_HANH';
 
   bool get daHuy => trangThai == 'DA_HUY' || trangThaiSuat == 'DA_HUY';
 
   bool get daCheckIn => trangThai == 'DA_CHECKIN';
 
-  /// Đơn hoàn tất: chỉ khi đơn ở trạng thái HOAN_TAT/DA_HOAN_TAT,
-  /// HOẶC khách đã check-in (DA_CHECKIN) và suất khởi hành đã HOAN_TAT.
+  bool get _coTrangThaiSuat =>
+      trangThaiSuat != null && trangThaiSuat!.trim().isNotEmpty;
+
+  /// Đơn hoàn tất: khi suất đã HOAN_TAT/DA_HOAN_TAT và đơn đã check-in/hoàn tất
+  /// (hoặc dữ liệu cũ không có trangThaiSuat nhưng đơn ở HOAN_TAT/DA_HOAN_TAT).
+  /// Tuyệt đối không coi là hoàn tất khi đang KHOI_HANH hoặc suất chưa hoàn tất.
   bool get daHoanTat =>
       !daHuy &&
-      (trangThai == 'HOAN_TAT' ||
-          trangThai == 'DA_HOAN_TAT' ||
-          (daCheckIn && suatDaHoanTat));
+      !suatDangKhoiHanh &&
+      (_coTrangThaiSuat
+          ? (suatDaHoanTat &&
+                (trangThai == 'HOAN_TAT' ||
+                    trangThai == 'DA_HOAN_TAT' ||
+                    daCheckIn))
+          : (trangThai == 'HOAN_TAT' || trangThai == 'DA_HOAN_TAT'));
 
   // Backend dùng 'DA_DAT' (dữ liệu seed) và 'DA_XAC_NHAN' (đơn tạo qua POST /dat-cho)
   bool get dangHieuLuc =>
@@ -283,6 +293,7 @@ class HanhKhachVeModel {
   final int id;
   final String hoTen;
   final int? namSinh;
+  final String? sdt;
   final String? cccd;
   final String loaiVe;
   final String? thoiDiemDiemDanh;
@@ -291,6 +302,7 @@ class HanhKhachVeModel {
     required this.id,
     required this.hoTen,
     this.namSinh,
+    this.sdt,
     this.cccd,
     required this.loaiVe,
     this.thoiDiemDiemDanh,
@@ -304,6 +316,7 @@ class HanhKhachVeModel {
       id: soNguyen(json['id']),
       hoTen: json['ho_ten']?.toString() ?? '',
       namSinh: ns > 0 ? ns : null,
+      sdt: json['sdt']?.toString(),
       cccd: json['cccd']?.toString(),
       loaiVe: json['loai_ve']?.toString() ?? 'NGUOI_LON',
       thoiDiemDiemDanh: json['thoi_diem_diem_danh']?.toString(),
@@ -369,13 +382,22 @@ class VeChiTietModel {
   int get tienVe => tongTien + tienGiam - tienDichVu;
   bool get daHuy => trangThai == 'DA_HUY' || trangThaiSuat == 'DA_HUY';
 
-  bool get daHoanTat =>
-      !daHuy &&
-      (trangThai == 'HOAN_TAT' ||
-          trangThai == 'DA_HOAN_TAT' ||
-          (trangThai == 'DA_CHECKIN' &&
-              (trangThaiSuat == 'HOAN_TAT' ||
-                  trangThaiSuat == 'DA_HOAN_TAT')));
+  bool get daHoanTat {
+    if (daHuy || trangThaiSuat == 'KHOI_HANH' || trangThai == 'KHOI_HANH') {
+      return false;
+    }
+    final coSuat = trangThaiSuat != null && trangThaiSuat!.trim().isNotEmpty;
+    final suatXong =
+        trangThaiSuat == 'HOAN_TAT' || trangThaiSuat == 'DA_HOAN_TAT';
+    final donXong =
+        trangThai == 'HOAN_TAT' ||
+        trangThai == 'DA_HOAN_TAT' ||
+        trangThai == 'DA_CHECKIN';
+    if (coSuat) {
+      return suatXong && donXong;
+    }
+    return trangThai == 'HOAN_TAT' || trangThai == 'DA_HOAN_TAT';
+  }
 
   factory VeChiTietModel.fromJson(Map<String, dynamic> json) {
     final dsHk = (json['hanh_khach'] as List? ?? [])
@@ -582,10 +604,25 @@ class ThongBaoModel {
     this.daDanhGia = false,
   });
 
+  bool get _suatHoanTat =>
+      trangThaiSuat == 'HOAN_TAT' || trangThaiSuat == 'DA_HOAN_TAT';
+
+  bool get _dangKhoiHanh =>
+      loai == 'KHOI_HANH' ||
+      trangThaiSuat == 'KHOI_HANH' ||
+      trangThaiDon == 'KHOI_HANH';
+
+  bool get _coTrangThaiSuat =>
+      trangThaiSuat != null && trangThaiSuat!.trim().isNotEmpty;
+
   bool get laHoanTat =>
-      loai == 'HOAN_TAT' ||
-      trangThaiDon == 'HOAN_TAT' ||
-      trangThaiSuat == 'HOAN_TAT';
+      !laDaHuy &&
+      !_dangKhoiHanh &&
+      (_coTrangThaiSuat
+          ? _suatHoanTat
+          : (loai == 'HOAN_TAT' ||
+                trangThaiDon == 'HOAN_TAT' ||
+                trangThaiDon == 'DA_HOAN_TAT'));
 
   bool get laDaHuy =>
       loai == 'DA_HUY' ||
@@ -596,11 +633,15 @@ class ThongBaoModel {
       datChoId != null &&
       !daDanhGia &&
       !laDaHuy &&
-      (trangThaiDon == 'HOAN_TAT' ||
-          trangThaiDon == 'DA_HOAN_TAT' ||
-          (trangThaiDon == 'DA_CHECKIN' &&
-              (trangThaiSuat == 'HOAN_TAT' ||
-                  trangThaiSuat == 'DA_HOAN_TAT')));
+      !_dangKhoiHanh &&
+      (_coTrangThaiSuat
+          ? (_suatHoanTat &&
+                (trangThaiDon == 'HOAN_TAT' ||
+                    trangThaiDon == 'DA_HOAN_TAT' ||
+                    trangThaiDon == 'DA_CHECKIN'))
+          : (loai == 'HOAN_TAT' &&
+                (trangThaiDon == 'HOAN_TAT' ||
+                    trangThaiDon == 'DA_HOAN_TAT')));
 
   DatChoItemModel? taoDonTamDeDanhGia() {
     if (datChoId == null) return null;
@@ -617,8 +658,9 @@ class ThongBaoModel {
       tongTien: tongTien,
       tienHoan: tienHoan,
       maVe: maVe ?? '',
-      trangThai: trangThaiDon ?? 'DA_CHECKIN',
-      trangThaiSuat: trangThaiSuat ?? 'HOAN_TAT',
+      trangThai: trangThaiDon ?? (loai == 'HOAN_TAT' ? 'HOAN_TAT' : 'DA_DAT'),
+      trangThaiSuat:
+          trangThaiSuat ?? (loai == 'HOAN_TAT' ? 'HOAN_TAT' : null),
       daDanhGia: daDanhGia,
       datLuc: taoLuc,
     );

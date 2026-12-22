@@ -349,7 +349,7 @@ class _TicketQrScreenState extends State<TicketQrScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      '${hk.hoTen}${hk.namSinh != null && hk.namSinh! > 0 ? " (${hk.namSinh})" : ""} - ${hk.loaiVe == 'NGUOI_LON' ? 'Người lớn' : 'Trẻ em'}',
+                                      '${hk.hoTen}${hk.namSinh != null && hk.namSinh! > 0 ? " (${hk.namSinh})" : ""}${(hk.sdt ?? '').isNotEmpty ? " · ${hk.sdt}" : ""} - ${hk.loaiVe == 'NGUOI_LON' ? 'Người lớn' : 'Trẻ em'}',
                                       style: const TextStyle(fontSize: 13),
                                     ),
                                   ),

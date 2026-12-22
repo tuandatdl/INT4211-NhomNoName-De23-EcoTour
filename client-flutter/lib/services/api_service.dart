@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/tour_model.dart';
 import '../models/booking_model.dart';
+import 'notification_permission_service.dart';
 import 'secure_token_storage.dart';
 
 /// Lỗi riêng của tầng mạng (mất mạng, quá hạn chờ, lỗi kết nối HTTP).
@@ -671,6 +672,7 @@ class ApiService {
     final ds = _layDanhSach(data)
         .map((e) => ThongBaoModel.fromJson(Map<String, dynamic>.from(e as Map)))
         .toList();
+    NotificationPermissionService.dongBoThongBaoRaHeThong(ds);
     final soChuaDoc = data is Map && data['soChuaDoc'] != null
         ? soNguyen(data['soChuaDoc'])
         : ds.where((e) => !e.daDoc).length;

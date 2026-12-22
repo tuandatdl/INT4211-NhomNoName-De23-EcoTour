@@ -11,6 +11,24 @@ const {
 const { taoThongBao } = require('./thongBao.routes');
 
 const router = express.Router();
+const SDT_VN_REGEX = /^(0|\+84)[0-9]{9}$/;
+
+let khoiTaoHanhKhachPromise = null;
+
+/**
+ * Dam bao cot sdt tren bang hanh_khach ton tai ngay ca khi CSDL duoc tao tu schema cu.
+ */
+function damBaoCauTrucHanhKhach() {
+  if (!khoiTaoHanhKhachPromise) {
+    khoiTaoHanhKhachPromise = truyVan(
+      `ALTER TABLE hanh_khach ADD COLUMN IF NOT EXISTS sdt VARCHAR(20)`
+    ).catch((err) => {
+      khoiTaoHanhKhachPromise = null;
+      throw err;
+    });
+  }
+  return khoiTaoHanhKhachPromise;
+}
 
 // POST /dat-cho - Diem nhan ky thuat De 23: Giao dich kiem tra va tru cho co khoa dong FOR UPDATE
 router.post('/', xacThuc, async (req, res) => {
@@ -23,28 +41,49 @@ router.post('/', xacThuc, async (req, res) => {
     return res.status(400).json({ loi: 'Thiếu mã suất khởi hành hoặc danh sách hành khách' });
   }
 
-  for (const hk of dsHanhKhach) {
-    const hoTen = typeof hk.hoTen === 'string' ? hk.hoTen.trim() : '';
+  const danhSachChuanHoa = [];
+  for (let idx = 0; idx < dsHanhKhach.length; idx++) {
+    const hk = dsHanhKhach[idx] || {};
+    if (!['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
+      return res.status(400).json({ loi: 'Loại vé hành khách không hợp lệ' });
+    }
+    const hoTenRaw = typeof hk.hoTen === 'string' ? hk.hoTen.trim() : '';
+    if (hoTenRaw.length > 0 && hoTenRaw.length < 2) {
+      return res.status(400).json({ loi: 'Họ tên hành khách phải có ít nhất 2 ký tự nếu nhập' });
+    }
+    const hoTen = hoTenRaw.length >= 2 ? hoTenRaw : `Hành khách #${idx + 1}`;
     const hasNamSinh =
       hk.namSinh !== undefined &&
       hk.namSinh !== null &&
       String(hk.namSinh).trim() !== '' &&
       Number(hk.namSinh) !== 0;
     const namSinh = hasNamSinh ? Number(hk.namSinh) : null;
+    const sdt = hk.sdt !== undefined && hk.sdt !== null
+      ? String(hk.sdt).trim().replace(/[\s.-]/g, '')
+      : '';
     const cccd = hk.cccd ? String(hk.cccd).trim() : '';
-    if (hoTen.length < 2 || !['NGUOI_LON', 'TRE_EM'].includes(hk.loaiVe)) {
-      return res.status(400).json({ loi: 'Vui lòng nhập đầy đủ họ tên hành khách (>= 2 ký tự) và loại vé hợp lệ' });
-    }
+
     if (namSinh !== null && (!Number.isInteger(namSinh) || namSinh < 1920 || namSinh > namHienTai)) {
       return res.status(400).json({ loi: `Năm sinh hành khách phải nằm trong khoảng 1920–${namHienTai}` });
+    }
+    if (sdt && !SDT_VN_REGEX.test(sdt)) {
+      return res.status(400).json({ loi: 'Số điện thoại hành khách phải gồm 10 chữ số bắt đầu bằng 0 hoặc +84' });
     }
     if (cccd && !/^\d{9,12}$/.test(cccd)) {
       return res.status(400).json({ loi: 'Số CCCD/CMND hành khách phải gồm 9–12 chữ số' });
     }
+
+    danhSachChuanHoa.push({
+      hoTen,
+      namSinh,
+      sdt: sdt || null,
+      cccd: cccd || null,
+      loaiVe: hk.loaiVe
+    });
   }
 
   try {
-    await damBaoCauTrucKhuyenMai();
+    await Promise.all([damBaoCauTrucKhuyenMai(), damBaoCauTrucHanhKhach()]);
     const ketQua = await trongGiaoDich(async (client) => {
       // 1. Khoa dong suat_khoi_hanh bang FOR UPDATE de chan 2 nguoi dat cung luc vuot so cho
       const suatRes = await client.query(
@@ -162,21 +201,14 @@ router.post('/', xacThuc, async (req, res) => {
       );
       const donDat = datChoRes.rows[0];
 
-      // 5. Luu danh sach hanh khach trong doan (nam_sinh & cccd khong bat buoc)
+      // 5. Luu danh sach hanh khach trong doan (ho_ten, nam_sinh, sdt khong bat buoc)
       const hanhKhachDaLuu = [];
-      for (const hk of dsHanhKhach) {
-        const hasNamSinh =
-          hk.namSinh !== undefined &&
-          hk.namSinh !== null &&
-          String(hk.namSinh).trim() !== '' &&
-          Number(hk.namSinh) !== 0;
-        const namSinhVal = hasNamSinh ? Number(hk.namSinh) : null;
-        const cccdVal = hk.cccd && String(hk.cccd).trim() ? String(hk.cccd).trim() : null;
+      for (const hk of danhSachChuanHoa) {
         const hkRes = await client.query(
-          `INSERT INTO hanh_khach (dat_cho_id, ho_ten, nam_sinh, cccd, loai_ve)
-           VALUES ($1, $2, $3, $4, $5)
+          `INSERT INTO hanh_khach (dat_cho_id, ho_ten, nam_sinh, sdt, cccd, loai_ve)
+           VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING *`,
-          [donDat.id, hk.hoTen.trim(), namSinhVal, cccdVal, hk.loaiVe]
+          [donDat.id, hk.hoTen, hk.namSinh, hk.sdt, hk.cccd, hk.loaiVe]
         );
         hanhKhachDaLuu.push(hkRes.rows[0]);
       }
@@ -285,7 +317,7 @@ router.get('/:id/ve', xacThuc, async (req, res) => {
   }
 
   try {
-    await damBaoCauTrucKhuyenMai();
+    await Promise.all([damBaoCauTrucKhuyenMai(), damBaoCauTrucHanhKhach()]);
     const dcRes = await truyVan(
       `SELECT dc.id, dc.suat_id, dc.khach_id, dc.so_nguoi_lon, dc.so_tre_em,
               dc.tong_tien, dc.ma_khuyen_mai, dc.tien_giam, dc.tien_hoan,
@@ -320,7 +352,7 @@ router.get('/:id/ve', xacThuc, async (req, res) => {
 
     // Lay danh sach hanh khach va trang thai diem danh
     const hkRes = await truyVan(
-      `SELECT hk.id, hk.ho_ten, hk.nam_sinh, hk.cccd, hk.loai_ve,
+      `SELECT hk.id, hk.ho_ten, hk.nam_sinh, hk.sdt, hk.cccd, hk.loai_ve,
               dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
        FROM hanh_khach hk
        LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
@@ -357,6 +389,7 @@ router.patch('/:id/huy', xacThuc, async (req, res) => {
   }
 
   try {
+    await damBaoCauTrucHanhKhach();
     const ketQua = await trongGiaoDich(async (client) => {
       // 1. Khoa dong don dat cho va lay thong tin khoi hanh
       const donRes = await client.query(
@@ -473,6 +506,7 @@ async function xuLyDiemDanhTour(req, res) {
   }
 
   try {
+    await damBaoCauTrucHanhKhach();
     const ketQua = await trongGiaoDich(async (client) => {
       let sql = `
         SELECT dc.id, dc.suat_id, dc.khach_id, dc.ma_ve, dc.trang_thai,
@@ -521,7 +555,7 @@ async function xuLyDiemDanhTour(req, res) {
 
       // Lay danh sach hanh khach cua don
       const hkRes = await client.query(
-        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
+        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.sdt, hk.cccd,
                 dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
          FROM hanh_khach hk
          LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
@@ -596,7 +630,7 @@ async function xuLyDiemDanhTour(req, res) {
 
       // Lay lai danh sach hanh khach cap nhat
       const hkCapNhatRes = await client.query(
-        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.cccd,
+        `SELECT hk.id, hk.ho_ten, hk.loai_ve, hk.sdt, hk.cccd,
                 dd.id AS diem_danh_id, dd.thoi_diem AS thoi_diem_diem_danh
          FROM hanh_khach hk
          LEFT JOIN diem_danh_tour dd ON dd.hanh_khach_id = hk.id AND dd.dat_cho_id = hk.dat_cho_id
@@ -630,3 +664,4 @@ router.post('/diem-danh', xacThuc, choPhep('QUAN_TRI', 'DIEU_HANH'), xuLyDiemDan
 
 module.exports = router;
 module.exports.xuLyDiemDanhTour = xuLyDiemDanhTour;
+module.exports.damBaoCauTrucHanhKhach = damBaoCauTrucHanhKhach;

@@ -55,7 +55,7 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Chỉ có thể đánh giá sau khi đã check-in hoặc chuyến đi đã hoàn tất.',
+            'Chỉ có thể đánh giá sau khi chuyến đi đã hoàn tất.',
           ),
           backgroundColor: Colors.redAccent,
         ),
@@ -207,6 +207,36 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
                 ),
               ),
               const SizedBox(height: 14),
+              if (!don.coTheDanhGia) ...[
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.orange.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.lock_clock_outlined,
+                        color: Colors.orange.shade800,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Chuyến đi chưa hoàn tất nên hiện chưa thể gửi đánh giá.',
+                          style: TextStyle(
+                            color: Colors.orange.shade900,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               _hangChonSao(
                 tieuDe: '1. Chất lượng tuyến Tour sinh thái',
                 giaTri: _soSaoTour,
@@ -258,7 +288,7 @@ class _DanhGiaScreenState extends State<DanhGiaScreen> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton.icon(
-                  onPressed: _dangGui ? null : _guiDanhGia,
+                  onPressed: (_dangGui || !don.coTheDanhGia) ? null : _guiDanhGia,
                   icon: _dangGui
                       ? const SizedBox(
                           height: 20,

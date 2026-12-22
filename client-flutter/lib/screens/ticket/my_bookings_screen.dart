@@ -156,6 +156,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       final tienHoan = soNguyen(ketQua['tien_hoan']);
       final phanTram = soNguyen(ketQua['phan_tram_hoan'], 100);
       _taiDanhSachDon();
+      ApiService.laySoThongBaoChuaDoc();
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
